@@ -287,6 +287,13 @@
     <string name="snackbar_msg_failed_to_set_active_connection">Failed to set %s as the active connection</string>
     <string name="log_results_title">%d Results</string>
 
+    <string name="local_network_permission_title">Allow local network access</string>
+    <string name="local_network_permission_message">Android blocks apps from reaching devices on your network unless you allow it. PiHole Control needs this to connect to your Pi-hole.</string>
+    <string name="local_network_permission_denied_message">Access was denied. To connect to a Pi-hole on your network, open the app settings and allow \"Nearby devices\".</string>
+    <string name="local_network_permission_btn_allow">Continue</string>
+    <string name="local_network_permission_btn_settings">Open settings</string>
+    <string name="local_network_permission_btn_skip">Not now</string>
+
     <string name="network_connected">Connected to network</string>
     <string name="network_disconnected">Disconnected from network</string>
     <string name="connection_dialog_title_saving_failed">Error</string>

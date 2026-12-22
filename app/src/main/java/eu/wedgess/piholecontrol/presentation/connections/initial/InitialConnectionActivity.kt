@@ -23,6 +23,7 @@ import eu.wedgess.piholecontrol.presentation.compose.CollectSideEffect
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
 import eu.wedgess.piholecontrol.presentation.connections.modify.view.ModifyConnectionScreen
 import eu.wedgess.piholecontrol.presentation.connections.modify.viewmodel.ModifyConnectionViewModel
+import eu.wedgess.piholecontrol.presentation.permissions.LocalNetworkPermissionGate
 import eu.wedgess.piholecontrol.presentation.splash.SplashActivity
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 import eu.wedgess.piholecontrol.utils.UiText
@@ -42,32 +43,34 @@ class InitialConnectionActivity : ComponentActivity() {
                 darkTheme = isDarkTheme,
                 dynamicColor = isDynamicColors
             ) {
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    topBar = {
-                        MainAppBar(
-                            appBarState = AppBarState.Normal(
-                                title = UiText.StringResource(R.string.initial_setup_title)
+                LocalNetworkPermissionGate {
+                    Scaffold(
+                        modifier = Modifier.fillMaxSize(),
+                        topBar = {
+                            MainAppBar(
+                                appBarState = AppBarState.Normal(
+                                    title = UiText.StringResource(R.string.initial_setup_title)
+                                )
                             )
-                        )
-                    }
-                ) { innerPadding ->
-                    val viewModel: ModifyConnectionViewModel = hiltViewModel()
-                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                        }
+                    ) { innerPadding ->
+                        val viewModel: ModifyConnectionViewModel = hiltViewModel()
+                        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-                    CollectSideEffect(viewModel.sideEffect) { effect ->
-                        when (effect) {
-                            is ModifyConnectionsContract.Effect.Navigation.Back -> {
-                                this@InitialConnectionActivity.finish()
+                        CollectSideEffect(viewModel.sideEffect) { effect ->
+                            when (effect) {
+                                is ModifyConnectionsContract.Effect.Navigation.Back -> {
+                                    this@InitialConnectionActivity.finish()
+                                }
                             }
                         }
-                    }
 
-                    Surface(modifier = Modifier.padding(innerPadding)) {
-                        ModifyConnectionScreen(
-                            uiState,
-                            viewModel::onEvent
-                        )
+                        Surface(modifier = Modifier.padding(innerPadding)) {
+                            ModifyConnectionScreen(
+                                uiState,
+                                viewModel::onEvent
+                            )
+                        }
                     }
                 }
             }
