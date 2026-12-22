@@ -39,7 +39,8 @@ fun LineChart(
     data: Iterable<LineChartInfo>,
     modifier: Modifier = Modifier
 ) {
-    val dataList = remember(data) { data.toList() }
+    // Vico rejects empty series, which a Pi-hole without any recent queries returns
+    val dataList = remember(data) { data.filter { it.entries.any() } }
     val entries = remember(dataList) { dataList.map { it.entries.toList() } }
     val colors = dataList.map { it.color() }
     val xDisplayValues = remember(entries) {
@@ -58,12 +59,14 @@ fun LineChart(
 
     LaunchedEffect(entries, xDisplayValues, yDisplayLabels) {
         chartModelProducer.runTransaction {
-            lineModel {
-                entries.forEach { series ->
-                    series(
-                        x = series.map { it.x },
-                        y = series.map { it.y }
-                    )
+            if (entries.isNotEmpty()) {
+                lineModel {
+                    entries.forEach { series ->
+                        series(
+                            x = series.map { it.x },
+                            y = series.map { it.y }
+                        )
+                    }
                 }
             }
             extras {
