@@ -91,10 +91,24 @@ references:
         chmod +x gradlew
         ./gradlew assembleDebug
 
+  # No signing config is set up, so the release APK is unsigned
+  build_release_apk: &build_release_apk
+    run:
+      name: Build Release APK
+      command: |
+        chmod +x gradlew
+        # -P, as a -D in GRADLE_OPTS does not stop the separate Kotlin daemon exhausting 4 GB
+        ./gradlew assembleRelease -Pkotlin.compiler.execution.strategy=in-process
+
   store_debug_apk: &store_debug_apk
     store_artifacts:
       path: app/build/outputs/apk/
       destination: apk/
+
+  store_release_apk: &store_release_apk
+    store_artifacts:
+      path: app/build/outputs/apk/release
+      destination: apk/release
 
   ## Storing Artifacts
   store_app_reports: &store_app_reports
@@ -131,6 +145,16 @@ jobs:
       - *lint_check
       - *store_debug_apk
 
+  build_release:
+    executor: android-executor
+    steps:
+      - checkout
+      - *restore_cache
+      - *accept_licenses
+      - *save_cache
+      - *build_release_apk
+      - *store_release_apk
+
   unit_test:
     executor: android-executor
     steps:
@@ -149,6 +173,13 @@ workflows:
   build_and_test:
     jobs:
       - build:
+          filters:
+            branches:
+              only:
+                - develop
+                - master
+                - /^feature\/.*/
+      - build_release:
           filters:
             branches:
               only:
