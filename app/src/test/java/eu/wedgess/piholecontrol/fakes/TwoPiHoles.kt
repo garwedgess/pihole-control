@@ -1,0 +1,156 @@
+package eu.wedgess.piholecontrol.fakes
+
+import TestDispatcherProvider
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import com.jakewharton.threetenabp.AndroidThreeTen
+import eu.wedgess.piholecontrol.data.api.AuthApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.DiagnosisApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.GroupApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.LocalDnsApiServiceImpl
+import eu.wedgess.piholecontrol.data.db.ConnectionDao
+import eu.wedgess.piholecontrol.data.mappers.toData
+import eu.wedgess.piholecontrol.data.network.ConnectionSessions
+import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
+import eu.wedgess.piholecontrol.data.repository.ConnectionRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.DiagnosisRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.FilterRulesRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.GroupRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.LocalDnsRepositoryImpl
+import eu.wedgess.piholecontrol.di.NetworkModule
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
+import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
+import eu.wedgess.piholecontrol.domain.usecases.diagnosis.DismissDiagnosisMessagesUseCase
+import eu.wedgess.piholecontrol.domain.usecases.diagnosis.FetchDiagnosisMessagesUseCase
+import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
+import eu.wedgess.piholecontrol.domain.usecases.filters.AddRuleForQueryUseCase
+import eu.wedgess.piholecontrol.domain.usecases.filters.RemoveFilterRuleUseCase
+import eu.wedgess.piholecontrol.domain.usecases.filters.UpdateFilterRuleUseCase
+import eu.wedgess.piholecontrol.domain.usecases.groups.FetchAllGroupsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.localdns.AddLocalDnsRecordUseCase
+import eu.wedgess.piholecontrol.domain.usecases.localdns.DeleteLocalDnsRecordUseCase
+import eu.wedgess.piholecontrol.domain.usecases.localdns.FetchLocalDnsRecordsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.localdns.UpdateLocalDnsRecordUseCase
+import eu.wedgess.piholecontrol.presentation.diagnosis.viewmodel.DiagnosisViewModel
+import eu.wedgess.piholecontrol.presentation.filters.viewmodel.FiltersViewModel
+import eu.wedgess.piholecontrol.presentation.localdns.viewmodel.LocalDnsViewModel
+import eu.wedgess.piholecontrol.presentation.logs.viewmodel.LogsViewModel
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.rules.ExternalResource
+import java.util.concurrent.Executors
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * Two Pi-holes with the same rules, records, message numbers and group numbers, whose groups mean something else. The
+ * app's own ViewModels, repositories, session code, database and HTTP client talk to them. The first one is selected.
+ *
+ * The main thread is a real one, as on a phone, so events and answers cannot overlap. Needs Robolectric.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TwoPiHoles : ExternalResource() {
+
+    lateinit var home: ManagedPiHole
+    lateinit var office: ManagedPiHole
+    lateinit var connections: ConnectionRepositoryImpl
+    private lateinit var inMemoryDatabase: InMemoryDatabase
+    private lateinit var mainThread: ExecutorCoroutineDispatcher
+    private lateinit var executor: PiHoleRequestExecutor
+    private lateinit var connectionDao: ConnectionDao
+    private val dispatchers = TestDispatcherProvider(io = Dispatchers.IO)
+    private val httpClient by lazy {
+        NetworkModule.provideHttpClient(
+            NetworkModule.provideOkHttpClient(),
+            ApplicationProvider.getApplicationContext<Application>()
+        )
+    }
+
+    private val rules by lazy { FilterRulesRepositoryImpl(FilterRulesApiServiceImpl(executor), dispatchers) }
+    private val groups by lazy { GroupRepositoryImpl(GroupApiServiceImpl(executor), dispatchers) }
+    private val hosts by lazy { LocalDnsRepositoryImpl(LocalDnsApiServiceImpl(executor), dispatchers) }
+    private val messages by lazy { DiagnosisRepositoryImpl(DiagnosisApiServiceImpl(executor), dispatchers) }
+
+    override fun before() {
+        AndroidThreeTen.init(ApplicationProvider.getApplicationContext())
+        mainThread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+        Dispatchers.setMain(mainThread)
+        home = ManagedPiHole("Home", "Kids")
+        office = ManagedPiHole("Office", "Guests")
+        inMemoryDatabase = InMemoryDatabase()
+        connectionDao = ConnectionDao(inMemoryDatabase.database, dispatchers)
+        val sessions = ConnectionSessions(connectionDao, AuthApiServiceImpl(httpClient, httpClient), dispatchers)
+        connections = ConnectionRepositoryImpl(connectionDao, sessions, dispatchers)
+        executor = PiHoleRequestExecutor(httpClient, httpClient, sessions)
+        listOf(home, office).forEach { connectionDao.insert(it.connection.toData(sessionId = "session-id")) }
+        select(home)
+    }
+
+    override fun after() {
+        httpClient.close()
+        home.close()
+        office.close()
+        Dispatchers.resetMain()
+        mainThread.close()
+        inMemoryDatabase.driver.close()
+    }
+
+    fun select(piHole: ManagedPiHole) = connectionDao.setActive(piHole.connection.id)
+
+    fun edit(connection: ConnectionEntity) = runBlocking { connections.update(connection).getOrThrow() }
+
+    fun filtersViewModel() = FiltersViewModel(
+        AddFilterRuleUseCase(rules),
+        RemoveFilterRuleUseCase(rules),
+        UpdateFilterRuleUseCase(rules),
+        FetchAllGroupsUseCase(groups),
+        ObserveActiveUserUseCase(connections)
+    )
+
+    fun logsViewModel() = LogsViewModel(
+        mockk(relaxed = true),
+        mockk(relaxed = true),
+        AddRuleForQueryUseCase(groups, rules)
+    )
+
+    fun localDnsViewModel() = LocalDnsViewModel(
+        FetchLocalDnsRecordsUseCase(hosts, mockk(relaxed = true)),
+        AddLocalDnsRecordUseCase(hosts),
+        UpdateLocalDnsRecordUseCase(hosts),
+        DeleteLocalDnsRecordUseCase(hosts),
+        ObserveActiveUserUseCase(connections)
+    )
+
+    fun diagnosisViewModel() = DiagnosisViewModel(
+        FetchDiagnosisMessagesUseCase(messages, mockk(relaxed = true)),
+        DismissDiagnosisMessagesUseCase(messages),
+        ObserveActiveUserUseCase(connections)
+    )
+
+    suspend fun rulesOf(piHole: ManagedPiHole, type: FilterRuleTypeEntity) =
+        rules.fetchFilterRules(piHole.connection, type).getOrThrow()
+}
+
+suspend fun <T> onMainThread(action: () -> T): T = withContext(Dispatchers.Main) { action() }
+
+/** Waits for a value, and fails the test when it does not come. */
+suspend fun <T> Flow<T>.awaitFirst(isWanted: (T) -> Boolean = { true }): T =
+    withTimeout(10.seconds) { first(isWanted) }
+
+/** For something that no flow announces, such as a request arriving at a Pi-hole. */
+suspend fun awaitUntil(isTrue: suspend () -> Boolean) = withTimeout(10.seconds) {
+    while (!isTrue()) delay(10.milliseconds)
+}

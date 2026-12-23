@@ -4,6 +4,7 @@ import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
 
 fun PiHoleLogsEntity.toInfo() = LogEntryInfo(
+    connection = this.connection,
     timestamp = this.timestamp,
     client = this.client,
     domain = this.domain,

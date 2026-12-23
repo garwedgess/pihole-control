@@ -1,6 +1,8 @@
 package eu.wedgess.piholecontrol.domain.model
 
+/** @property connection the Pi-hole that answered this query. */
 data class PiHoleLogsEntity(
+    val connection: ConnectionEntity,
     val timestamp: Long,
     val client: String,
     val domain: String,

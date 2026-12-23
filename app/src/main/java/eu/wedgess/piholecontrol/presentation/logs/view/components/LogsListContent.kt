@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
@@ -50,6 +51,7 @@ private fun LogsListContentPreview() {
             LogsListContent(
                 logsList = PiHoleLogsEntity.LogEntryStatusEntity.entries.map {
                     LogEntryInfo(
+                        connection = ConnectionEntity.default,
                         timestamp = System.currentTimeMillis().div(1000L),
                         client = "My Android",
                         domain = "www.google.com.ccckjkjakjkldasjklasjkjlj",

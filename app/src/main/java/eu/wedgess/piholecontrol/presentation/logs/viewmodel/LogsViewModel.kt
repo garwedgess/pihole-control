@@ -7,7 +7,7 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.domain.model.RefreshMode
-import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
+import eu.wedgess.piholecontrol.domain.usecases.filters.AddRuleForQueryUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogFilterSuggestionsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogsUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
@@ -17,6 +17,7 @@ import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import eu.wedgess.piholecontrol.presentation.logs.extensions.toInfo
+import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
 import eu.wedgess.piholecontrol.presentation.logs.model.LogSorting
 import eu.wedgess.piholecontrol.presentation.logs.model.LogsDialogType
@@ -44,7 +45,7 @@ import javax.inject.Inject
 class LogsViewModel @Inject constructor(
     private val fetchLogsUseCase: FetchLogsUseCase,
     private val fetchLogsFilterSuggestionsUseCase: FetchLogFilterSuggestionsUseCase,
-    private val addFilterRuleUseCase: AddFilterRuleUseCase
+    private val addRuleForQueryUseCase: AddRuleForQueryUseCase
 ) : ViewModel(),
     EventDrivenViewModel<LogsContract.Event>,
     SideEffectViewModel<LogsContract.Effect> by SideEffectViewModelImpl() {
@@ -153,8 +154,8 @@ class LogsViewModel @Inject constructor(
 
     override fun onEvent(event: LogsContract.Event) {
         when (event) {
-            is LogsContract.Event.AddToAllowList -> onAddToAllowList(event.domain)
-            is LogsContract.Event.AddToBlockList -> onAddToBlockList(event.domain)
+            is LogsContract.Event.AddToAllowList -> addToAllowList(event.log)
+            is LogsContract.Event.AddToBlockList -> addToBlockList(event.log)
             LogsContract.Event.OnDismissDialog -> _uiState.update {
                 it.copy(dialogType = LogsDialogType.None)
             }
@@ -285,59 +286,35 @@ class LogsViewModel @Inject constructor(
         _bottomSheetUiState.update { it.copy(selectedLogEntryStatus = status) }
     }
 
-    private fun onAddToAllowList(domain: String) {
-        viewModelScope.launch {
-            addFilterRuleUseCase(
-                domain,
-                groups = listOf(0),
-                comment = null,
-                FilterRuleTypeEntity.ALLOW
-            ).onFailure {
-                Timber.e(it, "Failed to add domain to allow list")
-                emitSideEffect(
-                    LogsContract.Effect.Snackbar.AddDomainToAllowListFailed(
-                        domain = domain,
-                        reason = UiText.StringResourceWithArgs(
-                            R.string.logs_adding_to_allow_list_failed,
-                            it.message ?: "Unknown"
-                        )
-                    )
-                ).also {
-                    _uiState.update { state -> state.copy(dialogType = LogsDialogType.None) }
-                }
-            }.onSuccess {
-                emitSideEffect(LogsContract.Effect.Snackbar.DomainAddedToAllowList).also {
-                    _uiState.update { it.copy(dialogType = LogsDialogType.None) }
-                }
-            }
-        }
-    }
+    private fun addToAllowList(log: LogEntryInfo) = addRule(
+        log = log,
+        type = FilterRuleTypeEntity.ALLOW,
+        added = LogsContract.Effect.Snackbar.DomainAddedToAllowList(log.connection.name),
+        failed = { reason -> LogsContract.Effect.Snackbar.AddDomainToAllowListFailed(log, reason) }
+    )
 
-    private fun onAddToBlockList(domain: String) {
+    private fun addToBlockList(log: LogEntryInfo) = addRule(
+        log = log,
+        type = FilterRuleTypeEntity.DENY,
+        added = LogsContract.Effect.Snackbar.DomainAddedToBlockList(log.connection.name),
+        failed = { reason -> LogsContract.Effect.Snackbar.AddDomainToDenyListFailed(log, reason) }
+    )
+
+    /** Closing the dialog first means a second tap sends no second request. */
+    private fun addRule(
+        log: LogEntryInfo,
+        type: FilterRuleTypeEntity,
+        added: LogsContract.Effect,
+        failed: (reason: String) -> LogsContract.Effect
+    ) {
+        _uiState.update { it.copy(dialogType = LogsDialogType.None) }
         viewModelScope.launch {
-            addFilterRuleUseCase(
-                domain,
-                groups = listOf(0),
-                comment = null,
-                FilterRuleTypeEntity.DENY
-            ).onFailure {
-                Timber.e(it, "Failed to add domain to block list")
-                emitSideEffect(
-                    LogsContract.Effect.Snackbar.AddDomainToDenyListFailed(
-                        domain = domain,
-                        reason = UiText.StringResourceWithArgs(
-                            R.string.logs_adding_to_deny_list_failed,
-                            it.message ?: "Unknown"
-                        )
-                    )
-                ).also {
-                    _uiState.update { state -> state.copy(dialogType = LogsDialogType.None) }
+            addRuleForQueryUseCase(log.connection, log.domain, type)
+                .onSuccess { emitSideEffect(added) }
+                .onFailure {
+                    Timber.e(it, "Failed to add a rule for a logged domain")
+                    emitSideEffect(failed(it.message.orEmpty()))
                 }
-            }.onSuccess {
-                emitSideEffect(LogsContract.Effect.Snackbar.DomainAddedToBlockList).also {
-                    _uiState.update { it.copy(dialogType = LogsDialogType.None) }
-                }
-            }
         }
     }
 

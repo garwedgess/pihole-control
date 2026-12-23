@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.usecases.filters.FetchFilterRulesUseCase
@@ -25,12 +26,11 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import java.util.UUID
 
 @ExperimentalCoroutinesApi
 class FilterTabViewModelTest {
 
-    private val connectionId = UUID.randomUUID()
+    private val connection = ConnectionEntity.default
 
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
@@ -73,7 +73,7 @@ class FilterTabViewModelTest {
             // Given
             val filterRules = listOf(
                 FilterRuleEntity(
-                    connectionId = connectionId,
+                    connection = connection,
                     id = 1,
                     enabled = true,
                     comment = null,
@@ -144,7 +144,7 @@ class FilterTabViewModelTest {
     fun `WHEN OnSearchQueryChanged event is received THEN searchQuery should be updated`() =
         runTest {
             val expectedResult = FilterRuleEntity(
-                connectionId = connectionId,
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -206,7 +206,7 @@ class FilterTabViewModelTest {
         runTest {
             // Given
             val allowRule = FilterRuleEntity(
-                connectionId = connectionId,
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -250,7 +250,7 @@ class FilterTabViewModelTest {
             // Given
             val rules = listOf(
                 FilterRuleEntity(
-                    connectionId = connectionId,
+                    connection = connection,
                     id = 1,
                     enabled = true,
                     comment = null,

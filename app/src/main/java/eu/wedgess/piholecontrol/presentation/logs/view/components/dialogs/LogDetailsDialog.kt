@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Http
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Publish
@@ -31,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreviewWithBackground
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
@@ -39,8 +41,8 @@ import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 @Composable
 fun LogDetailsDialog(
     piHoleLog: LogEntryInfo,
-    addToAllowList: (domain: String) -> Unit,
-    addToBlockList: (domain: String) -> Unit,
+    addToAllowList: (LogEntryInfo) -> Unit,
+    addToBlockList: (LogEntryInfo) -> Unit,
     onDismiss: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -56,8 +58,8 @@ fun LogDetailsDialog(
 @Composable
 private fun LogDetailsDialogContent(
     log: LogEntryInfo,
-    addToAllowList: (domain: String) -> Unit,
-    addToBlockList: (domain: String) -> Unit,
+    addToAllowList: (LogEntryInfo) -> Unit,
+    addToBlockList: (LogEntryInfo) -> Unit,
     onDismiss: () -> Unit
 ) {
     Surface(
@@ -81,6 +83,11 @@ private fun LogDetailsDialogContent(
                     style = MaterialTheme.typography.headlineSmall
                 )
             }
+            LogDetailsRow(
+                icon = Icons.Default.Dns,
+                title = stringResource(R.string.all_label_pi_hole),
+                value = log.connection.name
+            )
             LogDetailsRow(
                 icon = Icons.Default.Link,
                 title = stringResource(R.string.log_dialog_details_label_url),
@@ -112,10 +119,16 @@ private fun LogDetailsDialogContent(
                 value = log.formattedReplyTime.asString()
             )
 
+            if (log.isBlocked || log.isAllowed) {
+                Text(
+                    text = stringResource(R.string.logs_add_rule_scope, log.connection.name),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             AnimatedVisibility(visible = log.isBlocked) {
                 Button(
                     modifier = Modifier.fillMaxWidth(),
-                    onClick = { addToAllowList(log.domain) }
+                    onClick = { addToAllowList(log) }
                 ) {
                     Text(text = "Add to Allow List")
                 }
@@ -125,7 +138,7 @@ private fun LogDetailsDialogContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = PiHoleControlTheme.dimens.padding.itemContent),
-                    onClick = { addToBlockList(log.domain) }
+                    onClick = { addToBlockList(log) }
                 ) {
                     Text(text = "Add to Block List")
                 }
@@ -175,6 +188,7 @@ private fun DisplayFilterRuleDialogPreview() {
     PiHoleControlTheme {
         LogDetailsDialog(
             piHoleLog = LogEntryInfo(
+                connection = ConnectionEntity.default,
                 timestamp = System.currentTimeMillis().div(1000L),
                 client = "My Android",
                 domain = "www.google.com.ccckjkjakjkldasjklasjkjlj",

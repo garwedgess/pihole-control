@@ -134,6 +134,8 @@ fun NavGraphBuilder.filtersRoot(
 
         CollectSideEffect(viewModel.sideEffect) { effect ->
             when (effect) {
+                FiltersContract.Effect.RefreshRules -> refreshTrigger.invoke()
+
                 is FiltersContract.Effect.Toast -> {
                     refreshTrigger.invoke()
                     Toast.makeText(

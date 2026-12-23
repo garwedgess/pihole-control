@@ -82,7 +82,10 @@ class FilterRuleIdentityTest(private val domainRule: String, private val encoded
         assertThat(filterRules.stored.getValue(rule).enabled).isFalse()
         assertThat(filterRules.stored.getValue(rule).domain).isEqualTo(domainRule)
         assertThat(filterRules.stored - rule).isEqualTo(before - rule)
-        assertThat(piHole.requests).containsExactly("PUT /api/domains/deny/regex/$encodedDomainRule session-id")
+        assertThat(piHole.requests).containsExactly(
+            "GET /api/domains/deny session-id",
+            "PUT /api/domains/deny/regex/$encodedDomainRule session-id"
+        ).inOrder()
         Unit
     }
 
@@ -98,7 +101,7 @@ class FilterRuleIdentityTest(private val domainRule: String, private val encoded
     }
 
     private fun disabled(domain: String) = FilterRuleUpdateEntity(
-        connectionId = connection.id,
+        connection = connection,
         originalDomain = domain,
         domain = domain,
         groups = listOf(0),

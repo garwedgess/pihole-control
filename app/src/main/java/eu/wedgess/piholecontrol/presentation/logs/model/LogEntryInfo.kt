@@ -3,6 +3,7 @@ package eu.wedgess.piholecontrol.presentation.logs.model
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.LogAnswerCategoryEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.presentation.logs.extensions.toColor
@@ -12,6 +13,7 @@ import eu.wedgess.piholecontrol.utils.UiText
 import java.util.Locale
 
 data class LogEntryInfo(
+    val connection: ConnectionEntity,
     val timestamp: Long,
     val client: String,
     val domain: String,

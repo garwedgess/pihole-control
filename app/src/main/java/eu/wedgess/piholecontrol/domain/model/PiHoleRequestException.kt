@@ -26,11 +26,35 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
         PiHoleRequestException(reason.ifEmpty { "The Pi-hole did not make the change." })
 
     /** The item to change was removed in the meantime, or never existed. */
-    class NotFound(cause: Throwable) : PiHoleRequestException("The Pi-hole does not have this item any more.", cause)
+    class NotFound(cause: Throwable? = null) :
+        PiHoleRequestException("The Pi-hole does not have this item any more.", cause)
 
-    /** Replacing a rule got half way, and both the new and the old one exist. */
-    class OriginalRuleNotRemoved(cause: Throwable) : PiHoleRequestException(
-        "The changed rule was added, but the old one could not be removed. Delete it yourself.",
+    /** Replacing an item got half way: the new one exists, and the old one still exists or may still exist. */
+    class OriginalNotRemoved(cause: Throwable) : PiHoleRequestException(
+        if (cause is OutcomeUnknown) {
+            "The new version was added. Whether the old one was removed was not confirmed. Check the list."
+        } else {
+            "The new version was added, but the old one could not be removed. Delete it yourself."
+        },
+        cause
+    )
+
+    /** A Pi-hole creates a rule that is changed but does not exist. Someone removed it just before the change. */
+    class RuleCreatedAgain : PiHoleRequestException(
+        "Someone had just removed this rule, and changing it created it again. Delete it if you do not want it."
+    )
+
+    /**
+     * A Pi-hole saves a rule before it assigns the groups, and keeps the rule when that fails.
+     *
+     * @property savedRule the rule as it is now, or null when that could not be read.
+     */
+    class GroupsNotSaved(val savedRule: FilterRuleEntity?, cause: Throwable) : PiHoleRequestException(
+        if (savedRule == null) {
+            "The Pi-hole did not accept the groups, but may have saved the rule without them. Check the rule."
+        } else {
+            "The rule was saved, but not with all chosen groups. One of them may have been removed from the Pi-hole."
+        },
         cause
     )
 

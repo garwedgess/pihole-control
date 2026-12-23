@@ -12,6 +12,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.compose.Compose
 import eu.wedgess.piholecontrol.presentation.compose.EmptyScreen
@@ -33,7 +35,10 @@ fun LocalDnsScreen(
                 FloatingActionButton(
                     onClick = { onEvent(LocalDnsContract.Event.OnAddLocalDnsRecordClick) }
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.local_dns_add_dialog_title)
+                    )
                 }
             }
         }
@@ -60,22 +65,5 @@ fun LocalDnsScreen(
         }
     }
 
-    LocalDnsDialogs(
-        dialogType = uiState.dialogType,
-        onIpAddressChange = {
-            onEvent(LocalDnsContract.Event.OnLocalDnsRecordIpAddressChanged(it))
-        },
-        onDomainChange = {
-            onEvent(LocalDnsContract.Event.OnLocalDnsRecordDomainChanged(it))
-        },
-        onAddClick = { onEvent(LocalDnsContract.Event.OnAddLocalDnsRecordConfirmed) },
-        onUpdateClick = { onEvent(LocalDnsContract.Event.OnUpdateLocalDnsRecordConfirmed) },
-        onEditClick = { onEvent(LocalDnsContract.Event.OnEditLocalDnsRecordClick(it)) },
-        onDeleteClick = { onEvent(LocalDnsContract.Event.OnDeleteLocalDnsRecordClick(it)) },
-        onDeleteConfirmClick = { onEvent(LocalDnsContract.Event.OnDeleteLocalDnsRecordConfirmed) },
-        onDeleteSelectedConfirmClick = {
-            onEvent(LocalDnsContract.Event.OnDeleteSelectedLocalDnsRecordsConfirmed)
-        },
-        onDismissDialogClick = { onEvent(LocalDnsContract.Event.OnDismissDialog) }
-    )
+    LocalDnsDialogs(dialogType = uiState.dialogType, onEvent = onEvent)
 }

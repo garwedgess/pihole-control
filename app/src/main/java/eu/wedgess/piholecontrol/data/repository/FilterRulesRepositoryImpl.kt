@@ -2,17 +2,27 @@ package eu.wedgess.piholecontrol.data.repository
 
 import eu.wedgess.piholecontrol.data.api.FilterRulesApiService
 import eu.wedgess.piholecontrol.data.mappers.toFilterRuleEntity
+import eu.wedgess.piholecontrol.data.mappers.toFilterRuleRequest
 import eu.wedgess.piholecontrol.data.mappers.toPiHoleFilterRuleTypeV6
 import eu.wedgess.piholecontrol.data.model.requests.PiHoleAddFilterRuleRequestData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleAddFilterRuleResponseData
+import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
+import eu.wedgess.piholecontrol.data.utils.fitsInPathSegment
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ChangeRefused
-import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OriginalRuleNotRemoved
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.GroupsNotSaved
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.NotFound
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OriginalNotRemoved
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.RuleCreatedAgain
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.RuleNotChangeable
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.UnexpectedAnswer
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
+import eu.wedgess.piholecontrol.utils.extensions.resultOf
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 class FilterRulesRepositoryImpl(
@@ -31,7 +41,7 @@ class FilterRulesRepositoryImpl(
             .mapCatching { response ->
                 response.domains
                     .sortedBy { it.dateAdded }
-                    .map { it.toFilterRuleEntity(activeConnection.id) }
+                    .map { it.toFilterRuleEntity(activeConnection) }
             }
     }
 
@@ -43,11 +53,13 @@ class FilterRulesRepositoryImpl(
         domainType: FilterRuleTypeEntity,
         enabled: Boolean
     ): Result<Unit> = withContext(dispatcherProvider.io) {
-        filterRulesApiService.addFilterRule(
-            connection = activeConnection,
-            body = createFilterRuleRequest(domain, groups, comment, enabled),
-            ruleType = domainType.toPiHoleFilterRuleTypeV6()
-        ).mapCatching { it.requireAccepted() }
+        resultOf {
+            addRule(
+                activeConnection,
+                domainType,
+                PiHoleAddFilterRuleRequestData(domain, comment.orEmpty(), groups.distinct(), enabled)
+            )
+        }
     }
 
     override suspend fun removeFilterRule(
@@ -62,43 +74,85 @@ class FilterRulesRepositoryImpl(
         )
     }
 
-    /** A Pi-hole keeps the text and the type of a rule for good, so changing one of them takes a new rule. */
+    /**
+     * A Pi-hole keeps the text and the type of a rule for good, so changing one of them takes a new rule.
+     *
+     * The rule is read first, because changing a rule that someone removed would create it again.
+     */
     override suspend fun updateFilterRule(
         activeConnection: ConnectionEntity,
         update: FilterRuleUpdateEntity
     ): Result<Unit> = withContext(dispatcherProvider.io) {
-        if (update.originalType == update.type && update.originalDomain == update.domain) {
-            updateExistingFilterRule(activeConnection, update)
-        } else {
-            replaceFilterRule(activeConnection, update)
+        resultOf {
+            if (!update.originalDomain.fitsInPathSegment()) throw RuleNotChangeable()
+            val storedRule = findRule(activeConnection, update.originalType, update.originalDomain) ?: throw NotFound()
+            if (update.originalType == update.type && update.originalDomain == update.domain) {
+                changeRule(activeConnection, storedRule, update)
+            } else {
+                replaceRule(activeConnection, storedRule, update)
+            }
         }
     }
 
-    private suspend fun updateExistingFilterRule(
-        activeConnection: ConnectionEntity,
+    private suspend fun addRule(
+        connection: ConnectionEntity,
+        type: FilterRuleTypeEntity,
+        rule: PiHoleAddFilterRuleRequestData
+    ) {
+        filterRulesApiService.addFilterRule(connection, rule, type.toPiHoleFilterRuleTypeV6())
+            .getOrElse { it.throwOrGroupsNotSaved(connection, type, rule.domain) }
+            .requireAccepted()
+    }
+
+    private suspend fun changeRule(
+        connection: ConnectionEntity,
+        storedRule: FilterRuleEntity,
         update: FilterRuleUpdateEntity
-    ): Result<Unit> = filterRulesApiService.updateFilterRule(
-        connection = activeConnection,
-        domainRule = update.originalDomain,
-        body = createFilterRuleRequest(update),
-        ruleType = update.originalType.toPiHoleFilterRuleTypeV6()
-    ).mapCatching { it.requireAccepted() }
+    ) {
+        val changedRule = filterRulesApiService.updateFilterRule(
+            connection = connection,
+            domainRule = storedRule.domain,
+            body = update.toFilterRuleRequest(groups = update.groups),
+            ruleType = storedRule.type.toPiHoleFilterRuleTypeV6()
+        )
+            .getOrElse { it.throwOrGroupsNotSaved(connection, storedRule.type, storedRule.domain) }
+            .also { it.requireAccepted() }
+            .domains.singleOrNull()
+        if (changedRule?.domain != storedRule.domain) {
+            throw UnexpectedAnswer("The Pi-hole did not confirm the change of this rule. Check the list of rules.")
+        }
+        if (changedRule.id != storedRule.id) throw RuleCreatedAgain()
+    }
 
     /** Adds first and removes the original only after that is confirmed, so a failure never leaves the user without. */
-    private suspend fun replaceFilterRule(
-        activeConnection: ConnectionEntity,
+    private suspend fun replaceRule(
+        connection: ConnectionEntity,
+        original: FilterRuleEntity,
         update: FilterRuleUpdateEntity
-    ): Result<Unit> = filterRulesApiService.addFilterRule(
-        connection = activeConnection,
-        body = createFilterRuleRequest(update),
-        ruleType = update.type.toPiHoleFilterRuleTypeV6()
-    ).mapCatching {
-        it.requireAccepted()
-        filterRulesApiService.removeFilterRule(
-            connection = activeConnection,
-            domainRule = update.originalDomain,
-            ruleType = update.originalType.toPiHoleFilterRuleTypeV6()
-        ).getOrElse { error -> throw OriginalRuleNotRemoved(error) }
+    ) {
+        addRule(connection, update.type, update.toFilterRuleRequest(groups = update.groups ?: original.groups))
+        // The new rule exists, so leaving the screen must not keep the original as well.
+        withContext(NonCancellable) { removeFilterRule(connection, original.domain, original.type) }
+            .onFailure { if (it !is NotFound) throw OriginalNotRemoved(it) }
+    }
+
+    private suspend fun findRule(
+        connection: ConnectionEntity,
+        type: FilterRuleTypeEntity,
+        domain: String
+    ): FilterRuleEntity? = fetchFilterRules(connection, type).getOrThrow()
+        // A Pi-hole stores domains in lower case.
+        .find { it.type == type && it.domain.equals(domain, ignoreCase = !type.isRegex) }
+
+    private suspend fun Throwable.throwOrGroupsNotSaved(
+        connection: ConnectionEntity,
+        type: FilterRuleTypeEntity,
+        domain: String
+    ): Nothing {
+        val error = (this as? ApiErrorThrowable)?.apiErrorResponse?.serverError?.error
+        val isGroupProblem = error?.key == DATABASE_ERROR && error.hint.orEmpty().contains(BROKEN_CONSTRAINT)
+        if (!isGroupProblem) throw this
+        throw GroupsNotSaved(savedRule = resultOf { findRule(connection, type, domain) }.getOrNull(), cause = this)
     }
 
     /** A Pi-hole can answer 200 or 201 and still list the rule as refused. */
@@ -108,22 +162,10 @@ class FilterRulesRepositoryImpl(
         }
     }
 
-    private fun createFilterRuleRequest(update: FilterRuleUpdateEntity) = createFilterRuleRequest(
-        domain = update.domain,
-        groups = update.groups,
-        comment = update.comment,
-        enabled = update.enabled
-    )
+    private companion object {
+        const val DATABASE_ERROR = "database_error"
 
-    private fun createFilterRuleRequest(
-        domain: String,
-        groups: List<Int>,
-        comment: String?,
-        enabled: Boolean
-    ) = PiHoleAddFilterRuleRequestData(
-        domain = domain,
-        comment = comment ?: "",
-        groups = groups,
-        enabled = enabled
-    )
+        /** How SQLite says that a group does not exist. An item that already exists has another text. */
+        const val BROKEN_CONSTRAINT = "constraint failed"
+    }
 }

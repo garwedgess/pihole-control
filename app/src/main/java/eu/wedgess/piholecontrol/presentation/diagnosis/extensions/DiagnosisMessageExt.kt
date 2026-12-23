@@ -5,6 +5,7 @@ import eu.wedgess.piholecontrol.presentation.diagnosis.model.DiagnosisMessageInf
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.toDiagnosisSeverity
 
 fun DiagnosisMessageEntity.toInfo() = DiagnosisMessageInfo(
+    connection = connection,
     id = id,
     timestamp = timestamp,
     type = type,

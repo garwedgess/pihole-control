@@ -4,6 +4,9 @@
     <string name="all_btn_retry">Retry</string>
     <string name="all_btn_undo">Undo</string>
     <string name="all_msg_no_results_found_for">No results found for: %s</string>
+    <string name="all_label_pi_hole">Pi-hole</string>
+    <string name="all_on_pi_hole">On %s</string>
+    <string name="all_msg_saving">Saving…</string>
     <string name="all_error_msg_unknown">Unknown error</string>
     <string name="all_cd_back">Back</string>
     <string name="all_cd_more_options">More options</string>
@@ -133,6 +136,15 @@
     <string name="filters_edit_rule_dialog_btn_update">Update</string>
     <string name="filters_edit_rule_dialog_label_enabled">Enabled</string>
     <string name="filters_dialog_label_group">Group</string>
+    <string name="filters_groups_loading">Loading groups…</string>
+    <string name="filters_groups_unavailable">The groups could not be loaded.</string>
+    <string name="filters_groups_unavailable_kept">The groups could not be loaded. The rule keeps its groups.</string>
+    <string name="filters_groups_none_chosen">No group is chosen. A rule without a group applies to no client.</string>
+    <string name="filters_groups_all_off">All chosen groups are off, so the rule has no effect.</string>
+    <string name="filters_group_name_off">%s (off)</string>
+    <string name="filters_msg_no_group">No group. Applies to no client.</string>
+    <string name="filters_problem_groups_not_saved">The rule was saved, but not with all chosen groups. A group may have been removed from the Pi-hole. Choose the groups again.</string>
+    <string name="filters_problem_groups_of_new_version_not_saved">The new version was saved, but not with all chosen groups, and the original rule still exists. Choose the groups again, then delete the original.</string>
     <string name="filters_details_dialog_title">Filter rule</string>
     <string name="filters_details_dialog_label_domain">Domain</string>
     <string name="filters_details_dialog_label_type">Type</string>
@@ -153,27 +165,28 @@
     <string name="filter_rules_fetch_error">Failed to fetch filter rules</string>
     <string name="filter_rules_fetch_error_message">Failed to fetch filter rules: %s</string>
     <string name="filters_empty_rules_title">No rules found</string>
-    <string name="filters_toast_rule_added">Filter rule added</string>
-    <string name="filters_toast_rule_add_failed">Failed to add filter rule: %s</string>
-    <string name="filters_toast_rule_removed">Filter rule removed</string>
-    <string name="filters_toast_selected_rules_removed">Selected filters removed</string>
-    <string name="filters_toast_rule_removal_failed">Failed to remove filter rule: %s</string>
-    <string name="filters_toast_selected_rules_removal_failed">Failed to remove some of the selected rules</string>
-    <string name="filters_toast_rule_updated">Filter rule updated</string>
-    <string name="filters_toast_rule_update_failed">Failed to update filter rule: %s</string>
+    <string name="filters_toast_rule_added">Filter rule added to %s</string>
+    <string name="filters_toast_rule_add_failed">Failed to add filter rule to %1$s: %2$s</string>
+    <string name="filters_toast_rule_removed">Filter rule removed from %s</string>
+    <string name="filters_toast_selected_rules_removed">Selected rules removed from %s</string>
+    <string name="filters_toast_rule_removal_failed">Failed to remove filter rule from %1$s: %2$s</string>
+    <string name="filters_toast_selected_rules_removal_failed">%1$d of %2$d rules were not confirmed as removed from %3$s. Check the list.</string>
+    <string name="filters_toast_rule_updated">Filter rule updated on %s</string>
+    <string name="filters_toast_rule_update_failed">Failed to update filter rule on %1$s: %2$s</string>
 
     <!-- Local DNS Screen -->
     <string name="local_dns_empty_title">No local DNS records found</string>
     <string name="local_dns_empty_search_title">No matching local DNS records</string>
     <string name="local_dns_fetch_error_title">Failed to fetch local DNS records</string>
     <string name="local_dns_fetch_error">Failed to fetch local DNS records: %s</string>
-    <string name="local_dns_toast_record_added">Local DNS record added</string>
-    <string name="local_dns_toast_record_add_failed">Failed to add local DNS record</string>
-    <string name="local_dns_toast_record_updated">Local DNS record updated</string>
-    <string name="local_dns_toast_record_update_failed">Failed to update local DNS record</string>
-    <string name="local_dns_toast_record_deleted">Local DNS record deleted</string>
-    <string name="local_dns_toast_selected_records_deleted">Selected local DNS records deleted</string>
-    <string name="local_dns_toast_record_delete_failed">Failed to delete local DNS record</string>
+    <string name="local_dns_toast_record_added">Local DNS record added to %s</string>
+    <string name="local_dns_toast_record_add_failed">Failed to add local DNS record to %1$s: %2$s</string>
+    <string name="local_dns_toast_record_updated">Local DNS record updated on %s</string>
+    <string name="local_dns_toast_record_update_failed">Failed to update local DNS record on %1$s: %2$s</string>
+    <string name="local_dns_toast_record_deleted">Local DNS record deleted from %s</string>
+    <string name="local_dns_toast_selected_records_deleted">Selected local DNS records deleted from %s</string>
+    <string name="local_dns_toast_record_delete_failed">Failed to delete local DNS record from %1$s: %2$s</string>
+    <string name="local_dns_toast_selected_records_delete_failed">%1$d of %2$d records were not confirmed as deleted from %3$s. Check the list.</string>
     <string name="local_dns_toast_refresh_failed">Failed to refresh local DNS records</string>
     <string name="local_dns_add_dialog_title">Add local DNS record</string>
     <string name="local_dns_add_dialog_btn_add">Add</string>
@@ -183,9 +196,9 @@
     <string name="local_dns_details_dialog_btn_edit">Edit</string>
     <string name="local_dns_details_dialog_btn_delete">Delete</string>
     <string name="local_dns_delete_dialog_title">Delete local DNS record</string>
-    <string name="local_dns_delete_dialog_message">Are you sure you want to delete %s? This cannot be undone.</string>
+    <string name="local_dns_delete_dialog_message">Delete %1$s from %2$s? This cannot be undone.</string>
     <string name="local_dns_delete_selected_dialog_title">Delete selected local DNS records</string>
-    <string name="local_dns_delete_selected_dialog_message">Are you sure you want to delete %d selected local DNS records? This cannot be undone.</string>
+    <string name="local_dns_delete_selected_dialog_message">Delete the %1$d selected local DNS records from %2$s? This cannot be undone.</string>
     <string name="local_dns_label_domain">Domain</string>
     <string name="local_dns_label_ip_address">IP address</string>
 
@@ -194,14 +207,14 @@
     <string name="diagnosis_empty_message">Pi-hole has not reported any active diagnosis issues.</string>
     <string name="diagnosis_fetch_error_title">Failed to fetch diagnosis messages</string>
     <string name="diagnosis_fetch_error">Failed to fetch diagnosis messages: %s</string>
-    <string name="diagnosis_toast_message_dismissed">Diagnosis message dismissed</string>
-    <string name="diagnosis_toast_message_dismiss_failed">Failed to dismiss diagnosis message</string>
+    <string name="diagnosis_toast_message_dismissed">Diagnosis messages dismissed on %s</string>
+    <string name="diagnosis_toast_message_dismiss_failed">Failed to dismiss diagnosis messages on %1$s: %2$s</string>
     <string name="diagnosis_toast_refresh_failed">Failed to refresh diagnosis messages</string>
     <string name="diagnosis_details_dialog_title">Diagnosis message</string>
     <string name="diagnosis_dismiss_dialog_title">Dismiss diagnosis message</string>
-    <string name="diagnosis_dismiss_dialog_message">Dismiss the %s diagnosis message?</string>
+    <string name="diagnosis_dismiss_dialog_message">Dismiss the %1$s diagnosis message on %2$s?</string>
     <string name="diagnosis_dismiss_selected_dialog_title">Dismiss selected diagnosis messages</string>
-    <string name="diagnosis_dismiss_selected_dialog_message">Dismiss %d selected diagnosis messages from Pi-hole?</string>
+    <string name="diagnosis_dismiss_selected_dialog_message">Dismiss the %1$d selected diagnosis messages on %2$s?</string>
     <string name="diagnosis_btn_dismiss">Dismiss</string>
     <string name="diagnosis_label_type">Type</string>
     <string name="diagnosis_label_severity">Severity</string>
@@ -251,6 +264,10 @@
     <string name="status_disable_summary_duration">Blocking turns back on after %s.</string>
     <string name="status_disable_summary_indefinite">Blocking stays off until you turn it on again.</string>
     <string name="status_disable_summary_custom_invalid">Enter at least 1 minute, and at most 99 hours and 59 minutes.</string>
+    <string name="status_change_targets_unavailable_title">Nothing was changed</string>
+    <string name="status_change_targets_unavailable_message">Your settings apply this to all Pi-holes, but the list of configured Pi-holes could not be loaded. Try again, or change only %s.</string>
+    <string name="status_change_targets_empty_message">No Pi-holes are configured. Add one under Settings, Connections.</string>
+    <string name="status_change_btn_only_selected">Only %s</string>
     <string name="status_change_applies_to">Applies to: %s</string>
     <string name="status_change_enabled_everywhere">Blocking is on: %s</string>
     <string name="status_change_disabled_everywhere">Blocking is off: %s</string>
@@ -264,10 +281,6 @@
     <string name="status_change_disabled">Blocking is off.</string>
     <string name="status_change_failed">Not changed. The Pi-hole could not be reached or refused the change.</string>
     <string name="status_change_sign_in_refused">Not changed. Sign-in was refused. Check the password of this connection.</string>
-    <string name="status_change_targets_unavailable_title">Nothing was changed</string>
-    <string name="status_change_targets_unavailable_message">Your settings apply this to all Pi-holes, but the list of configured Pi-holes could not be loaded. Try again, or change only %s.</string>
-    <string name="status_change_targets_empty_message">No Pi-holes are configured. Add one under Settings, Connections.</string>
-    <string name="status_change_btn_only_selected">Only %s</string>
     <string name="status_change_not_attempted">Not changed. This connection was edited or removed.</string>
     <string name="status_change_unknown">No confirmation. The change may have been made.</string>
     <string name="status_change_cancelled">You stopped waiting. The change may have been made.</string>
@@ -296,10 +309,11 @@
     <string name="all_btn_confirm">Confirm</string>
     <string name="statistics_query_types_title">Query Types</string>
     <string name="statistics_forward_destinations_title">Forward Destinations</string>
-    <string name="logs_adding_to_allow_list_failed">Failed to add domain to allow list: %s</string>
-    <string name="logs_adding_to_deny_list_failed">Failed to add domain to deny list: %s</string>
-    <string name="logs_domain_added_to_allow_list">Domain added to allow list</string>
-    <string name="logs_domain_added_to_deny_list">Domain added to deny list</string>
+    <string name="logs_adding_to_allow_list_failed">Failed to add domain to the allow list of %1$s: %2$s</string>
+    <string name="logs_adding_to_deny_list_failed">Failed to add domain to the deny list of %1$s: %2$s</string>
+    <string name="logs_domain_added_to_allow_list">Domain added to the allow list of %s</string>
+    <string name="logs_domain_added_to_deny_list">Domain added to the deny list of %s</string>
+    <string name="logs_add_rule_scope">A rule is added on %s, for the clients in its Default group.</string>
 
     <string name="filter_search_placeholder">Search for filter&#8230;</string>
     <string name="logs_search_placeholder">Search for logs&#8230;</string>
@@ -309,11 +323,11 @@
     <string name="initial_setup_title">Setup Connection</string>
 
     <string name="delete_filter_dialog_title">Delete rule</string>
-    <string name="delete_filter_dialog_message">Delete the rule for %s from your Pi-hole? This cannot be undone.</string>
+    <string name="delete_filter_dialog_message">Delete the rule for %1$s from %2$s? This cannot be undone.</string>
     <string name="delete_filter_dialog_confirm_btn">Delete rule</string>
     <string name="delete_filter_dialog_cancel_btn">Cancel</string>
     <string name="delete_selected_filters_dialog_title">Delete selected rules</string>
-    <string name="delete_selected_filters_dialog_message">Delete the %d selected rules from your Pi-hole? This cannot be undone.</string>
+    <string name="delete_selected_filters_dialog_message">Delete the %1$d selected rules from %2$s? This cannot be undone.</string>
     <string name="delete_selected_filters_dialog_confirm_btn">Delete rules</string>
 
 

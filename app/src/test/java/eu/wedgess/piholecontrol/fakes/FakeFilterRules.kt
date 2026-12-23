@@ -10,10 +10,13 @@ import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
 import java.net.URLDecoder
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Stores filter rules and answers like FTL 6.9 was measured to. It decodes "+" in a path as a space, creates a rule
- * that is changed but does not exist, and takes the domain of a changed rule from the path and never from the body.
+ * that is changed but does not exist, and takes the domain of a changed rule from the path and never from the body. It
+ * saves a rule before its groups, and keeps the rule when it does not know one of them.
  */
 class FakeFilterRules {
 
@@ -22,8 +25,16 @@ class FakeFilterRules {
     /** The settings of each rule. */
     val stored = ConcurrentHashMap<Rule, PiHoleAddFilterRuleRequestData>()
 
+    /** The groups this Pi-hole has. Those of a rule that is stored by a test are not checked. */
+    val groups = CopyOnWriteArraySet(listOf(DEFAULT_GROUP))
+
+    /** A Pi-hole numbers every rule it creates, and keeps the number for as long as the rule exists. */
+    private val ids = ConcurrentHashMap<Rule, Int>()
+    private val lastId = AtomicInteger()
+
     fun store(type: PiHoleFilterRuleType, vararg domains: String) = domains.forEach {
-        stored[Rule(type, it)] = PiHoleAddFilterRuleRequestData(it, comment = "", groups = listOf(0), enabled = true)
+        val settings = PiHoleAddFilterRuleRequestData(it, comment = "", groups = listOf(DEFAULT_GROUP), enabled = true)
+        stored[Rule(type, it)] = settings
     }
 
     fun domains(type: PiHoleFilterRuleType) = stored.keys.filter { it.type == type }.map { it.domain }
@@ -38,44 +49,63 @@ class FakeFilterRules {
         return when (request.method) {
             "POST" -> add(type, request.settings())
             "PUT" -> change(Rule(type, domain), request.settings())
-            "DELETE" -> if (stored.remove(
-                    Rule(type, domain)
-                ) == null
-            ) {
-                json(404, """{"took":0.1}""")
-            } else {
-                MockResponse(code = 204)
-            }
+            "DELETE" -> if (remove(Rule(type, domain))) MockResponse(code = 204) else json(404, """{"took":0.1}""")
             else -> error("Unexpected ${request.method}")
         }
     }
 
     private fun add(type: PiHoleFilterRuleType, settings: PiHoleAddFilterRuleRequestData): MockResponse {
-        val isNew = stored.putIfAbsent(Rule(type, settings.domain), settings) == null
-        return if (isNew) json(201, accepted(settings.domain)) else json(400, ALREADY_PRESENT)
+        val rule = Rule(type, settings.domain)
+        return if (stored.containsKey(rule)) {
+            json(400, databaseError("The item is already present"))
+        } else {
+            save(rule, settings, 201)
+        }
     }
 
     private fun change(rule: Rule, settings: PiHoleAddFilterRuleRequestData): MockResponse {
-        stored[rule] = settings
-        return json(200, accepted(rule.domain))
+        val keptGroups = settings.groups ?: stored[rule]?.groups
+        return save(rule, settings.copy(domain = rule.domain, groups = keptGroups), 200)
+    }
+
+    private fun save(rule: Rule, settings: PiHoleAddFilterRuleRequestData, successCode: Int): MockResponse {
+        val requestedGroups = settings.groups ?: listOf(DEFAULT_GROUP)
+        val savedGroups = requestedGroups.takeWhile { it in groups }
+        stored[rule] = settings.copy(groups = savedGroups)
+        val areAllGroupsKnown = savedGroups.size == requestedGroups.size
+        return if (areAllGroupsKnown) {
+            json(successCode, accepted(dataOf(rule)))
+        } else {
+            json(400, databaseError("FOREIGN KEY constraint failed"))
+        }
+    }
+
+    /** Removes a rule as the app or someone else would. Returns whether it existed. */
+    fun remove(rule: Rule): Boolean {
+        ids.remove(rule)
+        return stored.remove(rule) != null
     }
 
     private fun listOfType(type: String): String {
-        val rules = stored.entries.filter { it.key.type.type == type }.mapIndexed { index, (rule, settings) ->
-            PiHoleFilterRuleData(
-                domain = rule.domain,
-                unicode = rule.domain,
-                type = rule.type.type,
-                kind = rule.type.kind,
-                comment = settings.comment,
-                groups = settings.groups,
-                enabled = settings.enabled,
-                id = index,
-                dateAdded = index.toLong(),
-                dateModified = index.toLong()
-            )
-        }
+        val rules = stored.keys.filter { it.type.type == type }.map { dataOf(it) }
         return Json.encodeToString(PiHoleFilterRulesResponseData(rules, took = 0.1))
+    }
+
+    fun dataOf(rule: Rule): PiHoleFilterRuleData {
+        val settings = stored.getValue(rule)
+        val id = ids.getOrPut(rule) { lastId.incrementAndGet() }
+        return PiHoleFilterRuleData(
+            domain = rule.domain,
+            unicode = rule.domain,
+            type = rule.type.type,
+            kind = rule.type.kind,
+            comment = settings.comment,
+            groups = settings.groups.orEmpty(),
+            enabled = settings.enabled,
+            id = id,
+            dateAdded = id.toLong(),
+            dateModified = id.toLong()
+        )
     }
 
     private fun RecordedRequest.settings() =
@@ -83,13 +113,13 @@ class FakeFilterRules {
 
     companion object {
         private const val PREFIX = "/api/domains/"
-        private const val ALREADY_PRESENT = """{"error":{"key":"database_error",""" +
-            """"message":"Could not add to gravity database","hint":"The item is already present"},"took":0.1}"""
+        private const val DEFAULT_GROUP = 0
 
-        fun accepted(domain: String) =
-            """{"domains":[],"processed":{"errors":[],"success":[{"item":${Json.encodeToString(
-                domain
-            )}}]},"took":0.1}"""
+        private fun databaseError(hint: String) = """{"error":{"key":"database_error",""" +
+            """"message":"Could not add to gravity database","hint":"$hint"},"took":0.1}"""
+
+        fun accepted(rule: PiHoleFilterRuleData) = """{"domains":[${Json.encodeToString(rule)}],""" +
+            """"processed":{"errors":[],"success":[{"item":${Json.encodeToString(rule.domain)}}]},"took":0.1}"""
 
         /** A Pi-hole can answer 200 or 201 and still refuse the rule. */
         fun refused(domain: String, error: String) = """{"domains":[],"processed":{"errors":[""" +

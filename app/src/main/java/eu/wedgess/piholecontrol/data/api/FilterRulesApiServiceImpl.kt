@@ -6,6 +6,7 @@ import eu.wedgess.piholecontrol.data.model.responses.PiHoleAddFilterRuleResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleFilterRulesResponseData
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
+import eu.wedgess.piholecontrol.data.utils.fitsInPathSegment
 import eu.wedgess.piholecontrol.data.utils.toPathSegment
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.RuleNotChangeable
@@ -50,7 +51,7 @@ class FilterRulesApiServiceImpl @Inject constructor(
         domainRule: String,
         ruleType: PiHoleFilterRuleType
     ): PiHoleApiResult<Unit> {
-        if (domainRule.isLostInPath()) return Result.failure(RuleNotChangeable())
+        if (!domainRule.fitsInPathSegment()) return Result.failure(RuleNotChangeable())
         return requestExecutor.execute(connection, "${ruleType.path()}/${domainRule.toPathSegment()}") {
             method = HttpMethod.Delete
         }
@@ -62,7 +63,7 @@ class FilterRulesApiServiceImpl @Inject constructor(
         body: PiHoleAddFilterRuleRequestData,
         ruleType: PiHoleFilterRuleType
     ): PiHoleApiResult<PiHoleAddFilterRuleResponseData> {
-        if (domainRule.isLostInPath()) return Result.failure(RuleNotChangeable())
+        if (!domainRule.fitsInPathSegment()) return Result.failure(RuleNotChangeable())
         return requestExecutor.execute(connection, "${ruleType.path()}/${domainRule.toPathSegment()}") {
             method = HttpMethod.Put
             contentType(ContentType.Application.Json)
@@ -71,9 +72,6 @@ class FilterRulesApiServiceImpl @Inject constructor(
     }
 
     private fun PiHoleFilterRuleType.path() = "/domains/$type/$kind"
-
-    /** OkHttp takes "." and ".." out of a path in every notation. The request would then be about something else. */
-    private fun String.isLostInPath() = this == "." || this == ".."
 
     companion object {
         private const val FILTER_RULES_ALLOW_ENDPOINT = "/domains/allow"

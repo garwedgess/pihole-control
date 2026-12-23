@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.repository.AuthRepository
 import eu.wedgess.piholecontrol.domain.repository.DiagnosisRepository
-import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
 import io.mockk.coEvery
 import io.mockk.coVerifyOrder
 import io.mockk.mockk
@@ -20,9 +19,9 @@ class FetchDiagnosisMessagesUseCaseTest {
         val authRepository = mockk<AuthRepository>(relaxed = true)
         val repository = mockk<DiagnosisRepository>()
         coEvery { repository.fetchDiagnosisMessages(connection) } returns Result.success(emptyList())
-        val fetch = FetchDiagnosisMessagesUseCase(repository, FakeConnectionRepository(connection), authRepository)
+        val fetch = FetchDiagnosisMessagesUseCase(repository, authRepository)
 
-        assertThat(fetch().isSuccess).isTrue()
+        assertThat(fetch(connection).isSuccess).isTrue()
 
         coVerifyOrder {
             authRepository.allowSignInAgain(connection.id)

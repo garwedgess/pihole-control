@@ -5,10 +5,12 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
+import eu.wedgess.piholecontrol.domain.model.LogFilterSuggestionsEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.domain.model.RefreshMode
-import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
+import eu.wedgess.piholecontrol.domain.usecases.filters.AddRuleForQueryUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogFilterSuggestionsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogsUseCase
 import eu.wedgess.piholecontrol.initThreeTen
@@ -27,7 +29,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -55,9 +59,26 @@ class LogsViewModelTest {
     private lateinit var fetchLogFilterSuggestionsUseCase: FetchLogFilterSuggestionsUseCase
 
     @RelaxedMockK
-    private lateinit var addFilterRuleUseCase: AddFilterRuleUseCase
+    private lateinit var addRuleForQueryUseCase: AddRuleForQueryUseCase
 
     private lateinit var viewModel: LogsViewModel
+    private val log = LogEntryInfo(
+        connection = ConnectionEntity.default,
+        timestamp = 1672531200,
+        client = "192.168.1.1",
+        domain = "test.com",
+        time = "23:53:25",
+        replyTime = 1.0,
+        queryType = PiHoleLogsEntity.LogEntryQueryTypeEntity.A,
+        id = 1,
+        status = PiHoleLogsEntity.LogEntryStatusEntity.CACHE,
+        dnssec = PiHoleLogsEntity.LogEntryDnssecEntity.UNKNOWN,
+        replyType = PiHoleLogsEntity.LogEntryReplyTypeEntity.DOMAIN,
+        listId = null,
+        edeCode = -1,
+        edeText = null,
+        cname = null
+    )
 
     @Before
     fun setUp() {
@@ -72,7 +93,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // Then
@@ -91,6 +112,7 @@ class LogsViewModelTest {
             // Given
             val logs = listOf(
                 PiHoleLogsEntity(
+                    connection = ConnectionEntity.default,
                     timestamp = 1672531200,
                     client = "192.168.1.1",
                     domain = "test.com",
@@ -126,7 +148,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // Then
@@ -162,7 +184,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // Then
@@ -201,7 +223,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // Then
@@ -218,10 +240,8 @@ class LogsViewModelTest {
         }
 
     @Test
-    fun `WHEN AddToAllowList event is received THEN addFilterRuleUseCase should be called with correct parameters`() =
+    fun `WHEN AddToAllowList event is received THEN addRuleForQueryUseCase should be called with correct parameters`() =
         runTest {
-            val groups = listOf(0)
-            val comment = null
             // Given
             coEvery {
                 fetchLogsUseCase(
@@ -236,34 +256,26 @@ class LogsViewModelTest {
                     until = any()
                 )
             } returns flowOf(Result.success(emptyList()))
-            val domain = "test.com"
             coEvery {
-                addFilterRuleUseCase(
-                    domain,
-                    groups,
-                    comment,
-                    FilterRuleTypeEntity.ALLOW
-                )
+                addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.ALLOW)
             } returns Result.success(Unit)
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
-            viewModel.onEvent(LogsContract.Event.AddToAllowList(domain))
+            viewModel.onEvent(LogsContract.Event.AddToAllowList(log))
             advanceUntilIdle()
 
             // Then
-            coVerify { addFilterRuleUseCase(domain, groups, comment, FilterRuleTypeEntity.ALLOW) }
+            coVerify { addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.ALLOW) }
         }
 
     @Test
-    fun `WHEN AddToBlockList event is received THEN addFilterRuleUseCase should be called with correct parameters`() =
+    fun `WHEN AddToBlockList event is received THEN addRuleForQueryUseCase should be called with correct parameters`() =
         runTest {
-            val comment = null
-            val groups = listOf(0)
             // Given
             coEvery {
                 fetchLogsUseCase(
@@ -278,27 +290,21 @@ class LogsViewModelTest {
                     until = any()
                 )
             } returns flowOf(Result.success(emptyList()))
-            val domain = "test.com"
             coEvery {
-                addFilterRuleUseCase(
-                    domain,
-                    groups = groups,
-                    comment = comment,
-                    FilterRuleTypeEntity.DENY
-                )
+                addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.DENY)
             } returns Result.success(Unit)
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
-            viewModel.onEvent(LogsContract.Event.AddToBlockList(domain))
+            viewModel.onEvent(LogsContract.Event.AddToBlockList(log))
             advanceUntilIdle()
 
             // Then
-            coVerify { addFilterRuleUseCase(domain, groups, comment, FilterRuleTypeEntity.DENY) }
+            coVerify { addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.DENY) }
         }
 
     @Test
@@ -318,26 +324,10 @@ class LogsViewModelTest {
                     until = any()
                 )
             } returns flowOf(Result.success(mockk(relaxed = true)))
-            val log = LogEntryInfo(
-                timestamp = 1672531200,
-                client = "192.168.1.1",
-                domain = "test.com",
-                time = "23:53:25",
-                replyTime = 1.0,
-                queryType = PiHoleLogsEntity.LogEntryQueryTypeEntity.A,
-                id = 1,
-                status = PiHoleLogsEntity.LogEntryStatusEntity.CACHE,
-                dnssec = PiHoleLogsEntity.LogEntryDnssecEntity.UNKNOWN,
-                replyType = PiHoleLogsEntity.LogEntryReplyTypeEntity.DOMAIN,
-                listId = null,
-                edeCode = -1,
-                edeText = null,
-                cname = null
-            )
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
@@ -377,7 +367,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
@@ -419,7 +409,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
@@ -461,7 +451,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
@@ -504,7 +494,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
@@ -540,7 +530,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
             val query = "test"
 
@@ -580,7 +570,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
             val query = ""
 
@@ -620,7 +610,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
             val expanded = true
 
@@ -662,7 +652,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
             viewModel.onEvent(
                 LogsContract.Event.OnTimeConfirmed(
@@ -704,7 +694,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
             viewModel.onEvent(
                 LogsContract.Event.OnTimeConfirmed(
@@ -746,7 +736,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
@@ -782,7 +772,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
             val query = "test"
 
@@ -820,7 +810,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             val isLive = true
@@ -862,7 +852,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             val isLive = false
@@ -904,7 +894,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
@@ -940,7 +930,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
@@ -977,7 +967,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             // When
@@ -1010,19 +1000,13 @@ class LogsViewModelTest {
             )
         } returns flowOf(Result.success(emptyList()))
 
-        val domain = "test.com"
         val errorMessage = "Add to allow list failed"
         coEvery {
-            addFilterRuleUseCase(
-                domain,
-                groups = listOf(0),
-                comment = null,
-                FilterRuleTypeEntity.ALLOW
-            )
+            addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.ALLOW)
         } returns Result.failure(Exception(errorMessage))
 
         viewModel =
-            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addFilterRuleUseCase)
+            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
 
         val sideEffects = mutableListOf<LogsContract.Effect>()
         val job = backgroundScope.launch {
@@ -1030,7 +1014,7 @@ class LogsViewModelTest {
         }
 
         // When
-        viewModel.onEvent(LogsContract.Event.AddToAllowList(domain))
+        viewModel.onEvent(LogsContract.Event.AddToAllowList(log))
         advanceUntilIdle()
         job.cancel()
 
@@ -1039,7 +1023,7 @@ class LogsViewModelTest {
         assertThat(sideEffects[0]).isInstanceOf(LogsContract.Effect.Snackbar.AddDomainToAllowListFailed::class.java)
 
         val failedEffect = sideEffects[0] as LogsContract.Effect.Snackbar.AddDomainToAllowListFailed
-        assertThat(failedEffect.domain).isEqualTo(domain)
+        assertThat(failedEffect.log).isEqualTo(log)
     }
 
     @Test
@@ -1059,19 +1043,13 @@ class LogsViewModelTest {
             )
         } returns flowOf(Result.success(emptyList()))
 
-        val domain = "test.com"
         val errorMessage = "Add to block list failed"
         coEvery {
-            addFilterRuleUseCase(
-                domain,
-                groups = listOf(0),
-                comment = null,
-                FilterRuleTypeEntity.DENY
-            )
+            addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.DENY)
         } returns Result.failure(Exception(errorMessage))
 
         viewModel =
-            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addFilterRuleUseCase)
+            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
 
         val sideEffects = mutableListOf<LogsContract.Effect>()
         val job = backgroundScope.launch {
@@ -1079,7 +1057,7 @@ class LogsViewModelTest {
         }
 
         // When
-        viewModel.onEvent(LogsContract.Event.AddToBlockList(domain))
+        viewModel.onEvent(LogsContract.Event.AddToBlockList(log))
         advanceUntilIdle()
         job.cancel()
 
@@ -1088,7 +1066,7 @@ class LogsViewModelTest {
         assertThat(sideEffects[0]).isInstanceOf(LogsContract.Effect.Snackbar.AddDomainToDenyListFailed::class.java)
 
         val failedEffect = sideEffects[0] as LogsContract.Effect.Snackbar.AddDomainToDenyListFailed
-        assertThat(failedEffect.domain).isEqualTo(domain)
+        assertThat(failedEffect.log).isEqualTo(log)
     }
 
     @Test
@@ -1112,7 +1090,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             val status = LogEntryStatus.BLOCKED
@@ -1150,7 +1128,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             val limit = 100
@@ -1188,7 +1166,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             val advancedStatus = "example_status"
@@ -1226,7 +1204,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             val clientIp = "192.168.1.1"
@@ -1264,7 +1242,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             val clientName = "example_client"
@@ -1302,7 +1280,7 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
+                addRuleForQueryUseCase
             )
 
             val queryType = "example_query_type"
@@ -1339,7 +1317,7 @@ class LogsViewModelTest {
         } returns flowOf(Result.success(mockk(relaxed = true)))
 
         viewModel =
-            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addFilterRuleUseCase)
+            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
 
         // When
         viewModel.onEvent(LogsContract.Event.OnShowDatePicker(PickerType.FromTime))
@@ -1375,18 +1353,12 @@ class LogsViewModelTest {
             )
         } returns flowOf(Result.success(emptyList()))
 
-        val domain = "test.com"
         coEvery {
-            addFilterRuleUseCase(
-                domain,
-                groups = listOf(0),
-                comment = null,
-                FilterRuleTypeEntity.ALLOW
-            )
+            addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.ALLOW)
         } returns Result.success(Unit)
 
         viewModel =
-            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addFilterRuleUseCase)
+            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
 
         val sideEffects = mutableListOf<LogsContract.Effect>()
         val job = backgroundScope.launch {
@@ -1394,7 +1366,7 @@ class LogsViewModelTest {
         }
 
         // When
-        viewModel.onEvent(LogsContract.Event.AddToAllowList(domain))
+        viewModel.onEvent(LogsContract.Event.AddToAllowList(log))
         advanceUntilIdle()
         job.cancel()
 
@@ -1420,18 +1392,12 @@ class LogsViewModelTest {
             )
         } returns flowOf(Result.success(emptyList()))
 
-        val domain = "test.com"
         coEvery {
-            addFilterRuleUseCase(
-                domain,
-                groups = listOf(0),
-                comment = null,
-                FilterRuleTypeEntity.DENY
-            )
+            addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.DENY)
         } returns Result.success(Unit)
 
         viewModel =
-            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addFilterRuleUseCase)
+            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
 
         val sideEffects = mutableListOf<LogsContract.Effect>()
         val job = backgroundScope.launch {
@@ -1439,12 +1405,75 @@ class LogsViewModelTest {
         }
 
         // When
-        viewModel.onEvent(LogsContract.Event.AddToBlockList(domain))
+        viewModel.onEvent(LogsContract.Event.AddToBlockList(log))
         advanceUntilIdle()
         job.cancel()
 
         // Then
         assertThat(sideEffects).hasSize(1)
         assertThat(sideEffects[0]).isInstanceOf(LogsContract.Effect.Snackbar.DomainAddedToBlockList::class.java)
+    }
+
+    @Test
+    fun `selecting another Pi-hole forgets the clients of the previous one but keeps the other filters`() = runTest {
+        val suggestions = MutableSharedFlow<Result<LogFilterSuggestionsEntity>?>()
+        coEvery { fetchLogFilterSuggestionsUseCase() } returns suggestions
+        coEvery {
+            fetchLogsUseCase(any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns flowOf(null)
+        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        backgroundScope.launch { viewModel.uiResult.collect {} }
+        runCurrent()
+        suggestions.emit(
+            Result.success(
+                LogFilterSuggestionsEntity(
+                    clientIpAddresses = listOf("10.0.0.5"),
+                    clientNames = listOf("laptop"),
+                    queryTypes = listOf("A"),
+                    domains = emptyList(),
+                    upstreams = emptyList(),
+                    statuses = emptyList(),
+                    dnsSecs = emptyList(),
+                    replyTypes = emptyList()
+                )
+            )
+        )
+        viewModel.onEvent(LogsContract.Event.OnClientIpFilterChanged("10.0.0.5"))
+        viewModel.onEvent(LogsContract.Event.OnClientNameFilterChanged("laptop"))
+        viewModel.onEvent(LogsContract.Event.OnLogLimitChanged(500))
+
+        suggestions.emit(null)
+        runCurrent()
+
+        with(viewModel.bottomSheetUiState.value) {
+            assertThat(selectedClientIp).isEqualTo("ALL")
+            assertThat(selectedClientName).isEqualTo("ALL")
+            assertThat(availableClientIps).isEmpty()
+            assertThat(availableClientNames).isEmpty()
+            assertThat(logsLimit).isEqualTo(500)
+        }
+        assertThat(viewModel.uiResult.value).isInstanceOf(UIResult.Loading::class.java)
+    }
+
+    @Test
+    fun `adding a domain closes the details before the answer, so a second tap sends nothing`() = runTest {
+        val answer = CompletableDeferred<Result<Unit>>()
+        coEvery {
+            addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.DENY)
+        } coAnswers { answer.await() }
+        coEvery {
+            fetchLogsUseCase(any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns flowOf(Result.success(listOf(mockk(relaxed = true))))
+        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        backgroundScope.launch { viewModel.uiResult.collect {} }
+        viewModel.onEvent(LogsContract.Event.OnLogSelected(log))
+        runCurrent()
+
+        viewModel.onEvent(LogsContract.Event.AddToBlockList(log))
+        runCurrent()
+
+        val state = (viewModel.uiResult.value as UIResult.Loaded).data
+        assertThat(state.dialogType).isEqualTo(LogsDialogType.None)
+        answer.complete(Result.success(Unit))
     }
 }

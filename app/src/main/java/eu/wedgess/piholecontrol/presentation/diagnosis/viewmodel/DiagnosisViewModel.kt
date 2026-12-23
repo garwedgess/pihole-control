@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.DismissDiagnosisMessagesUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.FetchDiagnosisMessagesUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
@@ -18,10 +20,13 @@ import eu.wedgess.piholecontrol.presentation.diagnosis.extensions.toInfo
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.DiagnosisDialogType
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.DiagnosisMessageInfo
 import eu.wedgess.piholecontrol.utils.UiText
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,7 +36,8 @@ import javax.inject.Inject
 @HiltViewModel
 class DiagnosisViewModel @Inject constructor(
     private val fetchDiagnosisMessagesUseCase: FetchDiagnosisMessagesUseCase,
-    private val dismissDiagnosisMessagesUseCase: DismissDiagnosisMessagesUseCase
+    private val dismissDiagnosisMessagesUseCase: DismissDiagnosisMessagesUseCase,
+    observeActiveUserUseCase: ObserveActiveUserUseCase
 ) : ViewModel(),
     EventDrivenViewModel<DiagnosisContract.Event>,
     SideEffectViewModel<DiagnosisContract.Effect> by SideEffectViewModelImpl() {
@@ -41,8 +47,13 @@ class DiagnosisViewModel @Inject constructor(
         UIResult.Loading(ResultType.Loading.WithTitle())
     )
 
-    private val messagesResult = _messagesResult
-        .onStart { fetchDiagnosisMessages() }
+    private var selectedConnection: ConnectionEntity? = null
+    private var loading: Job? = null
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val messagesResult = observeActiveUserUseCase()
+        .onEach { onConnectionSelected(it.getOrNull()) }
+        .flatMapLatest { _messagesResult }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -65,141 +76,112 @@ class DiagnosisViewModel @Inject constructor(
         when (event) {
             is DiagnosisContract.Event.OnDiagnosisMessageClick -> updateUiState {
                 if (selectionMode is SelectionMode.Active) {
-                    copy(selectionMode = selectionMode.toggle(event.message.id))
+                    copy(selectionMode = selectionMode.toggle(event.message))
                 } else {
                     copy(dialogType = DiagnosisDialogType.ShowMessageDetails(event.message))
                 }
             }
             is DiagnosisContract.Event.OnDiagnosisMessageLongClick -> updateUiState {
-                copy(selectionMode = selectionMode.toggle(event.message.id))
+                copy(selectionMode = selectionMode.toggle(event.message))
             }
             is DiagnosisContract.Event.OnDismissDiagnosisMessageClick -> updateUiState {
                 copy(dialogType = DiagnosisDialogType.ConfirmDismissMessage(event.message))
             }
-            DiagnosisContract.Event.OnDismissDiagnosisMessageConfirmed ->
-                dismissDiagnosisMessage()
+            DiagnosisContract.Event.OnDismissDiagnosisMessageConfirmed,
+            DiagnosisContract.Event.OnDismissSelectedDiagnosisMessagesConfirmed ->
+                dismissMessagesAwaitingConfirmation()
             DiagnosisContract.Event.OnDismissSelectedDiagnosisMessagesClick -> updateUiState {
-                val selectedCount = selectionMode.selectedItems().size
-                if (selectedCount == 0) {
+                val selectedMessages = selectionMode.selectedItems()
+                if (selectedMessages.isEmpty()) {
                     copy(selectionMode = SelectionMode.Inactive)
                 } else {
                     copy(
                         dialogType = DiagnosisDialogType.ConfirmDismissSelectedMessages(
-                            selectedCount
+                            selectedMessages
                         )
                     )
                 }
             }
-            DiagnosisContract.Event.OnDismissSelectedDiagnosisMessagesConfirmed ->
-                dismissSelectedDiagnosisMessages()
             DiagnosisContract.Event.OnClearSelection -> updateUiState {
                 copy(selectionMode = SelectionMode.Inactive)
             }
             DiagnosisContract.Event.OnDismissDialog -> updateUiState {
                 copy(dialogType = DiagnosisDialogType.None)
             }
-            DiagnosisContract.Event.OnRefresh -> fetchDiagnosisMessages(isRefreshing = true)
-            DiagnosisContract.Event.OnRetry -> fetchDiagnosisMessages()
+            DiagnosisContract.Event.OnRefresh -> refreshDiagnosisMessages()
+            DiagnosisContract.Event.OnRetry -> loadDiagnosisMessages()
         }
     }
 
-    private fun fetchDiagnosisMessages(isRefreshing: Boolean = false) {
-        viewModelScope.launch {
-            if (isRefreshing) {
-                updateUiState { copy(isRefreshing = true) }
-            } else {
-                _messagesResult.update { UIResult.Loading(ResultType.Loading.WithTitle()) }
-            }
-            fetchDiagnosisMessagesUseCase()
-                .onSuccess { messages ->
-                    _messagesResult.update {
-                        messages.map { it.toInfo() }.toMessagesResult()
-                    }
-                    updateUiState { copy(isRefreshing = false) }
-                }
-                .onFailure { error ->
-                    Timber.e(error, "Failed to fetch diagnosis messages")
-                    if (isRefreshing) {
-                        emitSideEffect(DiagnosisContract.Effect.Toast.RefreshFailed)
-                        updateUiState { copy(isRefreshing = false) }
-                    } else {
-                        _messagesResult.update {
-                            UIResult.Error(
-                                ResultType.Error.WithTitleAndSubTitleAndRetry(
-                                    title = UiText.StringResource(
-                                        R.string.diagnosis_fetch_error_title
-                                    ),
-                                    subTitle = UiText.StringResourceWithArgs(
-                                        R.string.diagnosis_fetch_error,
-                                        error.message.orEmpty()
-                                    ),
-                                    onRetry = { onEvent(DiagnosisContract.Event.OnRetry) }
-                                )
-                            )
-                        }
-                    }
-                }
+    /** The messages and the selection of one Pi-hole must not stay on the screen for another. */
+    private fun onConnectionSelected(connection: ConnectionEntity?) {
+        val isStillTheSame = connection != null && selectedConnection?.hasSameAccessAs(connection) == true
+        selectedConnection = connection
+        if (!isStillTheSame) updateUiState { copy(selectionMode = SelectionMode.Inactive) }
+        if (isStillTheSame && _messagesResult.value !is UIResult.Error) {
+            refreshDiagnosisMessages()
+        } else {
+            loadDiagnosisMessages()
         }
     }
 
-    private fun dismissDiagnosisMessage() {
-        val dialog =
-            _uiState.value.dialogType as? DiagnosisDialogType.ConfirmDismissMessage ?: return
-
-        viewModelScope.launch {
-            dismissDiagnosisMessagesUseCase(listOf(dialog.message.id))
-                .onSuccess {
-                    emitSideEffect(DiagnosisContract.Effect.Toast.MessageDismissed)
-                    removeDiagnosisMessage(dialog.message)
-                }
-                .onFailure { error ->
-                    Timber.e(error, "Failed to dismiss diagnosis message")
-                    emitSideEffect(DiagnosisContract.Effect.Toast.MessageDismissFailed)
-                    updateUiState { copy(dialogType = DiagnosisDialogType.None) }
-                }
-        }
-    }
-
-    private fun dismissSelectedDiagnosisMessages() {
-        val selectedMessageIds = _uiState.value.selectionMode.selectedItems()
-        if (selectedMessageIds.isEmpty()) {
-            updateUiState {
-                copy(
-                    selectionMode = SelectionMode.Inactive,
-                    dialogType = DiagnosisDialogType.None
+    private fun loadDiagnosisMessages() {
+        _messagesResult.update { UIResult.Loading(ResultType.Loading.WithTitle()) }
+        fetchDiagnosisMessages { error ->
+            _messagesResult.update {
+                UIResult.Error(
+                    ResultType.Error.WithTitleAndSubTitleAndRetry(
+                        title = UiText.StringResource(R.string.diagnosis_fetch_error_title),
+                        subTitle = UiText.StringResourceWithArgs(
+                            R.string.diagnosis_fetch_error,
+                            error.message.orEmpty()
+                        ),
+                        onRetry = { onEvent(DiagnosisContract.Event.OnRetry) }
+                    )
                 )
             }
-            return
         }
+    }
 
-        viewModelScope.launch {
-            dismissDiagnosisMessagesUseCase(selectedMessageIds.toList())
-                .onSuccess {
-                    emitSideEffect(DiagnosisContract.Effect.Toast.MessageDismissed)
-                    removeDiagnosisMessages(selectedMessageIds)
-                }
+    /** Keeps what is shown until the Pi-hole answers. */
+    private fun refreshDiagnosisMessages() {
+        updateUiState { copy(isRefreshing = true) }
+        fetchDiagnosisMessages { viewModelScope.emitSideEffect(DiagnosisContract.Effect.Toast.RefreshFailed) }
+    }
+
+    private fun fetchDiagnosisMessages(onFailure: (Throwable) -> Unit) {
+        loading?.cancel()
+        val connection = selectedConnection ?: return
+        loading = viewModelScope.launch {
+            fetchDiagnosisMessagesUseCase(connection)
+                .onSuccess { messages -> _messagesResult.update { messages.map { it.toInfo() }.toMessagesResult() } }
                 .onFailure { error ->
-                    Timber.e(error, "Failed to dismiss selected diagnosis messages")
-                    emitSideEffect(DiagnosisContract.Effect.Toast.MessageDismissFailed)
-                    updateUiState { copy(dialogType = DiagnosisDialogType.None) }
+                    Timber.e(error, "Failed to fetch diagnosis messages")
+                    onFailure(error)
                 }
+            updateUiState { copy(isRefreshing = false) }
         }
     }
 
-    private fun removeDiagnosisMessage(message: DiagnosisMessageInfo) {
-        removeDiagnosisMessages(setOf(message.id))
-    }
-
-    private fun removeDiagnosisMessages(messageIds: Set<Int>) {
-        val currentMessages = (messagesResult.value as? UIResult.Loaded)?.data.orEmpty()
-        _messagesResult.update {
-            currentMessages.filterNot { it.id in messageIds }.toMessagesResult()
+    /** Closing the dialog first means a second tap finds no confirmation and sends no request. */
+    private fun dismissMessagesAwaitingConfirmation() {
+        val messages = when (val dialog = _uiState.value.dialogType) {
+            is DiagnosisDialogType.ConfirmDismissMessage -> setOf(dialog.message)
+            is DiagnosisDialogType.ConfirmDismissSelectedMessages -> dialog.messages
+            else -> return
         }
-        updateUiState {
-            copy(
-                selectionMode = SelectionMode.Inactive,
-                dialogType = DiagnosisDialogType.None
-            )
+        updateUiState { copy(dialogType = DiagnosisDialogType.None, selectionMode = SelectionMode.Inactive) }
+        val connection = messages.first().connection
+        viewModelScope.launch {
+            dismissDiagnosisMessagesUseCase(connection, messages.map { it.id })
+                .onSuccess { emitSideEffect(DiagnosisContract.Effect.Toast.MessageDismissed(connection.name)) }
+                .onFailure {
+                    Timber.e(it, "Failed to dismiss diagnosis messages")
+                    emitSideEffect(
+                        DiagnosisContract.Effect.Toast.MessageDismissFailed(connection.name, it.message.orEmpty())
+                    )
+                }
+            if (selectedConnection?.hasSameAccessAs(connection) == true) refreshDiagnosisMessages()
         }
     }
 
@@ -207,7 +189,9 @@ class DiagnosisViewModel @Inject constructor(
         _uiState.update { it.block() }
     }
 
-    private fun SelectionMode<Int>.toggle(item: Int): SelectionMode<Int> {
+    private fun SelectionMode<DiagnosisMessageInfo>.toggle(
+        item: DiagnosisMessageInfo
+    ): SelectionMode<DiagnosisMessageInfo> {
         val selected = when (this) {
             is SelectionMode.Active -> selected.toMutableSet()
             SelectionMode.Inactive -> mutableSetOf()

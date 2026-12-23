@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.repository.AuthRepository
 import eu.wedgess.piholecontrol.domain.repository.LocalDnsRepository
-import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
 import io.mockk.coEvery
 import io.mockk.coVerifyOrder
 import io.mockk.mockk
@@ -20,9 +19,9 @@ class FetchLocalDnsRecordsUseCaseTest {
         val authRepository = mockk<AuthRepository>(relaxed = true)
         val repository = mockk<LocalDnsRepository>()
         coEvery { repository.fetchLocalDnsRecords(connection) } returns Result.success(emptyList())
-        val fetch = FetchLocalDnsRecordsUseCase(repository, FakeConnectionRepository(connection), authRepository)
+        val fetch = FetchLocalDnsRecordsUseCase(repository, authRepository)
 
-        assertThat(fetch().isSuccess).isTrue()
+        assertThat(fetch(connection).isSuccess).isTrue()
 
         coVerifyOrder {
             authRepository.allowSignInAgain(connection.id)

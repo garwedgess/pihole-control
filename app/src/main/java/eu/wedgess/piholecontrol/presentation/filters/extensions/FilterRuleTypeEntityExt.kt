@@ -7,11 +7,6 @@ fun FilterRuleTypeEntity.toBaseFilterRuleType(): FilterRuleTypeEntity = when (th
     FilterRuleTypeEntity.DENY, FilterRuleTypeEntity.REGEX_DENY -> FilterRuleTypeEntity.DENY
 }
 
-fun FilterRuleTypeEntity.isRegexFilterRuleType(): Boolean = when (this) {
-    FilterRuleTypeEntity.REGEX_ALLOW, FilterRuleTypeEntity.REGEX_DENY -> true
-    FilterRuleTypeEntity.ALLOW, FilterRuleTypeEntity.DENY -> false
-}
-
 fun FilterRuleTypeEntity.withRegexFilterRuleType(isRegex: Boolean): FilterRuleTypeEntity = when (this) {
     FilterRuleTypeEntity.ALLOW -> if (isRegex) {
         FilterRuleTypeEntity.REGEX_ALLOW

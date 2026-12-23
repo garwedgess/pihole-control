@@ -1,13 +1,11 @@
 package eu.wedgess.piholecontrol.presentation.filters.model
 
-import eu.wedgess.piholecontrol.domain.model.GroupEntity
+import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 
 data class FilterRuleDraft(
+    val type: FilterRuleTypeEntity,
     val domain: String = "",
-    val selectedGroups: Set<GroupEntity> = emptySet(),
+    val groups: Set<Int> = emptySet(),
     val comment: String = "",
-    val isRegex: Boolean = false
-) {
-    val canConfirm: Boolean
-        get() = domain.isNotBlank()
-}
+    val enabled: Boolean = true
+)

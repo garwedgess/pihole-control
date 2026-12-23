@@ -7,3 +7,6 @@ import io.ktor.http.encodeURLParameter
  * the usual encoding for paths is not enough: it keeps "+" and "/".
  */
 internal fun String.toPathSegment(): String = encodeURLParameter()
+
+/** False for ".", ".." and nothing: OkHttp drops them from a path, and the request would be about something else. */
+internal fun String.fitsInPathSegment(): Boolean = isNotEmpty() && this != "." && this != ".."

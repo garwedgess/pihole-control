@@ -35,7 +35,8 @@ fun DiagnosisDialogs(
             titleText = stringResource(R.string.diagnosis_dismiss_dialog_title),
             messageText = stringResource(
                 R.string.diagnosis_dismiss_dialog_message,
-                dialogType.message.type
+                dialogType.message.type,
+                dialogType.message.connection.name
             ),
             dismissText = stringResource(R.string.all_btn_cancel),
             confirmText = stringResource(R.string.diagnosis_btn_dismiss),
@@ -46,7 +47,8 @@ fun DiagnosisDialogs(
             titleText = stringResource(R.string.diagnosis_dismiss_selected_dialog_title),
             messageText = stringResource(
                 R.string.diagnosis_dismiss_selected_dialog_message,
-                dialogType.count
+                dialogType.messages.size,
+                dialogType.messages.first().connection.name
             ),
             dismissText = stringResource(R.string.all_btn_cancel),
             confirmText = stringResource(R.string.diagnosis_btn_dismiss),
@@ -72,6 +74,10 @@ private fun DiagnosisMessageDetailsDialog(
                     PiHoleControlTheme.dimens.padding.itemContent
                 )
             ) {
+                DiagnosisDetailText(
+                    label = stringResource(R.string.all_label_pi_hole),
+                    value = message.connection.name
+                )
                 DiagnosisDetailText(
                     label = stringResource(R.string.diagnosis_label_type),
                     value = message.type

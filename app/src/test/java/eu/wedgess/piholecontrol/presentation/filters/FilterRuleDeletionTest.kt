@@ -16,6 +16,7 @@ import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
 import eu.wedgess.piholecontrol.domain.model.GroupEntity
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
+import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.RemoveFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.groups.FetchAllGroupsUseCase
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
@@ -51,7 +52,7 @@ class FilterRuleDeletionTest {
     private val connectionRepository = FakeConnectionRepository(livingRoomPiHole, officePiHole)
     private val filterRulesRepository = RecordingFilterRulesRepository()
     private val rule = FilterRuleEntity(
-        connectionId = livingRoomPiHole.id,
+        connection = livingRoomPiHole,
         id = 7,
         enabled = true,
         comment = null,
@@ -66,12 +67,13 @@ class FilterRuleDeletionTest {
     @Before
     fun setUp() {
         val fetchAllGroupsUseCase = mockk<FetchAllGroupsUseCase>()
-        coEvery { fetchAllGroupsUseCase() } returns Result.success(emptyList<GroupEntity>())
+        coEvery { fetchAllGroupsUseCase(any()) } returns Result.success(emptyList<GroupEntity>())
         viewModel = FiltersViewModel(
             addFilterRuleUseCase = mockk(),
-            removeFilterRuleUseCase = RemoveFilterRuleUseCase(filterRulesRepository, connectionRepository),
+            removeFilterRuleUseCase = RemoveFilterRuleUseCase(filterRulesRepository),
             updateFilterRuleUseCase = mockk(),
-            fetchAllGroupsUseCase = fetchAllGroupsUseCase
+            fetchAllGroupsUseCase = fetchAllGroupsUseCase,
+            observeActiveUserUseCase = ObserveActiveUserUseCase(connectionRepository)
         )
         composeRule.setContent {
             val uiState by viewModel.uiState.collectAsState()
@@ -104,12 +106,11 @@ class FilterRuleDeletionTest {
     @Test
     fun `editing from the details deletes nothing`() {
         openDetails()
-        // The form focuses its text field, and the blinking cursor never lets the clock settle.
+        // A labelled text field in a dialog never lets the test clock settle.
         composeRule.mainClock.autoAdvance = false
-
         composeRule.onNodeWithText("Edit").performClick()
 
-        assertThat(viewModel.uiState.value.dialogType).isInstanceOf(FilterDialogType.EditFilterRule::class.java)
+        assertThat(viewModel.uiState.value.dialogType).isInstanceOf(FilterDialogType.RuleForm::class.java)
         assertThat(filterRulesRepository.removals).isEmpty()
     }
 
@@ -120,7 +121,7 @@ class FilterRuleDeletionTest {
         composeRule.onNodeWithText("Delete rule").performClick()
 
         composeRule.onNodeWithText(
-            "Delete the rule for ads.example from your Pi-hole? This cannot be undone."
+            "Delete the rule for ads.example from Living room? This cannot be undone."
         ).assertIsDisplayed()
         assertThat(filterRulesRepository.removals).isEmpty()
     }
@@ -143,7 +144,7 @@ class FilterRuleDeletionTest {
 
         assertThat(filterRulesRepository.removals)
             .containsExactly(Removal("Living room", "ads.example", FilterRuleTypeEntity.DENY))
-        assertThat(nextEffect()).isEqualTo(FiltersContract.Effect.Toast.RuleRemoved)
+        assertThat(nextEffect()).isEqualTo(FiltersContract.Effect.Toast.RuleRemoved("Living room"))
     }
 
     @Test
@@ -153,7 +154,7 @@ class FilterRuleDeletionTest {
 
         confirmDeletion()
 
-        assertThat(nextEffect()).isEqualTo(FiltersContract.Effect.Toast.RuleRemovalFailed("refused"))
+        assertThat(nextEffect()).isEqualTo(FiltersContract.Effect.Toast.RuleRemovalFailed("Living room", "refused"))
     }
 
     @Test

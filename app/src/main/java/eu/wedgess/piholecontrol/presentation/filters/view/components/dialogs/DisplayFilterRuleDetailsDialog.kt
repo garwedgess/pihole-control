@@ -12,7 +12,9 @@ import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Domain
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.ButtonDefaults
@@ -31,15 +33,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreviewWithBackground
+import eu.wedgess.piholecontrol.presentation.filters.extensions.displayName
+import eu.wedgess.piholecontrol.presentation.filters.model.RuleGroups
 import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import java.util.UUID
 
 @Composable
 fun DisplayFilterRuleDetailsDialog(
     filterRule: FilterRuleInfo,
+    groups: RuleGroups,
     onEdit: (FilterRuleInfo) -> Unit,
     onDelete: (FilterRuleInfo) -> Unit,
     onDismissRequest: () -> Unit
@@ -47,6 +52,7 @@ fun DisplayFilterRuleDetailsDialog(
     Dialog(onDismissRequest = onDismissRequest) {
         DisplayFilterRuleDetailsDialogContent(
             filterRule = filterRule,
+            groups = groups,
             onEditClick = onEdit,
             onDeleteClick = onDelete,
             onCloseClick = onDismissRequest
@@ -57,6 +63,7 @@ fun DisplayFilterRuleDetailsDialog(
 @Composable
 private fun DisplayFilterRuleDetailsDialogContent(
     filterRule: FilterRuleInfo,
+    groups: RuleGroups,
     onEditClick: (FilterRuleInfo) -> Unit,
     onDeleteClick: (FilterRuleInfo) -> Unit,
     onCloseClick: () -> Unit
@@ -82,6 +89,11 @@ private fun DisplayFilterRuleDetailsDialogContent(
                     style = MaterialTheme.typography.headlineSmall
                 )
             }
+            FilterDetailsRow(
+                icon = Icons.Default.Dns,
+                title = stringResource(R.string.all_label_pi_hole),
+                value = filterRule.connection.name
+            )
             FilterDetailsRow(
                 icon = Icons.Default.Domain,
                 title = stringResource(R.string.filters_details_dialog_label_domain),
@@ -112,6 +124,11 @@ private fun DisplayFilterRuleDetailsDialogContent(
                 }
             )
             FilterDetailsRow(
+                icon = Icons.Default.Groups,
+                title = stringResource(R.string.filters_dialog_label_group),
+                value = filterRule.groupNames(groups)
+            )
+            FilterDetailsRow(
                 icon = Icons.AutoMirrored.Default.Comment,
                 title = stringResource(R.string.filters_details_dialog_label_comment),
                 value = filterRule.comment.takeIf { it?.isNotBlank() == true }
@@ -137,6 +154,21 @@ private fun DisplayFilterRuleDetailsDialogContent(
             }
         }
     }
+}
+
+@Composable
+private fun FilterRuleInfo.groupNames(available: RuleGroups): String = when {
+    groups.isEmpty() -> stringResource(R.string.filters_msg_no_group)
+
+    available is RuleGroups.Loaded ->
+        available.groups
+            .filter { it.id in groups }
+            .map { it.displayName() }
+            .joinToString()
+
+    available is RuleGroups.Unavailable -> stringResource(R.string.filters_groups_unavailable)
+
+    else -> stringResource(R.string.filters_groups_loading)
 }
 
 @Composable
@@ -179,7 +211,7 @@ private fun DisplayFilterRuleDetailsDialogPreview() {
     PiHoleControlTheme {
         DisplayFilterRuleDetailsDialog(
             filterRule = FilterRuleInfo(
-                connectionId = UUID.randomUUID(),
+                connection = ConnectionEntity.default,
                 id = 1,
                 enabled = true,
                 comment = "Some random comment",
@@ -189,6 +221,7 @@ private fun DisplayFilterRuleDetailsDialogPreview() {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.ALLOW
             ),
+            groups = RuleGroups.Loading,
             onEdit = {},
             onDelete = {},
             onDismissRequest = {}

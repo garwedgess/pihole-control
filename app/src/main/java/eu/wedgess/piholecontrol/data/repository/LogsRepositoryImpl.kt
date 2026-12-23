@@ -40,7 +40,7 @@ class LogsRepositoryImpl(
             from,
             until
         ).mapCatching { response ->
-            val result = response.queries.map { it.toLogEntryEntity() }
+            val result = response.queries.map { it.toLogEntryEntity(connection) }
             filterByStatus(result, status)
         }
     }

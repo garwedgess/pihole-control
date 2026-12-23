@@ -3,6 +3,7 @@ package eu.wedgess.piholecontrol.presentation.logs.view.components.dialogs
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
@@ -64,6 +65,7 @@ private class LogsDialogsPreviewParameters : PreviewParameterProvider<LogsDialog
         get() = sequenceOf(
             LogsDialogType.ShowDetailsDialog(
                 details = LogEntryInfo(
+                    connection = ConnectionEntity.default,
                     timestamp = System.currentTimeMillis().div(1000L),
                     client = "My Android",
                     domain = "www.google.com.ccckjkjakjkldasjklasjkjlj",

@@ -26,6 +26,7 @@ import eu.wedgess.piholecontrol.presentation.common.components.SearchContent
 import eu.wedgess.piholecontrol.presentation.compose.CollectSideEffect
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
+import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
 import eu.wedgess.piholecontrol.presentation.logs.view.LogsScreen
 import eu.wedgess.piholecontrol.presentation.logs.view.components.actions.LogsOverflowMenuItems
 import eu.wedgess.piholecontrol.presentation.logs.view.components.actions.LogsTopBarActions
@@ -144,11 +145,11 @@ fun NavGraphBuilder.logsRoot(
                     effect.handleDisplayingSnackbar(
                         snackbarHostState = snackbarHostState,
                         context = context,
-                        onRetryAddToAllowList = { domain ->
-                            viewModel.onEvent(LogsContract.Event.AddToAllowList(domain))
+                        onRetryAddToAllowList = { log ->
+                            viewModel.onEvent(LogsContract.Event.AddToAllowList(log))
                         },
-                        onRetryAddToDenyList = { domain ->
-                            viewModel.onEvent(LogsContract.Event.AddToBlockList(domain))
+                        onRetryAddToDenyList = { log ->
+                            viewModel.onEvent(LogsContract.Event.AddToBlockList(log))
                         }
                     )
                 }
@@ -169,8 +170,8 @@ fun NavGraphBuilder.logsRoot(
 private suspend fun LogsContract.Effect.Snackbar.handleDisplayingSnackbar(
     snackbarHostState: SnackbarHostState,
     context: Context,
-    onRetryAddToAllowList: (String) -> Unit,
-    onRetryAddToDenyList: (String) -> Unit
+    onRetryAddToAllowList: (LogEntryInfo) -> Unit,
+    onRetryAddToDenyList: (LogEntryInfo) -> Unit
 ) {
     val actionLabel = if (
         this is LogsContract.Effect.Snackbar.AddDomainToAllowListFailed ||
@@ -189,9 +190,9 @@ private suspend fun LogsContract.Effect.Snackbar.handleDisplayingSnackbar(
     if (actionLabel != null) {
         if (result == SnackbarResult.ActionPerformed) {
             if (this is LogsContract.Effect.Snackbar.AddDomainToAllowListFailed) {
-                onRetryAddToAllowList(this.domain)
+                onRetryAddToAllowList(this.log)
             } else if (this is LogsContract.Effect.Snackbar.AddDomainToDenyListFailed) {
-                onRetryAddToDenyList(this.domain)
+                onRetryAddToDenyList(this.log)
             }
         }
     }

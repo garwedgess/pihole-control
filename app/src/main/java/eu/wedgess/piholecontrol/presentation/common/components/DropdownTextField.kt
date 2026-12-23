@@ -30,6 +30,7 @@ fun <T> DropdownTextField(
     onValueChange: (Set<T>) -> Unit,
     valueFormatter: (T) -> String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     multiSelect: Boolean = false
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -37,11 +38,12 @@ fun <T> DropdownTextField(
 
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { expanded = !expanded },
+        onExpandedChange = { if (enabled) expanded = !expanded },
         modifier = modifier
     ) {
         OutlinedTextField(
             readOnly = true,
+            enabled = enabled,
             value = selectedValues.joinToString(", ") { valueFormatter(it) },
             onValueChange = {},
             label = { Text(text = label) },
@@ -50,7 +52,7 @@ fun <T> DropdownTextField(
             },
             colors = OutlinedTextFieldDefaults.colors(),
             modifier = Modifier
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true)
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = enabled)
                 .fillMaxWidth()
         )
 

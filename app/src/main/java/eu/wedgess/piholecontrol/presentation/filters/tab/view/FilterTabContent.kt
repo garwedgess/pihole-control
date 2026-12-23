@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.model.isSelected
@@ -14,7 +15,6 @@ import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterRuleIdentity
 import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import java.util.UUID
 
 @Composable
 fun FilterListContent(
@@ -48,7 +48,7 @@ private fun FilterListContentPreview() {
             FilterListContent(
                 filtersList = listOf(
                     FilterRuleInfo(
-                        connectionId = UUID.randomUUID(),
+                        connection = ConnectionEntity.default,
                         id = 0,
                         dateAdded = "14-01-2022",
                         dateModified = "14-01-2023",
@@ -59,7 +59,7 @@ private fun FilterListContentPreview() {
                         groups = emptyList()
                     ),
                     FilterRuleInfo(
-                        connectionId = UUID.randomUUID(),
+                        connection = ConnectionEntity.default,
                         id = 1,
                         dateAdded = "14-01-2022",
                         dateModified = "14-01-2023",

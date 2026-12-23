@@ -1,5 +1,6 @@
 package eu.wedgess.piholecontrol.presentation.logs.extensions
 
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
 import org.junit.Assert.assertEquals
@@ -11,6 +12,7 @@ class PiHoleLogsEntityExtensionsTest {
     fun `toInfo() should return correct LogEntryInfo`() {
         // Arrange
         val logEntity = PiHoleLogsEntity(
+            connection = ConnectionEntity.default,
             timestamp = 987654321,
             client = "client",
             domain = "domain",
@@ -33,6 +35,7 @@ class PiHoleLogsEntityExtensionsTest {
         // Assert
         assertEquals(
             LogEntryInfo(
+                connection = ConnectionEntity.default,
                 timestamp = 987654321,
                 client = "client",
                 domain = "domain",

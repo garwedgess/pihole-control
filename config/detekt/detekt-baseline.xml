@@ -72,21 +72,15 @@
     <ID>LongMethod:LogsRepositoryImplTest.kt$LogsRepositoryImplTest$@Test fun `fetchLogs - with and status filter returns only blocked entries`()</ID>
     <ID>LongMethod:LogsRepositoryImplTest.kt$LogsRepositoryImplTest$@Test fun `fetchLogs - with connection - invokes API and returns success`()</ID>
     <ID>LongMethod:LogsViewModel.kt$LogsViewModel$override fun onEvent(event: LogsContract.Event)</ID>
-    <ID>LongParameterList:AddFilterRuleDialog.kt$( draft: FilterRuleInfo, groups: List&lt;GroupEntity&gt;, onDomainChange: (String) -&gt; Unit, onGroupsChange: (Set&lt;GroupEntity&gt;) -&gt; Unit, onCommentChange: (String) -&gt; Unit, onEnabledChange: (Boolean) -&gt; Unit, onRegexChange: (Boolean) -&gt; Unit, onDismissRequest: () -&gt; Unit, onConfirmClick: () -&gt; Unit )</ID>
-    <ID>LongParameterList:AddFilterRuleDialog.kt$( groups: List&lt;GroupEntity&gt;, draft: FilterRuleDraft, onDomainChange: (String) -&gt; Unit, onGroupsChange: (Set&lt;GroupEntity&gt;) -&gt; Unit, onCommentChange: (String) -&gt; Unit, onRegexChange: (Boolean) -&gt; Unit, onDismissRequest: () -&gt; Unit, onConfirmClick: () -&gt; Unit )</ID>
-    <ID>LongParameterList:AddFilterRuleDialog.kt$( title: String, confirmText: String, groups: List&lt;GroupEntity&gt;, domain: String, selectedGroups: Set&lt;GroupEntity&gt;, comment: String, enabled: Boolean, isRegex: Boolean, canConfirm: Boolean, statusEditable: Boolean, onDomainChange: (String) -&gt; Unit, onGroupsChange: (Set&lt;GroupEntity&gt;) -&gt; Unit, onCommentChange: (String) -&gt; Unit, onEnabledChange: (Boolean) -&gt; Unit, onRegexChange: (Boolean) -&gt; Unit, onConfirmClick: () -&gt; Unit, onCancelClick: () -&gt; Unit, focusRequester: FocusRequester = remember { FocusRequester() } )</ID>
     <ID>LongParameterList:CurrentConnectionStatus.kt$( modifier: Modifier, currentConnection: ConnectionEntity, adBlockingEnabled: Boolean, connections: List&lt;ConnectionEntity&gt;, onConnectionClick: (ConnectionEntity) -&gt; Unit, onStatusClick: () -&gt; Unit )</ID>
     <ID>LongParameterList:DiagnosisMessageItem.kt$( message: DiagnosisMessageInfo, isSelected: Boolean, showDismissAction: Boolean, onItemClick: () -&gt; Unit, onItemLongClick: () -&gt; Unit, onDismissClick: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
     <ID>LongParameterList:Dimensions.kt$Padding$( val screenContent: Dp, val dialogContent: Dp, val itemContent: Dp, val itemContentSmall: Dp, val itemContentXSmall: Dp, val itemContentXXSmall: Dp, val itemContentLarge: Dp, val itemContentXLarge: Dp )</ID>
     <ID>LongParameterList:Dimensions.kt$Size$( val pieChart: Dp, val lineChartHeight: Dp, val legendIcon: Dp, val cornerRadiusLarge: Dp, val cornerRadius: Dp, val radioGroupSelectedIcon: Dp, val summaryIcon: Dp, val defaultIcon: Dp, val dialogTonalElevation: Dp, val logsStickyHeaderHeight: Dp, val topBarHeight: Dp, val bottomNavHeight: Dp, val statusBarHeight: Dp, val timeButtonWidth: Dp, val listPercentageBarWidth: Dp, val statisticsTitleIcon: Dp, val timeInputWidth: Dp )</ID>
     <ID>LongParameterList:Dimensions.kt$Weight$( val radioGroupUnSelectedBorderAlpha: Float, val minAlpha: Float, val full: Float, val point8: Float, val point2: Float, val half: Float, val bottomNavUnselectedAlpha: Float, val secondaryTextAlpha: Float, val tertiaryTextAlpha: Float, val disabledTextAlpha: Float )</ID>
-    <ID>LongParameterList:DisableButtonRow.kt$( selectedTime: Long, leftButtonTextResId: Int, leftValue: Long, rightButtonTextResId: Int, rightValue: Long, onTimeClick: (Long) -&gt; Unit )</ID>
     <ID>LongParameterList:FetchLogsUseCase.kt$FetchLogsUseCase$( limit: Int, status: LogEntryStatus, query: String, clientIp: String?, clientName: String?, queryType: String?, advancedStatus: String?, from: Long?, until: Long? )</ID>
     <ID>LongParameterList:FilterDialogs.kt$( dialogType: FilterDialogType, onAddRuleClick: () -&gt; Unit, onUpdateRuleClick: () -&gt; Unit, onEditRuleClick: (FilterRuleInfo) -&gt; Unit, onDomainChange: (String) -&gt; Unit, onGroupsChange: (Set&lt;GroupEntity&gt;) -&gt; Unit, onCommentChange: (String) -&gt; Unit, onEnabledChange: (Boolean) -&gt; Unit, onRegexChange: (Boolean) -&gt; Unit, onDeleteRuleClick: (ModifyFilterRule.Delete) -&gt; Unit, onDeleteSelectedRulesClick: () -&gt; Unit, onDismissDialogClick: () -&gt; Unit )</ID>
     <ID>LongParameterList:FilterTabScreenRoot.kt$( filterScreenTabType: FilterTab, filterByOptions: List&lt;FilterByOption&gt;, selectionMode: SelectionMode&lt;FilterRuleIdentity&gt;, onFilterRuleClick: (FilterRuleInfo) -&gt; Unit, onFilterRuleLongClick: (FilterRuleInfo) -&gt; Unit, onRefreshFilters: (() -&gt; Unit) -&gt; Unit, searchQuery: String? = null )</ID>
     <ID>LongParameterList:FilterTopBarActions.kt$( onSearchClick: () -&gt; Unit, onFilterByClick: () -&gt; Unit, isFilterByMenuVisible: Boolean, selectedFilterByOptions: List&lt;FilterByOption&gt;, availableFilterByOptions: List&lt;FilterByOption&gt;, onFilterByOptionSelected: (FilterByOption) -&gt; Unit, onDismissFiltering: () -&gt; Unit )</ID>
-    <ID>LongParameterList:LocalDnsDialogs.kt$( dialogType: LocalDnsDialogType, onIpAddressChange: (String) -&gt; Unit, onDomainChange: (String) -&gt; Unit, onAddClick: () -&gt; Unit, onUpdateClick: () -&gt; Unit, onEditClick: (LocalDnsRecordInfo) -&gt; Unit, onDeleteClick: (LocalDnsRecordInfo) -&gt; Unit, onDeleteConfirmClick: () -&gt; Unit, onDeleteSelectedConfirmClick: () -&gt; Unit, onDismissDialogClick: () -&gt; Unit )</ID>
-    <ID>LongParameterList:LocalDnsDialogs.kt$( title: String, confirmText: String, draft: LocalDnsRecordDraft, onIpAddressChange: (String) -&gt; Unit, onDomainChange: (String) -&gt; Unit, onConfirmClick: () -&gt; Unit, onDismissRequest: () -&gt; Unit )</ID>
     <ID>LongParameterList:LogsApiService.kt$LogsApiService$( connection: ConnectionEntity, limit: Int, domain: String?, clientIp: String?, clientName: String?, queryType: String?, advancedStatus: String?, from: Long?, until: Long? )</ID>
     <ID>LongParameterList:LogsRepository.kt$LogsRepository$( connection: ConnectionEntity, limit: Int, status: LogEntryStatus, query: String, clientIp: String?, clientName: String?, queryType: String?, advancedStatus: String?, from: Long?, until: Long? )</ID>
     <ID>LongParameterList:LogsTopBarActions.kt$( selectedSorting: LogSorting, isSortingMenuVisible: Boolean, onSearchClick: () -&gt; Unit, onSortClick: () -&gt; Unit, onFilterClick: () -&gt; Unit, onDismissSort: () -&gt; Unit, onSortItemClick: (LogSorting) -&gt; Unit )</ID>
@@ -156,7 +150,6 @@
     <ID>ModifierMissing:ConnectionsScreen.kt$ConnectionsScreen</ID>
     <ID>ModifierMissing:CustomTimePicker.kt$CustomTimePicker</ID>
     <ID>ModifierMissing:DashboardScreen.kt$DashboardScreen</ID>
-    <ID>ModifierMissing:DisableButtonRow.kt$DisableButtonRow</ID>
     <ID>ModifierMissing:FilterSection.kt$FilterSection</ID>
     <ID>ModifierMissing:FilterTabScreenRoot.kt$FilterTabScreenRoot</ID>
     <ID>ModifierMissing:FilterTopBarActions.kt$FilterTopBarActions</ID>
@@ -208,7 +201,6 @@
     <ID>PreviewAnnotationNaming:ThemePreview.kt$ThemePreviewWithBackground$ThemePreviewWithBackground</ID>
     <ID>SpreadOperator:UiText.kt$UiText$(id, *formatArgs)</ID>
     <ID>SpreadOperator:UiText.kt$UiText$(id, count, *formatArgs)</ID>
-    <ID>TooManyFunctions:AppViewModel.kt$AppViewModel : ViewModelEventDrivenViewModelSideEffectViewModel</ID>
     <ID>SwallowedException:HttpClientExt.kt$e: Exception</ID>
     <ID>SwallowedException:HttpClientExt.kt$e: SerializationException</ID>
     <ID>ThrowsCount:HttpClientExt.kt$private suspend inline fun &lt;reified T&gt; HttpResponse.handleResponse(): T</ID>
@@ -216,6 +208,7 @@
     <ID>TooGenericExceptionCaught:HttpClientExt.kt$e: Exception</ID>
     <ID>TooGenericExceptionThrown:CoroutinesExtTest.kt$CoroutinesExtTest$throw RuntimeException("Test Exception")</ID>
     <ID>TooGenericExceptionThrown:UserPreferencesSerializerTest.kt$UserPreferencesSerializerTest.&lt;no name provided&gt;$throw Exception()</ID>
+    <ID>TooManyFunctions:AppViewModel.kt$AppViewModel : ViewModelEventDrivenViewModelSideEffectViewModel</ID>
     <ID>TooManyFunctions:ColorGenerator.kt$ColorGenerator</ID>
     <ID>TooManyFunctions:ConnectionDao.kt$ConnectionDao</ID>
     <ID>TooManyFunctions:ConnectionRepository.kt$ConnectionRepository</ID>
