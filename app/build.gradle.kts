@@ -29,6 +29,19 @@ android {
         }
     }
 
+    signingConfigs {
+        // Provided by CI. Without it the release build is left unsigned.
+        providers.environmentVariable("RELEASE_KEYSTORE_FILE").orNull?.let { keystore ->
+            create("release") {
+                storeFile = file(keystore)
+                storeType = "PKCS12"
+                storePassword = providers.environmentVariable("RELEASE_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("RELEASE_KEY_ALIAS").get()
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             enableUnitTestCoverage = true
@@ -37,6 +50,7 @@ android {
 
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

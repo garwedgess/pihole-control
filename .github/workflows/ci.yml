@@ -23,7 +23,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # No signing config is set up, so the release APK is unsigned
         variant: [debug, release]
     steps:
       - uses: actions/checkout@v7
@@ -32,8 +31,25 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - name: Build APK
-        run: ./gradlew :app:assemble${{ matrix.variant == 'release' && 'Release' || 'Debug' }}
+      - name: Build debug APK
+        if: matrix.variant == 'debug'
+        run: ./gradlew :app:assembleDebug
+      - name: Build signed release APK
+        if: matrix.variant == 'release'
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: pihole-control
+          RELEASE_KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+        run: |
+          trap 'rm -f "$RELEASE_KEYSTORE_FILE"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RELEASE_KEYSTORE_FILE"
+          ./gradlew :app:assembleRelease
+      - name: Verify release signature
+        if: matrix.variant == 'release'
+        run: |
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          "$apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v7
         with:
           name: apk-${{ matrix.variant }}
