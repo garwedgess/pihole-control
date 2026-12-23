@@ -3,6 +3,7 @@ package eu.wedgess.piholecontrol.domain.usecases.app
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.ConnectionStatus
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
 import eu.wedgess.piholecontrol.domain.repository.StatusRepository
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
@@ -35,9 +36,9 @@ class FetchPiHoleSummaryStatusDataUseCaseTest {
         val connection = ConnectionEntity.default
         val status = StatusEntity.ENABLED
 
-        coEvery { periodicRefreshUseCase<StatusEntity>(any()) } answers {
+        coEvery { periodicRefreshUseCase<ConnectionStatus>(any()) } answers {
             flow {
-                val fetchBlock = arg<suspend (ConnectionEntity) -> Result<StatusEntity>>(0)
+                val fetchBlock = arg<suspend (ConnectionEntity) -> Result<ConnectionStatus>>(0)
                 emit(fetchBlock(connection))
             }
         }
@@ -46,10 +47,10 @@ class FetchPiHoleSummaryStatusDataUseCaseTest {
         fetchStatusUseCase().test {
             val result = awaitItem()
             assertThat(result.isSuccess).isTrue()
-            assertThat(result.getOrNull()).isEqualTo(status)
+            assertThat(result.getOrNull()).isEqualTo(ConnectionStatus(connection.id, status))
             awaitComplete()
         }
-        coVerify { periodicRefreshUseCase<StatusEntity>(any()) }
+        coVerify { periodicRefreshUseCase<ConnectionStatus>(any()) }
         coVerify { repository.fetchStatus(connection) }
     }
 
@@ -58,9 +59,9 @@ class FetchPiHoleSummaryStatusDataUseCaseTest {
         val connection = ConnectionEntity.default
         val exception = Exception("Failed to fetch status")
 
-        coEvery { periodicRefreshUseCase<StatusEntity>(any()) } answers {
+        coEvery { periodicRefreshUseCase<ConnectionStatus>(any()) } answers {
             flow {
-                val fetchBlock = arg<suspend (ConnectionEntity) -> Result<StatusEntity>>(0)
+                val fetchBlock = arg<suspend (ConnectionEntity) -> Result<ConnectionStatus>>(0)
                 emit(fetchBlock(connection))
             }
         }
@@ -72,7 +73,7 @@ class FetchPiHoleSummaryStatusDataUseCaseTest {
             assertThat(result.exceptionOrNull()).isEqualTo(exception)
             awaitComplete()
         }
-        coVerify { periodicRefreshUseCase<StatusEntity>(any()) }
+        coVerify { periodicRefreshUseCase<ConnectionStatus>(any()) }
         coVerify { repository.fetchStatus(connection) }
     }
 }

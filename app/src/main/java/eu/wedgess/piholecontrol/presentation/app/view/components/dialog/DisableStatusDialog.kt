@@ -19,8 +19,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationChoice
 import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationPreset
+import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.BlockingTargetsText
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.CustomTimePicker
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.DisableDurationButton
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
@@ -29,6 +31,7 @@ import kotlin.time.Duration
 
 @Composable
 fun DisableStatusDialog(
+    targets: List<ConnectionEntity>,
     durationChoice: DisableDurationChoice,
     onDurationChoiceChange: (DisableDurationChoice) -> Unit,
     onDisableStatus: () -> Unit,
@@ -40,6 +43,7 @@ fun DisableStatusDialog(
             color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             DisableStatusDialogContent(
+                targets = targets,
                 durationChoice = durationChoice,
                 onDurationChoiceChange = onDurationChoiceChange,
                 onDisableStatus = onDisableStatus,
@@ -51,6 +55,7 @@ fun DisableStatusDialog(
 
 @Composable
 private fun DisableStatusDialogContent(
+    targets: List<ConnectionEntity>,
     durationChoice: DisableDurationChoice,
     onDurationChoiceChange: (DisableDurationChoice) -> Unit,
     onDisableStatus: () -> Unit,
@@ -83,6 +88,7 @@ private fun DisableStatusDialogContent(
             )
         }
         DurationSummary(durationChoice)
+        BlockingTargetsText(targets)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -176,6 +182,7 @@ private fun Duration.inWords(): String = toComponents { hours, minutes, seconds,
 private fun DisableStatusDialogPreview() {
     PiHoleControlTheme {
         DisableStatusDialog(
+            targets = listOf(ConnectionEntity.default),
             durationChoice = DisableDurationChoice.Preset(DisableDurationPreset.OneMinute),
             onDurationChoiceChange = {},
             onDisableStatus = {},

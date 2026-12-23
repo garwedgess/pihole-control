@@ -6,6 +6,7 @@ import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
 import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationChoice
 import eu.wedgess.piholecontrol.presentation.app.model.NetworkStatusUiState
 import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
+import eu.wedgess.piholecontrol.utils.UiText
 
 interface AppContract {
 
@@ -28,6 +29,10 @@ interface AppContract {
         }
     }
 
+    sealed interface Effect {
+        data class ShowMessage(val message: UiText) : Effect
+    }
+
     sealed interface Event {
         data object ShowEnabledStatusDialog : Event
         data object DismissDialog : Event
@@ -36,6 +41,8 @@ interface AppContract {
         data class OnConnectionSelected(val mihHole: ConnectionEntity) : Event
         data class ChangeDisableDuration(val choice: DisableDurationChoice) : Event
         data object SetDisabledStatus : Event
+        data object CancelBlockingChange : Event
+        data object RetryBlockingChange : Event
         data class UpdateAppBarState(val updateState: AppBarState) : Event
     }
 }

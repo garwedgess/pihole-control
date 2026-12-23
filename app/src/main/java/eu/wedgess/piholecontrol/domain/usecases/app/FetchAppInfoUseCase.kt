@@ -24,10 +24,13 @@ class FetchAppInfoUseCase @Inject constructor(
                 observeActiveUserUseCase(),
                 fetchStatusUseCase()
             ) { connections, activeConnection, status ->
+                val currentConnection = activeConnection.getOrThrow()
                 PiHoleAppInfo(
                     connections = connections.getOrDefault(emptyList()),
-                    currentConnection = activeConnection.getOrThrow(),
-                    status = status.getOrNull() ?: StatusEntity.UNKNOWN
+                    currentConnection = currentConnection,
+                    // After switching, the last status is still the one of the previous Pi-hole.
+                    status = status.getOrNull()?.takeIf { it.connectionId == currentConnection.id }?.status
+                        ?: StatusEntity.UNKNOWN
                 )
             }
         }

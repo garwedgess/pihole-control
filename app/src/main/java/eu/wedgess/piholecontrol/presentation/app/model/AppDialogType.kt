@@ -1,14 +1,52 @@
 package eu.wedgess.piholecontrol.presentation.app.model
 
-import java.util.UUID
+import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.BlockingChange
+import eu.wedgess.piholecontrol.domain.model.BlockingChangeOutcome
+import eu.wedgess.piholecontrol.domain.model.BlockingChangeResult
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.utils.UiText
 
 sealed interface AppDialogType {
     data object None : AppDialogType
-    data object EnableAdBlocking : AppDialogType
 
-    /** @property connectionId the Pi-hole that was active when the dialog opened. */
+    /** @property targets the Pi-holes this applies to, decided when the dialog opened. */
+    data class EnableAdBlocking(val targets: List<ConnectionEntity>) : AppDialogType
+
+    /** @property targets the Pi-holes this applies to, decided when the dialog opened. */
     data class DisableAdBlocking(
-        val connectionId: UUID,
+        val targets: List<ConnectionEntity>,
         val durationChoice: DisableDurationChoice = DisableDurationChoice.None
     ) : AppDialogType
+
+    /** Shown while a change runs, and afterwards if it did not succeed everywhere. */
+    data class BlockingChangeProgress(
+        val change: BlockingChange,
+        val results: List<BlockingChangeResult>
+    ) : AppDialogType {
+
+        val isRunning: Boolean = results.any { it.outcome == BlockingChangeOutcome.InProgress }
+
+        val targetsWithoutSuccess: List<ConnectionEntity> =
+            results.filter { it.outcome != BlockingChangeOutcome.Applied }.map { it.connection }
+
+        /** The same results, with everything still running given up. */
+        fun cancelled() = copy(
+            results = results.map {
+                if (it.outcome == BlockingChangeOutcome.InProgress) {
+                    it.copy(outcome = BlockingChangeOutcome.Cancelled)
+                } else {
+                    it
+                }
+            }
+        )
+
+        fun successMessage(): UiText = UiText.StringResourceWithArgs(
+            when (change) {
+                BlockingChange.Enable -> R.string.status_change_enabled_everywhere
+                is BlockingChange.Disable -> R.string.status_change_disabled_everywhere
+            },
+            results.joinToString { it.connection.name }
+        )
+    }
 }

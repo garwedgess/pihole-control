@@ -17,22 +17,20 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
+import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.domain.repository.StatusRepository
-import eu.wedgess.piholecontrol.domain.usecases.app.DisableAdBlockingConditionalUseCase
-import eu.wedgess.piholecontrol.domain.usecases.app.DisableAdBlockingUseCase
+import eu.wedgess.piholecontrol.domain.usecases.app.ChangeBlockingUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchAppInfoUseCase
-import eu.wedgess.piholecontrol.domain.usecases.app.FetchShouldChangeStatusOnAllConnectionsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.app.FetchBlockingTargetsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
-import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
 import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.AppDialogs
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.DISABLE_HOURS_TAG
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.DISABLE_MINUTES_TAG
 import eu.wedgess.piholecontrol.presentation.app.viewmodel.AppViewModel
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -65,8 +63,7 @@ class DisableBlockingTest {
     private val connectionRepository = FakeConnectionRepository(livingRoomPiHole, officePiHole)
     private val statusRepository = RecordingStatusRepository()
     private val fetchAppInfoUseCase = mockk<FetchAppInfoUseCase>(relaxed = true)
-    private val fetchShouldChangeStatusOnAllConnectionsUseCase =
-        mockk<FetchShouldChangeStatusOnAllConnectionsUseCase>()
+    private val settingsRepository = mockk<SettingsRepository>()
     private lateinit var viewModel: AppViewModel
 
     @Before
@@ -78,18 +75,16 @@ class DisableBlockingTest {
                 connections = listOf(livingRoomPiHole, officePiHole)
             )
         )
-        coEvery { fetchShouldChangeStatusOnAllConnectionsUseCase() } returns false
+        every { settingsRepository.changeStatusOnAllConnection() } returns flowOf(false)
         val observeNetworkConnectivityUseCase = mockk<ObserveNetworkConnectivityUseCase>()
         every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
         viewModel = AppViewModel(
             fetchAppInfoUseCase = fetchAppInfoUseCase,
-            enableAdBlockingConditionalUseCase = mockk(),
-            disableAdBlockingConditionalUseCase = DisableAdBlockingConditionalUseCase(
-                fetchShouldChangeStatusOnAllConnectionsUseCase,
-                FetchAllConnectionsUseCase(connectionRepository),
-                connectionRepository,
-                DisableAdBlockingUseCase(statusRepository)
+            fetchBlockingTargetsUseCase = FetchBlockingTargetsUseCase(
+                settingsRepository,
+                FetchAllConnectionsUseCase(connectionRepository)
             ),
+            changeBlockingUseCase = ChangeBlockingUseCase(statusRepository, mockk(relaxed = true)),
             setConnectionAsActiveUseCase = mockk(),
             observeNetworkConnectivityUseCase = observeNetworkConnectivityUseCase
         )
@@ -221,22 +216,20 @@ class DisableBlockingTest {
     }
 
     @Test
-    fun `the status is read again after success and not after failure`() {
-        statusRepository.outcome = CompletableDeferred(Result.failure(Exception("refused")))
-        openDialog()
-        composeRule.onNodeWithText("5 minutes").performClick()
-        confirm()
-        passRefreshDelay()
-        verify(exactly = 0) { fetchAppInfoUseCase.refresh() }
-        assertThat(viewModel.uiState.value.dialogType).isEqualTo(AppDialogType.None)
+    fun `the status is read again after success and after failure, because either may be wrong by then`() {
+        listOf(
+            Result.failure(Exception("refused")),
+            Result.success(StatusEntity.DISABLED)
+        ).forEachIndexed { i, outcome ->
+            statusRepository.outcome = CompletableDeferred(outcome)
+            openDialog()
+            composeRule.onNodeWithText("5 minutes").performClick()
+            confirm()
+            passRefreshDelay()
 
-        statusRepository.outcome = CompletableDeferred(Result.success(StatusEntity.DISABLED))
-        openDialog()
-        composeRule.onNodeWithText("5 minutes").performClick()
-        confirm()
-        passRefreshDelay()
-
-        verify(exactly = 1) { fetchAppInfoUseCase.refresh() }
+            verify(exactly = i + 1) { fetchAppInfoUseCase.refresh() }
+            viewModel.onEvent(AppContract.Event.DismissDialog)
+        }
     }
 
     @Test
@@ -252,7 +245,7 @@ class DisableBlockingTest {
 
     @Test
     fun `every Pi-hole is changed when the setting asks for it`() {
-        coEvery { fetchShouldChangeStatusOnAllConnectionsUseCase() } returns true
+        every { settingsRepository.changeStatusOnAllConnection() } returns flowOf(true)
         openDialog()
         composeRule.onNodeWithText("5 minutes").performClick()
 

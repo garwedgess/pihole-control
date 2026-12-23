@@ -7,16 +7,14 @@ import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
-import eu.wedgess.piholecontrol.domain.usecases.app.DisableAdBlockingConditionalUseCase
-import eu.wedgess.piholecontrol.domain.usecases.app.EnableAdBlockingConditionalUseCase
+import eu.wedgess.piholecontrol.domain.usecases.app.ChangeBlockingUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchAppInfoUseCase
+import eu.wedgess.piholecontrol.domain.usecases.app.FetchBlockingTargetsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.SetConnectionAsActiveUseCase
 import eu.wedgess.piholecontrol.presentation.app.AppContract
 import eu.wedgess.piholecontrol.presentation.app.model.AppBarState
 import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
-import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationChoice
-import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationPreset
 import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
@@ -36,7 +34,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import kotlin.time.Duration.Companion.minutes
 
 @ExperimentalCoroutinesApi
 class AppViewModelTest {
@@ -51,10 +48,10 @@ class AppViewModelTest {
     private lateinit var fetchAppInfoUseCase: FetchAppInfoUseCase
 
     @RelaxedMockK
-    private lateinit var enableAdBlockingConditionalUseCase: EnableAdBlockingConditionalUseCase
+    private lateinit var fetchBlockingTargetsUseCase: FetchBlockingTargetsUseCase
 
     @RelaxedMockK
-    private lateinit var disableAdBlockingConditionalUseCase: DisableAdBlockingConditionalUseCase
+    private lateinit var changeBlockingUseCase: ChangeBlockingUseCase
 
     @RelaxedMockK
     private lateinit var setConnectionAsActiveUseCase: SetConnectionAsActiveUseCase
@@ -82,8 +79,8 @@ class AppViewModelTest {
         // When
         viewModel = AppViewModel(
             fetchAppInfoUseCase,
-            enableAdBlockingConditionalUseCase,
-            disableAdBlockingConditionalUseCase,
+            fetchBlockingTargetsUseCase,
+            changeBlockingUseCase,
             setConnectionAsActiveUseCase,
             observeNetworkConnectivityUseCase
         )
@@ -119,8 +116,8 @@ class AppViewModelTest {
             // When
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -146,8 +143,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -165,41 +162,8 @@ class AppViewModelTest {
             runCurrent()
             job.cancel()
 
-            assertThat(emittedStates[0].dialogType).isEqualTo(AppDialogType.EnableAdBlocking)
+            assertThat(emittedStates[0].dialogType).isInstanceOf(AppDialogType.EnableAdBlocking::class.java)
             assertThat(emittedStates[1].dialogType).isEqualTo(AppDialogType.None)
-        }
-
-    @Test
-    fun `WHEN SetDisabledStatus event is received THEN disableAdBlockingConditionalUseCase should be called`() =
-        runTest {
-            // Given
-            val duration = 5.minutes
-            coEvery { fetchAppInfoUseCase() } returns flowOf(mockk(relaxed = true))
-            coEvery { disableAdBlockingConditionalUseCase(any(), duration) } returns Result.success(
-                StatusEntity.ENABLED
-            )
-            every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-            viewModel = AppViewModel(
-                fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
-                setConnectionAsActiveUseCase,
-                observeNetworkConnectivityUseCase
-            )
-
-            // When
-            viewModel.onEvent(AppContract.Event.ShowDisabledStatusDialog)
-            viewModel.onEvent(
-                AppContract.Event.ChangeDisableDuration(
-                    DisableDurationChoice.Preset(DisableDurationPreset.FiveMinutes)
-                )
-            )
-            viewModel.onEvent(AppContract.Event.SetDisabledStatus)
-            advanceUntilIdle()
-
-            // Then
-            coVerify { disableAdBlockingConditionalUseCase(any(), duration) }
-            coVerify { fetchAppInfoUseCase.refresh() }
         }
 
     @Test
@@ -212,8 +176,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -240,8 +204,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -263,30 +227,6 @@ class AppViewModelTest {
         }
 
     @Test
-    fun `WHEN SetEnabledStatus event is received THEN enableAdBlockingConditionalUseCase should be called`() =
-        runTest {
-            // Given
-            coEvery { fetchAppInfoUseCase() } returns flowOf(mockk(relaxed = true))
-            coEvery { enableAdBlockingConditionalUseCase() } returns Result.success(StatusEntity.ENABLED)
-            every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-            viewModel = AppViewModel(
-                fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
-                setConnectionAsActiveUseCase,
-                observeNetworkConnectivityUseCase
-            )
-
-            // When
-            viewModel.onEvent(AppContract.Event.SetEnabledStatus)
-            advanceUntilIdle()
-
-            // Then
-            coVerify { enableAdBlockingConditionalUseCase() }
-            coVerify { fetchAppInfoUseCase.refresh() }
-        }
-
-    @Test
     fun `GIVEN usecase returns failure WHEN OnConnectionSelected event is received THEN error should be logged`() =
         runTest {
             // Given
@@ -298,8 +238,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -313,61 +253,6 @@ class AppViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN SetDisabledStatus event is received THEN error should be logged`() =
-        runTest {
-            // Given
-            val duration = 5.minutes
-            coEvery { fetchAppInfoUseCase() } returns flowOf(mockk(relaxed = true))
-            coEvery { disableAdBlockingConditionalUseCase(any(), duration) } returns Result.failure(
-                Exception("Test")
-            )
-            every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-            viewModel = AppViewModel(
-                fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
-                setConnectionAsActiveUseCase,
-                observeNetworkConnectivityUseCase
-            )
-
-            // When
-            viewModel.onEvent(AppContract.Event.ShowDisabledStatusDialog)
-            viewModel.onEvent(
-                AppContract.Event.ChangeDisableDuration(
-                    DisableDurationChoice.Preset(DisableDurationPreset.FiveMinutes)
-                )
-            )
-            viewModel.onEvent(AppContract.Event.SetDisabledStatus)
-            advanceUntilIdle()
-
-            // Then
-            coVerify { disableAdBlockingConditionalUseCase(any(), duration) }
-        }
-
-    @Test
-    fun `GIVEN usecase returns failure WHEN SetEnabledStatus event is received THEN error should be logged`() =
-        runTest {
-            // Given
-            coEvery { fetchAppInfoUseCase() } returns flowOf(mockk(relaxed = true))
-            coEvery { enableAdBlockingConditionalUseCase() } returns Result.failure(Exception("Test"))
-            every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-            viewModel = AppViewModel(
-                fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
-                setConnectionAsActiveUseCase,
-                observeNetworkConnectivityUseCase
-            )
-
-            // When
-            viewModel.onEvent(AppContract.Event.SetEnabledStatus)
-            advanceUntilIdle()
-
-            // Then
-            coVerify { enableAdBlockingConditionalUseCase() }
-        }
-
-    @Test
     fun `WHEN ShowEnabledStatusDialog event is received THEN uiState should update dialogType to EnableAdBlocking`() =
         runTest {
             // Given
@@ -375,8 +260,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -387,7 +272,7 @@ class AppViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.dialogType).isEqualTo(AppDialogType.EnableAdBlocking)
+                assertThat(result.dialogType).isInstanceOf(AppDialogType.EnableAdBlocking::class.java)
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -400,8 +285,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -425,8 +310,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -449,8 +334,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Unavailable)
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -474,8 +359,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns networkStateFlow
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -499,8 +384,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns networkStateFlow
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -530,8 +415,8 @@ class AppViewModelTest {
             }
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
@@ -571,8 +456,8 @@ class AppViewModelTest {
             every { observeNetworkConnectivityUseCase() } returns networkStateFlow
             viewModel = AppViewModel(
                 fetchAppInfoUseCase,
-                enableAdBlockingConditionalUseCase,
-                disableAdBlockingConditionalUseCase,
+                fetchBlockingTargetsUseCase,
+                changeBlockingUseCase,
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )

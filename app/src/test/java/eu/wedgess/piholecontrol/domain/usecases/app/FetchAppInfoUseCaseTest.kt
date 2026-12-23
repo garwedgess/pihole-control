@@ -3,6 +3,7 @@ package eu.wedgess.piholecontrol.domain.usecases.app
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.ConnectionStatus
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
@@ -10,10 +11,12 @@ import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.impl.annotations.MockK
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import java.util.UUID
 
 class FetchAppInfoUseCaseTest {
 
@@ -46,7 +49,7 @@ class FetchAppInfoUseCaseTest {
 
         coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(connections))
         coEvery { observeActiveUserUseCase() } returns flowOf(Result.success(activeConnection))
-        coEvery { fetchStatusUseCase() } returns flowOf(Result.success(status))
+        coEvery { fetchStatusUseCase() } returns flowOf(Result.success(ConnectionStatus(activeConnection.id, status)))
 
         target().test {
             val result = awaitItem()
@@ -71,7 +74,9 @@ class FetchAppInfoUseCaseTest {
 
             coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyConnections))
             coEvery { observeActiveUserUseCase() } returns flowOf(Result.success(activeConnection))
-            coEvery { fetchStatusUseCase() } returns flowOf(Result.success(defaultStatus))
+            coEvery { fetchStatusUseCase() } returns flowOf(
+                Result.success(ConnectionStatus(activeConnection.id, defaultStatus))
+            )
 
             target().test {
                 val result = awaitItem()
@@ -110,5 +115,22 @@ class FetchAppInfoUseCaseTest {
         coVerify { fetchAllConnectionsUseCase() }
         coVerify { observeActiveUserUseCase() }
         coVerify { fetchStatusUseCase() }
+    }
+
+    @Test
+    fun `invoke - never shows the status of the previous Pi-hole after switching`() = runTest {
+        val previousConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val activeConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val status = MutableStateFlow(Result.success(ConnectionStatus(previousConnection.id, StatusEntity.ENABLED)))
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(listOf(activeConnection)))
+        coEvery { observeActiveUserUseCase() } returns flowOf(Result.success(activeConnection))
+        coEvery { fetchStatusUseCase() } returns status
+
+        target().test {
+            assertThat(awaitItem().status).isEqualTo(StatusEntity.UNKNOWN)
+            status.value = Result.success(ConnectionStatus(activeConnection.id, StatusEntity.DISABLED))
+            assertThat(awaitItem().status).isEqualTo(StatusEntity.DISABLED)
+            cancelAndConsumeRemainingEvents()
+        }
     }
 }

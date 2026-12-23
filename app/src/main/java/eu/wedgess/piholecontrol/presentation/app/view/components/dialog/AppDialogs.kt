@@ -8,16 +8,25 @@ import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
 fun AppDialogs(dialogType: AppDialogType, onEvent: (AppContract.Event) -> Unit) {
     when (dialogType) {
         AppDialogType.None -> Unit
-        AppDialogType.EnableAdBlocking -> EnableStatusDialog(
+        is AppDialogType.EnableAdBlocking -> EnableStatusDialog(
+            targets = dialogType.targets,
             onEnabledStatus = { onEvent(AppContract.Event.SetEnabledStatus) },
             onDismiss = { onEvent(AppContract.Event.DismissDialog) }
         )
 
         is AppDialogType.DisableAdBlocking -> DisableStatusDialog(
+            targets = dialogType.targets,
             durationChoice = dialogType.durationChoice,
             onDurationChoiceChange = { onEvent(AppContract.Event.ChangeDisableDuration(it)) },
             onDisableStatus = { onEvent(AppContract.Event.SetDisabledStatus) },
             onDismissDialog = { onEvent(AppContract.Event.DismissDialog) }
+        )
+
+        is AppDialogType.BlockingChangeProgress -> BlockingChangeDialog(
+            progress = dialogType,
+            onCancel = { onEvent(AppContract.Event.CancelBlockingChange) },
+            onRetry = { onEvent(AppContract.Event.RetryBlockingChange) },
+            onDismiss = { onEvent(AppContract.Event.DismissDialog) }
         )
     }
 }
