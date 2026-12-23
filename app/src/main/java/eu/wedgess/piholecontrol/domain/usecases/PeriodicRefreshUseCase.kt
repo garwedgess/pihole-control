@@ -3,6 +3,7 @@ package eu.wedgess.piholecontrol.domain.usecases
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
 import eu.wedgess.piholecontrol.domain.model.RefreshMode
+import eu.wedgess.piholecontrol.domain.repository.AuthRepository
 import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
 import eu.wedgess.piholecontrol.presentation.base.RefreshFlow
@@ -12,16 +13,19 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import java.util.UUID
 import javax.inject.Inject
 
 class PeriodicRefreshUseCase @Inject constructor(
     private val observeActiveUser: ObserveActiveUserUseCase,
     private val observeNetworkConnectivityUseCase: ObserveNetworkConnectivityUseCase,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val authRepository: AuthRepository
 ) {
     private val refreshFlow = RefreshFlow()
     private var currentRefreshMode: RefreshMode = RefreshMode.Automatic()
-    private var lastResult: Result<*>? = null
+    private var lastResult: LastResult? = null
+    private var userAskedForRefresh = false
 
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun <T> invoke(fetchData: suspend (ConnectionEntity) -> Result<T>): Flow<Result<T>> {
@@ -38,6 +42,10 @@ class PeriodicRefreshUseCase @Inject constructor(
                 val activePihole = pihole.getOrNull()
 
                 setRefreshModeBasedOnNetworkStatus(networkStatus)
+                if (userAskedForRefresh && activePihole != null) {
+                    userAskedForRefresh = false
+                    authRepository.allowSignInAgain(activePihole.id)
+                }
 
                 when (val refreshMode = currentRefreshMode) {
                     is RefreshMode.Automatic -> {
@@ -48,7 +56,7 @@ class PeriodicRefreshUseCase @Inject constructor(
                             if (result.isFailure) {
                                 currentRefreshMode = RefreshMode.Manual
                             } else {
-                                lastResult = result
+                                lastResult = LastResult(activePihole.id, result)
                                 delay(refreshMode.refreshDelay ?: delay)
                                 refreshFlow.refresh()
                             }
@@ -61,16 +69,16 @@ class PeriodicRefreshUseCase @Inject constructor(
                             emit(result)
 
                             if (result.isSuccess) {
-                                lastResult = result
+                                lastResult = LastResult(activePihole.id, result)
                                 currentRefreshMode = RefreshMode.Automatic()
                             }
                         }
                     }
 
                     RefreshMode.None -> {
-                        lastResult?.run {
+                        lastResult?.takeIf { it.connectionId == activePihole?.id }?.run {
                             @Suppress("UNCHECKED_CAST")
-                            emit(this@run as Result<T>)
+                            emit(result as Result<T>)
                         } ?: emit(
                             Result.failure(Exception("Failed to connect to ${activePihole?.host}"))
                         )
@@ -100,5 +108,11 @@ class PeriodicRefreshUseCase @Inject constructor(
         this.currentRefreshMode = refreshMode
     }
 
-    fun triggerRefresh() = refreshFlow.refresh()
+    /** Refreshes because the user asked for it, which also allows one more try after a refused sign-in. */
+    fun triggerRefresh(): Boolean {
+        userAskedForRefresh = true
+        return refreshFlow.refresh()
+    }
+
+    private class LastResult(val connectionId: UUID, val result: Result<*>)
 }

@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
 import eu.wedgess.piholecontrol.domain.model.RefreshMode
+import eu.wedgess.piholecontrol.domain.repository.AuthRepository
 import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
@@ -14,12 +15,15 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import java.util.UUID
 
 @ExperimentalCoroutinesApi
 class PeriodicRefreshUseCaseTest {
@@ -33,6 +37,9 @@ class PeriodicRefreshUseCaseTest {
     @RelaxedMockK
     private lateinit var settingsRepository: SettingsRepository
 
+    @RelaxedMockK
+    private lateinit var authRepository: AuthRepository
+
     private lateinit var target: PeriodicRefreshUseCase
 
     @Before
@@ -41,7 +48,8 @@ class PeriodicRefreshUseCaseTest {
         target = PeriodicRefreshUseCase(
             observeActiveUser,
             observeNetworkConnectivityUseCase,
-            settingsRepository
+            settingsRepository,
+            authRepository
         )
     }
 
@@ -286,4 +294,65 @@ class PeriodicRefreshUseCaseTest {
                 cancelAndConsumeRemainingEvents()
             }
         }
+
+    @Test
+    fun `only a refresh the user asked for allows a refused sign-in again`() = runTest {
+        val activeConnection = ConnectionEntity.default
+        every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
+        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
+        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+
+        target { Result.success("data") }.test {
+            repeat(3) { awaitItem() }
+            coVerify(exactly = 0) { authRepository.allowSignInAgain(any()) }
+
+            target.triggerRefresh()
+            repeat(3) { awaitItem() }
+
+            coVerify(exactly = 1) { authRepository.allowSignInAgain(activeConnection.id) }
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a slow answer from the previous Pi-hole is dropped after switching`() = runTest {
+        val slowConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val nextConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val active = MutableStateFlow(Result.success(slowConnection))
+        val slowAnswer = CompletableDeferred<Unit>()
+        every { observeActiveUser() } returns active
+        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
+        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+
+        target { connection ->
+            if (connection == slowConnection) slowAnswer.await()
+            Result.success(connection.id)
+        }.test {
+            active.value = Result.success(nextConnection)
+            assertThat(awaitItem().getOrNull()).isEqualTo(nextConnection.id)
+            slowAnswer.complete(Unit)
+            assertThat(awaitItem().getOrNull()).isEqualTo(nextConnection.id)
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `without a network the last data of another Pi-hole is not shown`() = runTest {
+        val previousConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val nextConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val active = MutableStateFlow(Result.success(previousConnection))
+        val network = MutableStateFlow<NetworkConnectionState>(NetworkConnectionState.Available)
+        every { observeActiveUser() } returns active
+        every { observeNetworkConnectivityUseCase() } returns network
+        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+
+        target { Result.success(it.id) }.test {
+            assertThat(awaitItem().getOrNull()).isEqualTo(previousConnection.id)
+            network.value = NetworkConnectionState.Unavailable
+            assertThat(awaitItem().getOrNull()).isEqualTo(previousConnection.id)
+            active.value = Result.success(nextConnection)
+            assertThat(awaitItem().isFailure).isTrue()
+            cancelAndConsumeRemainingEvents()
+        }
+    }
 }
