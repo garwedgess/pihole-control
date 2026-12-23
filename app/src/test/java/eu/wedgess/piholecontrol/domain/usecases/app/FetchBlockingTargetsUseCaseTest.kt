@@ -6,9 +6,11 @@ import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.io.IOException
 import java.util.UUID
 
 class FetchBlockingTargetsUseCaseTest {
@@ -24,7 +26,7 @@ class FetchBlockingTargetsUseCaseTest {
     fun `only the selected Pi-hole by default`() = runTest {
         every { settingsRepository.changeStatusOnAllConnection() } returns flowOf(false)
 
-        assertThat(fetchBlockingTargets(selected)).containsExactly(selected)
+        assertThat(fetchBlockingTargets(selected).getOrThrow()).containsExactly(selected)
     }
 
     @Test
@@ -32,14 +34,29 @@ class FetchBlockingTargetsUseCaseTest {
         every { settingsRepository.changeStatusOnAllConnection() } returns flowOf(true)
         every { fetchAllConnections() } returns flowOf(Result.success(listOf(selected, other, beingDeleted)))
 
-        assertThat(fetchBlockingTargets(selected)).containsExactly(selected, other)
+        assertThat(fetchBlockingTargets(selected).getOrThrow()).containsExactly(selected, other)
     }
 
     @Test
-    fun `the selected Pi-hole when the others cannot be read`() = runTest {
+    fun `a failure, and not a part of them, when the list cannot be read`() = runTest {
         every { settingsRepository.changeStatusOnAllConnection() } returns flowOf(true)
         every { fetchAllConnections() } returns flowOf(Result.failure(Exception()))
 
-        assertThat(fetchBlockingTargets(selected)).containsExactly(selected)
+        assertThat(fetchBlockingTargets(selected).isFailure).isTrue()
+    }
+
+    @Test
+    fun `nothing when no Pi-hole is configured`() = runTest {
+        every { settingsRepository.changeStatusOnAllConnection() } returns flowOf(true)
+        every { fetchAllConnections() } returns flowOf(Result.success(emptyList()))
+
+        assertThat(fetchBlockingTargets(selected).getOrThrow()).isEmpty()
+    }
+
+    @Test
+    fun `a failure when the setting cannot be read`() = runTest {
+        every { settingsRepository.changeStatusOnAllConnection() } returns flow { throw IOException() }
+
+        assertThat(fetchBlockingTargets(selected).isFailure).isTrue()
     }
 }

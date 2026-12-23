@@ -2,9 +2,13 @@ package eu.wedgess.piholecontrol.fakes
 
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 import java.util.UUID
 
 /** Keeps connections in memory. The first one starts as the active connection. */
@@ -13,12 +17,22 @@ class FakeConnectionRepository(vararg connections: ConnectionEntity) : Connectio
     private val storedConnections = MutableStateFlow(connections.toList())
     private val activeConnectionId = MutableStateFlow(connections.first().id)
 
+    /** Until this is completed, reading the list of connections takes as long. */
+    var listGate: CompletableDeferred<Unit> = CompletableDeferred(Unit)
+
+    /** While true, the list of connections cannot be read. The selected one still can. */
+    var isListUnreadable = false
+
     override suspend fun insert(connection: ConnectionEntity, sessionId: String): Result<Unit> =
         Result.success(storedConnections.run { value = value + connection })
 
-    override fun fetchAll(): Flow<Result<List<ConnectionEntity>>> = storedConnections.map { Result.success(it) }
+    override fun fetchAll(): Flow<Result<List<ConnectionEntity>>> = storedConnections.map {
+        listGate.await()
+        if (isListUnreadable) Result.failure(IOException("The list cannot be read")) else Result.success(it)
+    }
 
-    override fun fetchActiveFlow(): Flow<Result<ConnectionEntity>> = activeConnectionId.map { find(it) }
+    override fun fetchActiveFlow(): Flow<Result<ConnectionEntity>> =
+        combine(activeConnectionId, storedConnections) { id, _ -> find(id) }.distinctUntilChanged()
 
     override suspend fun checkHasConnections(): Result<Boolean> = Result.success(storedConnections.value.isNotEmpty())
 

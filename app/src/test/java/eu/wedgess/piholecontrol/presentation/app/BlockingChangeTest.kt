@@ -38,6 +38,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -63,13 +64,15 @@ class BlockingChangeTest {
     }
     private val connectionRepository = FakeConnectionRepository(*piHoles.toTypedArray())
     private val statusRepository = ScriptedStatusRepository()
+    private val appInfo = MutableStateFlow(
+        PiHoleAppInfo(connections = piHoles, currentConnection = piHoles[0], status = StatusEntity.DISABLED)
+    )
     private val fetchAppInfoUseCase = mockk<FetchAppInfoUseCase>(relaxed = true)
     private lateinit var viewModel: AppViewModel
 
     @Before
     fun setUp() {
-        every { fetchAppInfoUseCase() } returns
-            flowOf(PiHoleAppInfo(connections = piHoles, currentConnection = piHoles[0], status = StatusEntity.DISABLED))
+        every { fetchAppInfoUseCase() } returns appInfo
         val settingsRepository = mockk<SettingsRepository>()
         every { settingsRepository.changeStatusOnAllConnection() } returns flowOf(true)
         val observeNetworkConnectivityUseCase = mockk<ObserveNetworkConnectivityUseCase>()
@@ -230,6 +233,121 @@ class BlockingChangeTest {
 
         assertThat(statusRepository.requests).containsExactly("Living room", "Office", "Garage")
         assertThat(viewModel.uiState.value.dialogType).isInstanceOf(AppDialogType.BlockingChangeProgress::class.java)
+    }
+
+    // All Pi-holes are meant, but it is not known which those are
+
+    @Test
+    fun `nothing is sent when the list of Pi-holes cannot be read`() {
+        connectionRepository.isListUnreadable = true
+
+        openEnableDialog()
+        viewModel.onEvent(AppContract.Event.SetEnabledStatus)
+        viewModel.onEvent(AppContract.Event.RetryBlockingChange)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("the list of configured Pi-holes could not be loaded", substring = true)
+            .assertIsDisplayed()
+        assertThat(statusRepository.requests).isEmpty()
+    }
+
+    @Test
+    fun `loading the list again leads to the usual confirmation for all`() {
+        connectionRepository.isListUnreadable = true
+        openEnableDialog()
+
+        composeRule.onNodeWithText("Retry").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Retry").assertIsDisplayed()
+        connectionRepository.isListUnreadable = false
+        composeRule.onNodeWithText("Retry").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Applies to: Living room, Office, Garage").assertIsDisplayed()
+        assertThat(statusRepository.requests).isEmpty()
+        confirm()
+        assertThat(statusRepository.requests).containsExactly("Living room", "Office", "Garage")
+    }
+
+    @Test
+    fun `changing only the selected Pi-hole is chosen and then confirmed`() {
+        connectionRepository.isListUnreadable = true
+        openEnableDialog()
+
+        composeRule.onNodeWithText("Only Living room").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Applies to: Living room").assertIsDisplayed()
+        assertThat(statusRepository.requests).isEmpty()
+        confirm()
+        assertThat(statusRepository.requests).containsExactly("Living room")
+    }
+
+    @Test
+    fun `cancelling after the list could not be read changes nothing`() {
+        connectionRepository.isListUnreadable = true
+        openEnableDialog()
+
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.waitForIdle()
+
+        assertThat(viewModel.uiState.value.dialogType).isEqualTo(AppDialogType.None)
+        assertThat(statusRepository.requests).isEmpty()
+    }
+
+    @Test
+    fun `without any Pi-hole nothing is sent and nothing can be confirmed`() {
+        runBlocking { piHoles.forEach { connectionRepository.deleteById(it.id) } }
+
+        openEnableDialog()
+
+        composeRule.onNodeWithText("No Pi-holes are configured", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Confirm").assertDoesNotExist()
+        viewModel.onEvent(AppContract.Event.ChooseSelectedConnectionOnly)
+        viewModel.onEvent(AppContract.Event.SetEnabledStatus)
+        composeRule.waitForIdle()
+        assertThat(statusRepository.requests).isEmpty()
+    }
+
+    @Test
+    fun `selecting another Pi-hole while the list is loading does not change what the dialog is about`() {
+        connectionRepository.listGate = CompletableDeferred()
+        connectionRepository.isListUnreadable = true
+        viewModel.onEvent(AppContract.Event.ShowEnabledStatusDialog)
+        composeRule.waitForIdle()
+        appInfo.value = appInfo.value.copy(currentConnection = piHoles[1])
+        composeRule.waitForIdle()
+        connectionRepository.listGate.complete(Unit)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Only Living room").performClick()
+        composeRule.waitForIdle()
+        confirm()
+
+        assertThat(statusRepository.requests).containsExactly("Living room")
+    }
+
+    @Test
+    fun `a Pi-hole added after the dialog opened is not changed`() {
+        openEnableDialog()
+        runBlocking {
+            connectionRepository.insert(piHoles[0].copy(id = UUID.randomUUID(), name = "Attic"), sessionId = "")
+        }
+
+        confirm()
+
+        assertThat(statusRepository.requests).containsExactly("Living room", "Office", "Garage")
+    }
+
+    @Test
+    fun `a Pi-hole removed after the dialog opened is reported and the others are changed`() {
+        statusRepository.fail("Office", PiHoleRequestException.ConnectionChanged())
+
+        enableEverywhere()
+
+        assertResult("Living room", "Blocking is on.")
+        assertResult("Office", "Not changed. This connection was edited or removed.")
+        assertResult("Garage", "Blocking is on.")
     }
 
     @Test

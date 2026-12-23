@@ -208,6 +208,7 @@
     <ID>PreviewAnnotationNaming:ThemePreview.kt$ThemePreviewWithBackground$ThemePreviewWithBackground</ID>
     <ID>SpreadOperator:UiText.kt$UiText$(id, *formatArgs)</ID>
     <ID>SpreadOperator:UiText.kt$UiText$(id, count, *formatArgs)</ID>
+    <ID>TooManyFunctions:AppViewModel.kt$AppViewModel : ViewModelEventDrivenViewModelSideEffectViewModel</ID>
     <ID>SwallowedException:HttpClientExt.kt$e: Exception</ID>
     <ID>SwallowedException:HttpClientExt.kt$e: SerializationException</ID>
     <ID>ThrowsCount:HttpClientExt.kt$private suspend inline fun &lt;reified T&gt; HttpResponse.handleResponse(): T</ID>

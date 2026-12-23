@@ -92,8 +92,10 @@ class AppViewModel @Inject constructor(
             is AppContract.Event.OnConnectionSelected -> setConnectionActive(event.mihHole)
             AppContract.Event.CancelBlockingChange -> cancelBlockingChange()
             AppContract.Event.RetryBlockingChange -> retryBlockingChange()
-            AppContract.Event.ShowEnabledStatusDialog -> showBlockingDialog { AppDialogType.EnableAdBlocking(it) }
-            AppContract.Event.ShowDisabledStatusDialog -> showBlockingDialog { AppDialogType.DisableAdBlocking(it) }
+            AppContract.Event.ShowEnabledStatusDialog -> showBlockingDialog(isEnabling = true)
+            AppContract.Event.ShowDisabledStatusDialog -> showBlockingDialog(isEnabling = false)
+            AppContract.Event.RetryLoadingBlockingTargets -> retryLoadingBlockingTargets()
+            AppContract.Event.ChooseSelectedConnectionOnly -> confirmForSelectedConnectionOnly()
 
             is AppContract.Event.UpdateAppBarState -> {
                 _uiState.update {
@@ -149,11 +151,43 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    private fun showBlockingDialog(createDialog: (targets: List<ConnectionEntity>) -> AppDialogType) {
-        val selectedConnection = uiState.value.appInfo.currentConnection
+    private fun showBlockingDialog(
+        isEnabling: Boolean,
+        selectedConnection: ConnectionEntity = uiState.value.appInfo.currentConnection
+    ) {
         viewModelScope.launch {
-            val dialog = createDialog(fetchBlockingTargetsUseCase(selectedConnection))
+            val dialog = fetchBlockingTargetsUseCase(selectedConnection).fold(
+                onSuccess = { targets ->
+                    if (targets.isEmpty()) {
+                        AppDialogType.BlockingTargetsUnavailable(isEnabling, selectedConnection = null)
+                    } else {
+                        confirmationDialog(isEnabling, targets)
+                    }
+                },
+                onFailure = {
+                    Timber.e(it, "Failed to load the Pi-holes to change")
+                    AppDialogType.BlockingTargetsUnavailable(isEnabling, selectedConnection)
+                }
+            )
             _uiState.update { if (it.dialogType == AppDialogType.None) it.copy(dialogType = dialog) else it }
+        }
+    }
+
+    private fun confirmationDialog(isEnabling: Boolean, targets: List<ConnectionEntity>): AppDialogType =
+        if (isEnabling) AppDialogType.EnableAdBlocking(targets) else AppDialogType.DisableAdBlocking(targets)
+
+    private fun retryLoadingBlockingTargets() {
+        val dialog = _uiState.value.dialogType as? AppDialogType.BlockingTargetsUnavailable ?: return
+        _uiState.update { it.copy(dialogType = AppDialogType.None) }
+        showBlockingDialog(dialog.isEnabling, dialog.selectedConnection ?: return)
+    }
+
+    /** Asks for a confirmation of its own. The user had chosen to change all of them, which is something else. */
+    private fun confirmForSelectedConnectionOnly() {
+        val dialog = _uiState.value.dialogType as? AppDialogType.BlockingTargetsUnavailable ?: return
+        val selectedConnection = dialog.selectedConnection ?: return
+        _uiState.update {
+            it.copy(dialogType = confirmationDialog(dialog.isEnabling, listOf(selectedConnection)))
         }
     }
 
@@ -165,7 +199,9 @@ class AppViewModel @Inject constructor(
                 changeBlocking(dialog.targets, BlockingChange.Disable(duration))
             }
 
-            is AppDialogType.BlockingChangeProgress, AppDialogType.None -> Unit
+            is AppDialogType.BlockingTargetsUnavailable,
+            is AppDialogType.BlockingChangeProgress,
+            AppDialogType.None -> Unit
         }
     }
 

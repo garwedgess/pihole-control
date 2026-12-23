@@ -22,6 +22,13 @@ fun AppDialogs(dialogType: AppDialogType, onEvent: (AppContract.Event) -> Unit) 
             onDismissDialog = { onEvent(AppContract.Event.DismissDialog) }
         )
 
+        is AppDialogType.BlockingTargetsUnavailable -> BlockingTargetsUnavailableDialog(
+            selectedConnection = dialogType.selectedConnection,
+            onRetry = { onEvent(AppContract.Event.RetryLoadingBlockingTargets) },
+            onChooseSelectedConnection = { onEvent(AppContract.Event.ChooseSelectedConnectionOnly) },
+            onDismiss = { onEvent(AppContract.Event.DismissDialog) }
+        )
+
         is AppDialogType.BlockingChangeProgress -> BlockingChangeDialog(
             progress = dialogType,
             onCancel = { onEvent(AppContract.Event.CancelBlockingChange) },

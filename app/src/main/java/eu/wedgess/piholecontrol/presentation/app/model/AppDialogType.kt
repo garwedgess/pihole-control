@@ -20,6 +20,17 @@ sealed interface AppDialogType {
         val durationChoice: DisableDurationChoice = DisableDurationChoice.None
     ) : AppDialogType
 
+    /**
+     * Shown instead of a confirmation when all Pi-holes were meant, but their list cannot be read or is empty. Nothing
+     * is changed then.
+     *
+     * @property selectedConnection what the user can choose to change on its own, or null when there is no Pi-hole.
+     */
+    data class BlockingTargetsUnavailable(
+        val isEnabling: Boolean,
+        val selectedConnection: ConnectionEntity?
+    ) : AppDialogType
+
     /** Shown while a change runs, and afterwards if it did not succeed everywhere. */
     data class BlockingChangeProgress(
         val change: BlockingChange,

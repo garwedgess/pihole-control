@@ -64,6 +64,7 @@ class AppViewModelTest {
     @Before
     fun setUp() {
         MockKAnnotations.init(this)
+        coEvery { fetchBlockingTargetsUseCase(any()) } returns Result.success(listOf(ConnectionEntity.default))
     }
 
     @Test

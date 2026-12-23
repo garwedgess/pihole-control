@@ -41,6 +41,8 @@ interface AppContract {
         data class OnConnectionSelected(val mihHole: ConnectionEntity) : Event
         data class ChangeDisableDuration(val choice: DisableDurationChoice) : Event
         data object SetDisabledStatus : Event
+        data object RetryLoadingBlockingTargets : Event
+        data object ChooseSelectedConnectionOnly : Event
         data object CancelBlockingChange : Event
         data object RetryBlockingChange : Event
         data class UpdateAppBarState(val updateState: AppBarState) : Event

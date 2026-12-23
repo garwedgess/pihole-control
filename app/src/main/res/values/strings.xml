@@ -264,6 +264,10 @@
     <string name="status_change_disabled">Blocking is off.</string>
     <string name="status_change_failed">Not changed. The Pi-hole could not be reached or refused the change.</string>
     <string name="status_change_sign_in_refused">Not changed. Sign-in was refused. Check the password of this connection.</string>
+    <string name="status_change_targets_unavailable_title">Nothing was changed</string>
+    <string name="status_change_targets_unavailable_message">Your settings apply this to all Pi-holes, but the list of configured Pi-holes could not be loaded. Try again, or change only %s.</string>
+    <string name="status_change_targets_empty_message">No Pi-holes are configured. Add one under Settings, Connections.</string>
+    <string name="status_change_btn_only_selected">Only %s</string>
     <string name="status_change_not_attempted">Not changed. This connection was edited or removed.</string>
     <string name="status_change_unknown">No confirmation. The change may have been made.</string>
     <string name="status_change_cancelled">You stopped waiting. The change may have been made.</string>
