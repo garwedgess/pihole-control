@@ -9,10 +9,12 @@ import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.requestExecutor
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType.DENY
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType.REGEX_DENY
+import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
 import eu.wedgess.piholecontrol.di.NetworkModule
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.GroupsNotSaved
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.GroupsRemoved
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.NotFound
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OutcomeUnknown
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.RuleCreatedAgain
@@ -261,6 +263,48 @@ class FilterRuleOutcomeTest {
         assertThat(filterRules.stored.getValue(FakeFilterRules.Rule(REGEX_DENY, RENAMED)).groups).isEmpty()
     }
 
+    @Test
+    fun `a rule that was to keep its groups is left alone when it has none any more`() = runTest {
+        filterRules.stored.computeIfPresent(FakeFilterRules.Rule(REGEX_DENY, ORIGINAL)) { _, settings ->
+            settings.copy(groups = emptyList())
+        }
+
+        listOf(ORIGINAL, RENAMED).forEach { domain ->
+            val result = repository.updateFilterRule(
+                connection,
+                update(domain = domain, comment = "new", groups = null, shownGroups = listOf(1))
+            )
+
+            assertThat((result.exceptionOrNull() as GroupsRemoved).currentRule.groups).isEmpty()
+        }
+        assertThat(piHole.changes).isEmpty()
+    }
+
+    @Test
+    fun `a rule saved before the database failed is found, whatever the error says`() = runTest {
+        piHole.answerSignedIn = { request ->
+            val answer = filterRules.answer(request)
+            if (request.method == "GET") answer else json(400, DATABASE_IS_LOCKED)
+        }
+
+        val result = repository.addFilterRule(connection, "new", listOf(0), "", FilterRuleTypeEntity.REGEX_DENY)
+
+        assertThat((result.exceptionOrNull() as GroupsNotSaved).savedRule?.domain).isEqualTo("new")
+    }
+
+    @Test
+    fun `a rule that was not saved when the database failed is a plain failure`() = runTest {
+        answerChangesWith { json(400, DATABASE_IS_LOCKED) }
+
+        val added = repository.addFilterRule(connection, "new", listOf(0), "", FilterRuleTypeEntity.REGEX_DENY)
+        val changed = repository.updateFilterRule(connection, update(comment = "new"))
+
+        listOf(added, changed).forEach {
+            assertThat(it.exceptionOrNull()).isInstanceOf(ApiErrorThrowable::class.java)
+            assertThat(it.exceptionOrNull()?.message).contains("database is locked")
+        }
+    }
+
     // Answers that do not confirm the change
 
     @Test
@@ -375,12 +419,14 @@ class FilterRuleOutcomeTest {
         comment: String = "",
         enabled: Boolean = true,
         type: FilterRuleTypeEntity = FilterRuleTypeEntity.REGEX_DENY,
-        groups: List<Int>? = listOf(0)
+        groups: List<Int>? = listOf(0),
+        shownGroups: List<Int> = emptyList()
     ) = FilterRuleUpdateEntity(
         connection = connection,
         originalDomain = original,
         domain = domain,
         groups = groups,
+        shownGroups = shownGroups,
         comment = comment,
         enabled = enabled,
         originalType = FilterRuleTypeEntity.REGEX_DENY,
@@ -390,6 +436,8 @@ class FilterRuleOutcomeTest {
     private fun runTest(test: suspend CoroutineScope.() -> Unit) = runBlocking(block = test)
 
     private companion object {
+        const val DATABASE_IS_LOCKED = """{"error":{"key":"database_error",""" +
+            """"message":"Could not add to gravity database","hint":"database is locked"},"took":0.1}"""
         const val ORIGINAL = "^ad[0-9]+$"
         const val RENAMED = "^ad[0-9]+\\.example$"
     }

@@ -14,6 +14,7 @@ import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ChangeRefused
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.GroupsNotSaved
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.GroupsRemoved
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.NotFound
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OriginalNotRemoved
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.RuleCreatedAgain
@@ -86,6 +87,8 @@ class FilterRulesRepositoryImpl(
         resultOf {
             if (!update.originalDomain.fitsInPathSegment()) throw RuleNotChangeable()
             val storedRule = findRule(activeConnection, update.originalType, update.originalDomain) ?: throw NotFound()
+            val expectsGroups = update.groups == null && update.shownGroups.isNotEmpty()
+            if (expectsGroups && storedRule.groups.isEmpty()) throw GroupsRemoved(storedRule)
             if (update.originalType == update.type && update.originalDomain == update.domain) {
                 changeRule(activeConnection, storedRule, update)
             } else {
@@ -100,7 +103,7 @@ class FilterRulesRepositoryImpl(
         rule: PiHoleAddFilterRuleRequestData
     ) {
         filterRulesApiService.addFilterRule(connection, rule, type.toPiHoleFilterRuleTypeV6())
-            .getOrElse { it.throwOrGroupsNotSaved(connection, type, rule.domain) }
+            .getOrElse { throw whatHappened(it, connection, type, rule.domain, ruleBefore = null) }
             .requireAccepted()
     }
 
@@ -115,13 +118,17 @@ class FilterRulesRepositoryImpl(
             body = update.toFilterRuleRequest(groups = update.groups),
             ruleType = storedRule.type.toPiHoleFilterRuleTypeV6()
         )
-            .getOrElse { it.throwOrGroupsNotSaved(connection, storedRule.type, storedRule.domain) }
+            .getOrElse { throw whatHappened(it, connection, storedRule.type, storedRule.domain, storedRule) }
             .also { it.requireAccepted() }
             .domains.singleOrNull()
-        if (changedRule?.domain != storedRule.domain) {
-            throw UnexpectedAnswer("The Pi-hole did not confirm the change of this rule. Check the list of rules.")
+        val problem = when {
+            changedRule?.domain != storedRule.domain ->
+                UnexpectedAnswer("The Pi-hole did not confirm the change of this rule. Check the list of rules.")
+
+            changedRule.id != storedRule.id -> RuleCreatedAgain()
+            else -> null
         }
-        if (changedRule.id != storedRule.id) throw RuleCreatedAgain()
+        if (problem != null) throw problem
     }
 
     /** Adds first and removes the original only after that is confirmed, so a failure never leaves the user without. */
@@ -144,15 +151,24 @@ class FilterRulesRepositoryImpl(
         // A Pi-hole stores domains in lower case.
         .find { it.type == type && it.domain.equals(domain, ignoreCase = !type.isRegex) }
 
-    private suspend fun Throwable.throwOrGroupsNotSaved(
+    /**
+     * A Pi-hole saves a rule and then its groups, each in its database. When the database fails, the rule may be saved
+     * all the same, so it is read again to find out.
+     */
+    private suspend fun whatHappened(
+        failure: Throwable,
         connection: ConnectionEntity,
         type: FilterRuleTypeEntity,
-        domain: String
-    ): Nothing {
-        val error = (this as? ApiErrorThrowable)?.apiErrorResponse?.serverError?.error
-        val isGroupProblem = error?.key == DATABASE_ERROR && error.hint.orEmpty().contains(BROKEN_CONSTRAINT)
-        if (!isGroupProblem) throw this
-        throw GroupsNotSaved(savedRule = resultOf { findRule(connection, type, domain) }.getOrNull(), cause = this)
+        domain: String,
+        ruleBefore: FilterRuleEntity?
+    ): Throwable {
+        val error = (failure as? ApiErrorThrowable)?.apiErrorResponse?.serverError?.error
+        val mayBeSaved = error?.key == DATABASE_ERROR && !error.hint.orEmpty().contains(ALREADY_PRESENT)
+        if (!mayBeSaved) return failure
+        return resultOf { findRule(connection, type, domain) }.fold(
+            onSuccess = { if (it == null || it == ruleBefore) failure else GroupsNotSaved(it, failure) },
+            onFailure = { GroupsNotSaved(savedRule = null, cause = failure) }
+        )
     }
 
     /** A Pi-hole can answer 200 or 201 and still list the rule as refused. */
@@ -165,7 +181,7 @@ class FilterRulesRepositoryImpl(
     private companion object {
         const val DATABASE_ERROR = "database_error"
 
-        /** How SQLite says that a group does not exist. An item that already exists has another text. */
-        const val BROKEN_CONSTRAINT = "constraint failed"
+        /** The one database error that is about a rule of someone else, and not about this request. */
+        const val ALREADY_PRESENT = "already present"
     }
 }

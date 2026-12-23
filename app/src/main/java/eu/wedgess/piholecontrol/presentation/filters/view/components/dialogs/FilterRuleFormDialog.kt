@@ -147,10 +147,10 @@ private fun GroupsField(
             Text(
                 modifier = Modifier.weight(1f),
                 text = stringResource(
-                    if (form.keepsGroups) {
-                        R.string.filters_groups_unavailable_kept
-                    } else {
-                        R.string.filters_groups_unavailable
+                    when {
+                        !form.keepsGroups -> R.string.filters_groups_unavailable
+                        form.draft.groups.isEmpty() -> R.string.filters_groups_unavailable_none
+                        else -> R.string.filters_groups_unavailable_kept
                     }
                 )
             )

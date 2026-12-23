@@ -139,10 +139,13 @@
     <string name="filters_groups_loading">Loading groups…</string>
     <string name="filters_groups_unavailable">The groups could not be loaded.</string>
     <string name="filters_groups_unavailable_kept">The groups could not be loaded. The rule keeps its groups.</string>
+    <string name="filters_groups_unavailable_none">The groups could not be loaded. The rule has none, so it applies to no client.</string>
     <string name="filters_groups_none_chosen">No group is chosen. A rule without a group applies to no client.</string>
     <string name="filters_groups_all_off">All chosen groups are off, so the rule has no effect.</string>
     <string name="filters_group_name_off">%s (off)</string>
     <string name="filters_msg_no_group">No group. Applies to no client.</string>
+    <string name="filters_msg_groups_removed">Its groups no longer exist on this Pi-hole. Applies to no client.</string>
+    <string name="filters_problem_groups_removed">Nothing was changed yet. All groups of this rule were removed from the Pi-hole, so it applies to no client. Choose a group.</string>
     <string name="filters_problem_groups_not_saved">The rule was saved, but not with all chosen groups. A group may have been removed from the Pi-hole. Choose the groups again.</string>
     <string name="filters_problem_groups_of_new_version_not_saved">The new version was saved, but not with all chosen groups, and the original rule still exists. Choose the groups again, then delete the original.</string>
     <string name="filters_details_dialog_title">Filter rule</string>
@@ -171,6 +174,7 @@
     <string name="filters_toast_selected_rules_removed">Selected rules removed from %s</string>
     <string name="filters_toast_rule_removal_failed">Failed to remove filter rule from %1$s: %2$s</string>
     <string name="filters_toast_selected_rules_removal_failed">%1$d of %2$d rules were not confirmed as removed from %3$s. Check the list.</string>
+    <string name="filters_toast_rule_partly_saved">%1$s: %2$s</string>
     <string name="filters_toast_rule_updated">Filter rule updated on %s</string>
     <string name="filters_toast_rule_update_failed">Failed to update filter rule on %1$s: %2$s</string>
 

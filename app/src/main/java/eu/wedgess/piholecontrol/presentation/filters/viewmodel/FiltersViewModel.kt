@@ -8,6 +8,7 @@ import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
 import eu.wedgess.piholecontrol.domain.model.GroupEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.GroupsNotSaved
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.GroupsRemoved
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OriginalNotRemoved
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.RuleCreatedAgain
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
@@ -154,8 +155,8 @@ class FiltersViewModel @Inject constructor(
     }
 
     private fun onConnectionSelected(connection: ConnectionEntity?) {
-        val isStillTheSame = connection != null && selectedConnection?.hasSameAccessAs(connection) == true
-        if (!isStillTheSame) updateUiState { copy(selectionMode = SelectionMode.Inactive) }
+        // What is selected carries its connection, so any edit, even of the name, sets it apart from the list.
+        if (connection != selectedConnection) updateUiState { copy(selectionMode = SelectionMode.Inactive) }
         selectedConnection = connection
     }
 
@@ -368,6 +369,7 @@ class FiltersViewModel @Inject constructor(
                     originalDomain = form.original.domain,
                     domain = draft.domain,
                     groups = chosenGroups.takeUnless { form.keepsGroups },
+                    shownGroups = form.original.groups,
                     comment = draft.comment,
                     enabled = draft.enabled,
                     originalType = form.original.type,
@@ -385,23 +387,37 @@ class FiltersViewModel @Inject constructor(
 
             savedRule != null -> savingForm.toChooseGroupsAgain(savedRule)
 
+            error is GroupsRemoved -> savingForm.toChooseRemovedGroups(error.currentRule.toInfo())
+
             else -> savingForm.copy(isSaving = false, problem = UiText.DynamicString(error.reason()))
         }
         val isFormOpen = replaceIfOpen(savingForm, nextDialog)
         if (isFormOpen && nextDialog is FilterDialogType.RuleForm) {
-            if (savedRule != null) loadGroups(savingForm.connection)
+            if (nextDialog.groups == RuleGroups.Loading) loadGroups(savingForm.connection)
             viewModelScope.emitSideEffect(FiltersContract.Effect.RefreshRules)
         } else {
-            val piHole = savingForm.connection.name
-            viewModelScope.emitSideEffect(
-                if (savingForm.original == null) {
-                    FiltersContract.Effect.Toast.RuleAddFailed(piHole, error.reason())
-                } else {
-                    FiltersContract.Effect.Toast.RuleUpdateFailed(piHole, error.reason())
-                }
-            )
+            viewModelScope.emitSideEffect(savingForm.toFailureToast(error))
         }
     }
+
+    private fun FilterDialogType.RuleForm.toFailureToast(error: Throwable): FiltersContract.Effect.Toast {
+        val piHole = connection.name
+        val wasPartlySaved = error is GroupsNotSaved || error is OriginalNotRemoved || error is RuleCreatedAgain
+        return when {
+            wasPartlySaved -> FiltersContract.Effect.Toast.RulePartlySaved(piHole, error.reason())
+            original == null -> FiltersContract.Effect.Toast.RuleAddFailed(piHole, error.reason())
+            else -> FiltersContract.Effect.Toast.RuleUpdateFailed(piHole, error.reason())
+        }
+    }
+
+    /** From now on the form shows that the rule has no group. Whoever saves it like that has been told. */
+    private fun FilterDialogType.RuleForm.toChooseRemovedGroups(currentRule: FilterRuleInfo) = copy(
+        original = currentRule,
+        draft = draft.copy(groups = emptySet()),
+        groups = RuleGroups.Loading,
+        isSaving = false,
+        problem = UiText.StringResource(R.string.filters_problem_groups_removed)
+    )
 
     /** Goes on with the rule that the Pi-hole did save, because adding it again would be refused. */
     private fun FilterDialogType.RuleForm.toChooseGroupsAgain(savedRule: FilterRuleInfo): FilterDialogType.RuleForm {

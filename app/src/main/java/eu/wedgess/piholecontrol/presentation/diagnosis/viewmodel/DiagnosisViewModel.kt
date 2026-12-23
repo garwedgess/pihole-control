@@ -116,8 +116,9 @@ class DiagnosisViewModel @Inject constructor(
     /** The messages and the selection of one Pi-hole must not stay on the screen for another. */
     private fun onConnectionSelected(connection: ConnectionEntity?) {
         val isStillTheSame = connection != null && selectedConnection?.hasSameAccessAs(connection) == true
+        // What is selected carries its connection, so any edit, even of the name, sets it apart from the list.
+        if (connection != selectedConnection) updateUiState { copy(selectionMode = SelectionMode.Inactive) }
         selectedConnection = connection
-        if (!isStillTheSame) updateUiState { copy(selectionMode = SelectionMode.Inactive) }
         if (isStillTheSame && _messagesResult.value !is UIResult.Error) {
             refreshDiagnosisMessages()
         } else {

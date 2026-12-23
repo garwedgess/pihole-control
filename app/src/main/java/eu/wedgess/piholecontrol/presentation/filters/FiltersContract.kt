@@ -76,6 +76,9 @@ interface FiltersContract {
             data class RuleUpdated(val piHole: String) :
                 Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_updated, piHole))
 
+            data class RulePartlySaved(val piHole: String, val explanation: String) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_partly_saved, piHole, explanation))
+
             data class RuleUpdateFailed(val piHole: String, val reason: String) :
                 Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_update_failed, piHole, reason))
         }

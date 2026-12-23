@@ -227,6 +227,38 @@ class RuleGroupsTest {
         assertThat(home.rules.domains(DENY)).containsExactly(RULE, "renamed.example")
     }
 
+    @Test
+    fun `groups removed since the rule was shown are noticed before anything is changed`(): Unit = runBlocking {
+        val rule = shownRule()
+        openFormToEdit(rule)
+        send(Event.OnFilterRuleDomainChanged("renamed.example"))
+        storeGroups()
+        send(Event.OnRuleFormConfirmed)
+
+        val form = awaitProblem()
+        assertThat(messageOf(form)).startsWith("Nothing was changed yet.")
+        assertThat(form.draft.domain).isEqualTo("renamed.example")
+        assertThat(home.server.changes).isEmpty()
+        assertThat(awaitGroups().chosenGroups).isEmpty()
+
+        choose(1)
+        send(Event.OnRuleFormConfirmed)
+        viewModel.sideEffect.awaitFirst { it == Effect.Toast.RuleUpdated("Home") }
+        assertThat(home.rules.domains(DENY)).containsExactly("renamed.example")
+        assertThat(groupsOf("renamed.example")).containsExactly(1)
+    }
+
+    @Test
+    fun `a rule known to have no group can still be changed`(): Unit = runBlocking {
+        storeGroups()
+        openFormToEdit(shownRule())
+        send(Event.OnFilterRuleEnabledChanged(false))
+        send(Event.OnRuleFormConfirmed)
+
+        assertThat(viewModel.sideEffect.awaitFirst()).isEqualTo(Effect.Toast.RuleUpdated("Home"))
+        assertThat(groupsOf(RULE)).isEmpty()
+    }
+
     // Failures
 
     @Test
@@ -271,7 +303,7 @@ class RuleGroupsTest {
     }
 
     @Test
-    fun `a form closed while it is saved reports its failure and leaves the next form alone`(): Unit = runBlocking {
+    fun `a form closed while it is saved says what was saved and leaves the next form alone`(): Unit = runBlocking {
         openFormToAdd()
         send(Event.OnFilterRuleDomainChanged("new.example"))
         home.removeGroup(0)
@@ -282,7 +314,7 @@ class RuleGroupsTest {
         awaitGroups()
         home.release()
 
-        assertThat(viewModel.sideEffect.awaitFirst()).isInstanceOf(Effect.Toast.RuleAddFailed::class.java)
+        assertThat(viewModel.sideEffect.awaitFirst()).isInstanceOf(Effect.Toast.RulePartlySaved::class.java)
         assertThat(form().original?.domain).isEqualTo(RULE)
         assertThat(form().problem).isNull()
     }

@@ -165,6 +165,7 @@ private fun FilterRuleInfo.groupNames(available: RuleGroups): String = when {
             .filter { it.id in groups }
             .map { it.displayName() }
             .joinToString()
+            .ifEmpty { stringResource(R.string.filters_msg_groups_removed) }
 
     available is RuleGroups.Unavailable -> stringResource(R.string.filters_groups_unavailable)
 

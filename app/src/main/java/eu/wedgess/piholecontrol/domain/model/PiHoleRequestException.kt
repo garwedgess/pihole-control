@@ -58,6 +58,14 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
         cause
     )
 
+    /**
+     * The rule was to keep its groups, but has none any more. Someone removed them from the Pi-hole after the app had
+     * read the rule. Nothing was sent, because the user has not seen that the rule applies to nobody now.
+     */
+    class GroupsRemoved(val currentRule: FilterRuleEntity) : PiHoleRequestException(
+        "All groups of this rule were removed from the Pi-hole, so it applies to no client. Nothing was changed."
+    )
+
     /** No request can carry the name of this rule. Nothing was sent. */
     class RuleNotChangeable :
         PiHoleRequestException("The app cannot change this rule. Use the web interface of the Pi-hole.")

@@ -105,6 +105,7 @@ class FilterRuleIdentityTest(private val domainRule: String, private val encoded
         originalDomain = domain,
         domain = domain,
         groups = listOf(0),
+        shownGroups = listOf(0),
         comment = "",
         enabled = false,
         originalType = FilterRuleTypeEntity.REGEX_DENY,

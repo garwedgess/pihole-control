@@ -12,6 +12,7 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.GroupEntity
+import eu.wedgess.piholecontrol.presentation.filters.extensions.toDraft
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterRuleDraft
 import eu.wedgess.piholecontrol.presentation.filters.model.RuleGroups
@@ -126,6 +127,23 @@ class FilterRuleFormDialogTest {
         showDialog(FilterDialogType.ShowFilterRuleInfo(rule.copy(groups = emptyList()), form.groups))
 
         composeRule.onNodeWithText("No group. Applies to no client.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the details say so when the groups of the rule are gone`() {
+        showDialog(FilterDialogType.ShowFilterRuleInfo(rule.copy(groups = listOf(99)), form.groups))
+
+        composeRule.onNodeWithText("Its groups no longer exist on this Pi-hole. Applies to no client.")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `groups that cannot be loaded do not hide that a rule has none`() {
+        val rule = rule.copy(groups = emptyList())
+        show(form.copy(original = rule, draft = rule.toDraft(), groups = RuleGroups.Unavailable))
+
+        composeRule.onNodeWithText("The groups could not be loaded. The rule has none, so it applies to no client.")
+            .assertIsDisplayed()
     }
 
     @Test

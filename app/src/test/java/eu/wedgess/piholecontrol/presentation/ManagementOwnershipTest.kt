@@ -67,7 +67,7 @@ class ManagementOwnershipTest {
         val viewModel = piHoles.filtersViewModel().openFormToAdd()
         viewModel.send(FiltersContract.Event.OnFilterRuleDomainChanged("new.example"))
         viewModel.chooseGroups(1)
-        piHoles.select(office)
+        viewModel.switchToOffice()
         viewModel.send(FiltersContract.Event.OnRuleFormConfirmed)
 
         assertThat(viewModel.sideEffect.awaitFirst()).isEqualTo(FiltersContract.Effect.Toast.RuleAdded("Home"))
@@ -89,9 +89,9 @@ class ManagementOwnershipTest {
 
     @Test
     fun `editing a rule offers the groups of its own Pi-hole and changes it there`(): Unit = runBlocking {
-        val viewModel = piHoles.filtersViewModel()
+        val viewModel = piHoles.filtersViewModel().openFormToAdd()
         val rule = home.shownRule()
-        piHoles.select(office)
+        viewModel.switchToOffice()
         viewModel.send(FiltersContract.Event.OnEditFilterRuleClick(rule))
 
         assertThat(viewModel.awaitGroups().groupNames()).containsExactly("Default", "Kids").inOrder()
@@ -105,11 +105,11 @@ class ManagementOwnershipTest {
 
     @Test
     fun `replacing a rule adds and removes on its own Pi-hole`(): Unit = runBlocking {
-        val viewModel = piHoles.filtersViewModel()
+        val viewModel = piHoles.filtersViewModel().openFormToAdd()
         viewModel.send(FiltersContract.Event.OnEditFilterRuleClick(home.shownRule()))
         viewModel.awaitGroups()
         viewModel.send(FiltersContract.Event.OnFilterRuleDomainChanged("renamed.example"))
-        piHoles.select(office)
+        viewModel.switchToOffice()
         viewModel.send(FiltersContract.Event.OnRuleFormConfirmed)
 
         assertThat(viewModel.sideEffect.awaitFirst()).isEqualTo(FiltersContract.Effect.Toast.RuleUpdated("Home"))
@@ -146,7 +146,37 @@ class ManagementOwnershipTest {
         assertThat(viewModel.uiState.value.selectionMode).isEqualTo(SelectionMode.Inactive)
     }
 
+    @Test
+    fun `a form survives switching away and back, and still changes its own Pi-hole`(): Unit = runBlocking {
+        val viewModel = piHoles.filtersViewModel().openFormToAdd()
+        viewModel.send(FiltersContract.Event.OnFilterRuleDomainChanged("new.example"))
+        viewModel.switchToOffice()
+        piHoles.select(home)
+        viewModel.send(FiltersContract.Event.OnRuleFormConfirmed)
+
+        assertThat(viewModel.sideEffect.awaitFirst()).isEqualTo(FiltersContract.Effect.Toast.RuleAdded("Home"))
+        assertThat(home.rules.domains(ALLOW)).containsExactly("new.example")
+        assertThat(office.server.changes).isEmpty()
+    }
+
     // A connection that is not what it was
+
+    @Test
+    fun `renaming the Pi-hole ends the selection, so nothing is counted twice`(): Unit = runBlocking {
+        val filters = piHoles.filtersViewModel().openFormToAdd()
+        filters.send(FiltersContract.Event.OnFilterRuleItemLongClick(home.shownRule()))
+        val localDns = piHoles.localDnsViewModel().showRecordsOf(home)
+        localDns.send(LocalDnsContract.Event.OnLocalDnsRecordLongClick(localDns.record()))
+        val diagnosis = piHoles.diagnosisViewModel().showMessagesOf(home)
+        diagnosis.send(DiagnosisContract.Event.OnDiagnosisMessageLongClick(diagnosis.messages().first()))
+
+        piHoles.edit(home.connection.copy(name = "New name"))
+
+        filters.uiState.awaitFirst { it.selectionMode == SelectionMode.Inactive }
+        localDns.uiState.awaitFirst { it.selectionMode == SelectionMode.Inactive }
+        diagnosis.uiState.awaitFirst { it.selectionMode == SelectionMode.Inactive }
+        Unit
+    }
 
     @Test
     fun `nothing is sent when the connection was removed before confirming`(): Unit = runBlocking {
@@ -191,8 +221,8 @@ class ManagementOwnershipTest {
     fun `a renewed session keeps the Pi-hole of the form`(): Unit = runBlocking {
         val viewModel = piHoles.filtersViewModel().openFormToAdd()
         viewModel.send(FiltersContract.Event.OnFilterRuleDomainChanged("new.example"))
+        viewModel.switchToOffice()
         home.server.expireSession()
-        piHoles.select(office)
         viewModel.send(FiltersContract.Event.OnRuleFormConfirmed)
 
         assertThat(viewModel.sideEffect.awaitFirst()).isEqualTo(FiltersContract.Effect.Toast.RuleAdded("Home"))
@@ -235,6 +265,7 @@ class ManagementOwnershipTest {
         viewModel.send(LocalDnsContract.Event.OnLocalDnsRecordIpAddressChanged("10.0.0.9"))
         viewModel.send(LocalDnsContract.Event.OnLocalDnsRecordDomainChanged("new.home"))
         piHoles.select(office)
+        viewModel.showRecordsOf(office)
         viewModel.send(LocalDnsContract.Event.OnRecordFormConfirmed)
 
         assertThat(viewModel.sideEffect.awaitFirst()).isEqualTo(LocalDnsContract.Effect.Toast.RecordAdded("Home"))
@@ -248,6 +279,7 @@ class ManagementOwnershipTest {
         viewModel.send(LocalDnsContract.Event.OnEditLocalDnsRecordClick(viewModel.record()))
         viewModel.send(LocalDnsContract.Event.OnLocalDnsRecordIpAddressChanged("10.0.0.9"))
         piHoles.select(office)
+        viewModel.showRecordsOf(office)
         viewModel.send(LocalDnsContract.Event.OnRecordFormConfirmed)
 
         assertThat(viewModel.sideEffect.awaitFirst()).isEqualTo(LocalDnsContract.Effect.Toast.RecordUpdated("Home"))
@@ -260,6 +292,7 @@ class ManagementOwnershipTest {
         val viewModel = piHoles.localDnsViewModel().showRecordsOf(home)
         viewModel.send(LocalDnsContract.Event.OnDeleteLocalDnsRecordClick(viewModel.record()))
         piHoles.select(office)
+        viewModel.showRecordsOf(office)
         repeat(2) { viewModel.send(LocalDnsContract.Event.OnDeleteLocalDnsRecordConfirmed) }
 
         assertThat(viewModel.sideEffect.awaitFirst()).isEqualTo(LocalDnsContract.Effect.Toast.RecordDeleted("Home"))
@@ -274,6 +307,7 @@ class ManagementOwnershipTest {
         viewModel.records().forEach { viewModel.send(LocalDnsContract.Event.OnLocalDnsRecordLongClick(it)) }
         viewModel.send(LocalDnsContract.Event.OnDeleteSelectedLocalDnsRecordsClick)
         piHoles.select(office)
+        viewModel.showRecordsOf(office)
         viewModel.send(LocalDnsContract.Event.OnDeleteSelectedLocalDnsRecordsConfirmed)
 
         assertThat(viewModel.sideEffect.awaitFirst())
@@ -304,6 +338,7 @@ class ManagementOwnershipTest {
         val viewModel = piHoles.diagnosisViewModel().showMessagesOf(home)
         viewModel.send(DiagnosisContract.Event.OnDismissDiagnosisMessageClick(viewModel.messages().first()))
         piHoles.select(office)
+        viewModel.showMessagesOf(office)
         repeat(2) { viewModel.send(DiagnosisContract.Event.OnDismissDiagnosisMessageConfirmed) }
 
         assertThat(viewModel.sideEffect.awaitFirst())
@@ -319,6 +354,7 @@ class ManagementOwnershipTest {
         viewModel.messages().forEach { viewModel.send(DiagnosisContract.Event.OnDiagnosisMessageLongClick(it)) }
         viewModel.send(DiagnosisContract.Event.OnDismissSelectedDiagnosisMessagesClick)
         piHoles.select(office)
+        viewModel.showMessagesOf(office)
         viewModel.send(DiagnosisContract.Event.OnDismissSelectedDiagnosisMessagesConfirmed)
 
         assertThat(viewModel.sideEffect.awaitFirst())
@@ -380,6 +416,13 @@ class ManagementOwnershipTest {
     private suspend fun FiltersViewModel.send(event: FiltersContract.Event) = onMainThread { onEvent(event) }
     private suspend fun LocalDnsViewModel.send(event: LocalDnsContract.Event) = onMainThread { onEvent(event) }
     private suspend fun DiagnosisViewModel.send(event: DiagnosisContract.Event) = onMainThread { onEvent(event) }
+
+    /** Waits until this ViewModel, which knows that Home is selected, has seen the switch: a selection ends then. */
+    private suspend fun FiltersViewModel.switchToOffice() {
+        send(FiltersContract.Event.OnFilterRuleItemLongClick(home.shownRule()))
+        piHoles.select(office)
+        uiState.awaitFirst { it.selectionMode == SelectionMode.Inactive }
+    }
 
     private suspend fun FiltersViewModel.openFormToAdd() = apply { openFormToAddOn("Home") }
 
