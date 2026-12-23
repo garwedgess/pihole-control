@@ -95,13 +95,32 @@ The exclusions did not change. Figures by class are in the [Batch B report](batc
 
 The exclusions did not change. Every minimum was raised.
 
+## After PA-1 Batch D
+
+768 unit tests at `9e0354d`.
+
+| Scope | Line | Branch | Change (points) |
+|---|---|---|---|
+| Raw | 50.5% (6,438 of 12,760) | 50.3% (1,710 of 3,399) | |
+| **Eligible** | **73.9%** (4,502 of 6,096) | **70.7%** (1,392 of 1,968) | +10.2 / +12.4 |
+| Domain | 96.9% (620 of 640) | 83.3% (160 of 192) | +7.6 / +2.5 |
+| ViewModels | 95.2% (1,434 of 1,507) | 81.3% (641 of 788) | +23.2 / +21.1 |
+| Networking and sessions | 92.3% (395 of 428) | 88.9% (169 of 190) | +2.3 / +0.6 |
+| Repositories and data | 87.2% (1,104 of 1,266) | 82.1% (270 of 329) | +5.2 / +6.3 |
+| Everything else | 42.1% (949 of 2,255) | 32.4% (152 of 469) | +6.4 / +8.9 |
+
+The exclusions did not change. Every minimum was raised, and the smallest number of classes from 1,215 to 1,230 (1,243 now).
+Most of the gain comes from tests that run the real ViewModels, repositories, session code, database and HTTP client against two test
+servers. Domain, ViewModels and networking have reached their long-term targets for lines. Domain branches, data and "everything else" have not.
+Figures by class are in the [Batch D report](batch-d-report.md#coverage).
+
 ## Cross-check against the source
 
 Eight files were read line by line next to the XML report. Line numbers matched the source in all of them.
 
 | File | Reported lines | What the source and tests show |
 |---|---|---|
-| `RemoveFilterRuleUseCase` | 10/10 | Success and failure are both tested |
+| `RemoveFilterRuleUseCase` (one line since Batch D) | 10/10 | Success and failure are both tested |
 | `SessionIdAuthenticator` (removed in Batch B) | 23/27 | The wait for another renewal never runs in a test |
 | `PeriodicRefreshUseCase` | 47/51 | `setRefreshMode` and recovery after a failure never run |
 | `SettingsRepositoryImpl` | 41/41 | All reads and writes are tested |
@@ -119,7 +138,6 @@ They stay until their finding is fixed, then change in the same commit.
 | Test | Wrong expectation | Finding |
 |---|---|---|
 | `QueriesOverTimeMapperTest` | Timestamps in milliseconds where the chart reads seconds | PHC-010 |
-| `FiltersViewModelTest`, groups cannot be loaded | The form opens with an empty group list | PHC-014 |
 | `PeriodicRefreshUseCaseTest` | Refresh stops after a failure, with no check that it resumes | PHC-007 |
 | `StringExtTest` | Does not cover single-label names, IPv6 or addresses the pattern rejects | PHC-013 |
 
