@@ -3,7 +3,6 @@ package eu.wedgess.piholecontrol.domain.usecases.filters
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
-import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
 import io.mockk.MockKAnnotations
@@ -37,7 +36,6 @@ class AddFilterRuleUseCaseTest {
         val groups = listOf(1, 2)
         val domainType = FilterRuleTypeEntity.ALLOW
         val connection = ConnectionEntity.default
-        val response = ModifyFilterRuleResponseEntity(success = true, message = null)
 
         coEvery { connectionRepository.fetchActive() } returns Result.success(connection)
         coEvery {
@@ -48,12 +46,11 @@ class AddFilterRuleUseCaseTest {
                 comment,
                 domainType
             )
-        } returns Result.success(response)
+        } returns Result.success(Unit)
 
         val result = target(domain, groups, comment, domainType)
 
         assertThat(result.isSuccess).isTrue()
-        assertThat(result.getOrNull()).isEqualTo(response)
         coVerify { connectionRepository.fetchActive() }
         coVerify {
             filterRuleRepository.addFilterRule(

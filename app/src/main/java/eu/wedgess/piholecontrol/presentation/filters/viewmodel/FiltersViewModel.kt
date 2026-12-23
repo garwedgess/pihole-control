@@ -241,15 +241,9 @@ class FiltersViewModel @Inject constructor(
             addFilterRuleUseCase(rule, groups = groups, comment, type)
                 .onFailure {
                     Timber.e(it, "Failed to add filter rule")
-                    emitSideEffect(FiltersContract.Effect.Toast.RuleAddFailed).also {
-                        updateUiState { copy(dialogType = FilterDialogType.None) }
-                    }
+                    emitSideEffect(FiltersContract.Effect.Toast.RuleAddFailed(it.reason()))
                 }
-                .onSuccess {
-                    emitSideEffect(FiltersContract.Effect.Toast.RuleAdded).also {
-                        updateUiState { copy(dialogType = FilterDialogType.None) }
-                    }
-                }
+                .onSuccess { emitSideEffect(FiltersContract.Effect.Toast.RuleAdded) }
         }
     }
 
@@ -265,7 +259,7 @@ class FiltersViewModel @Inject constructor(
             removeFilterRuleUseCase(rule.connectionId, rule.domain, rule.type)
                 .onFailure {
                     Timber.e(it, "Failed to remove filter rule")
-                    emitSideEffect(FiltersContract.Effect.Toast.RuleRemovalFailed)
+                    emitSideEffect(FiltersContract.Effect.Toast.RuleRemovalFailed(it.reason()))
                 }
                 .onSuccess { emitSideEffect(FiltersContract.Effect.Toast.RuleRemoved) }
         }
@@ -289,13 +283,14 @@ class FiltersViewModel @Inject constructor(
                 updateUiState { copy(selectionMode = SelectionMode.Inactive) }
             } else {
                 Timber.e("Failed to remove ${failedRules.size} selected filter rules")
-                emitSideEffect(FiltersContract.Effect.Toast.RuleRemovalFailed)
+                emitSideEffect(FiltersContract.Effect.Toast.SelectedRulesRemovalFailed)
             }
         }
     }
 
     private fun handleAddFilterRuleConfirmed() {
         val dialog = uiState.value.dialogType as? FilterDialogType.AddFilterRule ?: return
+        updateUiState { copy(dialogType = FilterDialogType.None) }
         val ruleType = dialog.type
             .toBaseFilterRuleType()
             .withRegexFilterRuleType(dialog.draft.isRegex)
@@ -314,20 +309,15 @@ class FiltersViewModel @Inject constructor(
             )
                 .onFailure {
                     Timber.e(it, "Failed to update filter rule")
-                    emitSideEffect(FiltersContract.Effect.Toast.RuleUpdateFailed).also {
-                        updateUiState { copy(dialogType = FilterDialogType.None) }
-                    }
+                    emitSideEffect(FiltersContract.Effect.Toast.RuleUpdateFailed(it.reason()))
                 }
-                .onSuccess {
-                    emitSideEffect(FiltersContract.Effect.Toast.RuleUpdated).also {
-                        updateUiState { copy(dialogType = FilterDialogType.None) }
-                    }
-                }
+                .onSuccess { emitSideEffect(FiltersContract.Effect.Toast.RuleUpdated) }
         }
     }
 
     private fun handleUpdateFilterRuleConfirmed() {
         val dialog = uiState.value.dialogType as? FilterDialogType.EditFilterRule ?: return
+        updateUiState { copy(dialogType = FilterDialogType.None) }
         handleUpdateFilterRule(
             ModifyFilterRule.Update(
                 connectionId = dialog.original.connectionId,
@@ -341,6 +331,8 @@ class FiltersViewModel @Inject constructor(
             )
         )
     }
+
+    private fun Throwable.reason() = message.orEmpty()
 
     private fun handleClearSearchQuery(query: String) {
         if (query.isEmpty()) {

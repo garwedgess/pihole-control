@@ -6,12 +6,13 @@ import eu.wedgess.piholecontrol.data.model.responses.PiHoleAddFilterRuleResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleFilterRulesResponseData
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
+import eu.wedgess.piholecontrol.data.utils.toPathSegment
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.RuleNotChangeable
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
-import io.ktor.http.encodeURLPath
 import javax.inject.Inject
 
 class FilterRulesApiServiceImpl @Inject constructor(
@@ -37,10 +38,7 @@ class FilterRulesApiServiceImpl @Inject constructor(
         body: PiHoleAddFilterRuleRequestData,
         ruleType: PiHoleFilterRuleType
     ): PiHoleApiResult<PiHoleAddFilterRuleResponseData> {
-        val path = FILTER_RULES_ADD_ENDPOINT
-            .replace(TYPE_KEY, ruleType.type)
-            .replace(KIND_KEY, ruleType.kind)
-        return requestExecutor.execute(connection, path) {
+        return requestExecutor.execute(connection, ruleType.path()) {
             method = HttpMethod.Post
             contentType(ContentType.Application.Json)
             setBody(body)
@@ -49,43 +47,36 @@ class FilterRulesApiServiceImpl @Inject constructor(
 
     override suspend fun removeFilterRule(
         connection: ConnectionEntity,
-        rule: String,
+        domainRule: String,
         ruleType: PiHoleFilterRuleType
     ): PiHoleApiResult<Unit> {
-        val path = FILTER_RULES_DELETE_ENDPOINT
-            .replace(TYPE_KEY, ruleType.type)
-            .replace(KIND_KEY, ruleType.kind)
-            .replace(DOMAIN_KEY, rule.encodeURLPath())
-        return requestExecutor.execute(connection, path) {
+        if (domainRule.isLostInPath()) return Result.failure(RuleNotChangeable())
+        return requestExecutor.execute(connection, "${ruleType.path()}/${domainRule.toPathSegment()}") {
             method = HttpMethod.Delete
         }
     }
 
     override suspend fun updateFilterRule(
         connection: ConnectionEntity,
-        rule: String,
+        domainRule: String,
         body: PiHoleAddFilterRuleRequestData,
         ruleType: PiHoleFilterRuleType
-    ): PiHoleApiResult<Unit> {
-        val path = FILTER_RULES_UPDATE_ENDPOINT
-            .replace(TYPE_KEY, ruleType.type)
-            .replace(KIND_KEY, ruleType.kind)
-            .replace(DOMAIN_KEY, rule.encodeURLPath())
-        return requestExecutor.execute(connection, path) {
+    ): PiHoleApiResult<PiHoleAddFilterRuleResponseData> {
+        if (domainRule.isLostInPath()) return Result.failure(RuleNotChangeable())
+        return requestExecutor.execute(connection, "${ruleType.path()}/${domainRule.toPathSegment()}") {
             method = HttpMethod.Put
             contentType(ContentType.Application.Json)
             setBody(body)
         }
     }
 
+    private fun PiHoleFilterRuleType.path() = "/domains/$type/$kind"
+
+    /** OkHttp takes "." and ".." out of a path in every notation. The request would then be about something else. */
+    private fun String.isLostInPath() = this == "." || this == ".."
+
     companion object {
-        private const val TYPE_KEY = "{type}"
-        private const val KIND_KEY = "{kind}"
-        private const val DOMAIN_KEY = "{domain}"
         private const val FILTER_RULES_ALLOW_ENDPOINT = "/domains/allow"
         private const val FILTER_RULES_DENY_ENDPOINT = "/domains/deny"
-        private const val FILTER_RULES_ADD_ENDPOINT = "/domains/$TYPE_KEY/$KIND_KEY"
-        private const val FILTER_RULES_DELETE_ENDPOINT = "/domains/$TYPE_KEY/$KIND_KEY/$DOMAIN_KEY"
-        private const val FILTER_RULES_UPDATE_ENDPOINT = "/domains/$TYPE_KEY/$KIND_KEY/$DOMAIN_KEY"
     }
 }

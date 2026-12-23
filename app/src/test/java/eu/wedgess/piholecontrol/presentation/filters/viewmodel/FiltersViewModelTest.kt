@@ -7,7 +7,6 @@ import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.GroupEntity
-import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
 import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.RemoveFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.UpdateFilterRuleUseCase
@@ -240,9 +239,7 @@ class FiltersViewModelTest {
                     rule.comment,
                     rule.type
                 )
-            } returns Result.success(
-                ModifyFilterRuleResponseEntity(success = true, message = null)
-            )
+            } returns Result.success(Unit)
             viewModel = FiltersViewModel(
                 addFilterRuleUseCase,
                 removeFilterRuleUseCase,
@@ -285,9 +282,7 @@ class FiltersViewModelTest {
                     rule.comment.orEmpty(),
                     rule.type
                 )
-            } returns Result.success(
-                ModifyFilterRuleResponseEntity(success = true, message = null)
-            )
+            } returns Result.success(Unit)
             viewModel = FiltersViewModel(
                 addFilterRuleUseCase,
                 removeFilterRuleUseCase,
@@ -374,9 +369,7 @@ class FiltersViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.REGEX_ALLOW
             )
-            coEvery { removeFilterRuleUseCase(connectionId, rule.domain, rule.type) } returns Result.success(
-                ModifyFilterRuleResponseEntity(success = true, message = null)
-            )
+            coEvery { removeFilterRuleUseCase(connectionId, rule.domain, rule.type) } returns Result.success(Unit)
             viewModel = FiltersViewModel(
                 addFilterRuleUseCase,
                 removeFilterRuleUseCase,
@@ -408,9 +401,7 @@ class FiltersViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.DENY
             )
-            coEvery { removeFilterRuleUseCase(connectionId, rule.domain, rule.type) } returns Result.success(
-                ModifyFilterRuleResponseEntity(success = true, message = null)
-            )
+            coEvery { removeFilterRuleUseCase(connectionId, rule.domain, rule.type) } returns Result.success(Unit)
             viewModel = FiltersViewModel(
                 addFilterRuleUseCase,
                 removeFilterRuleUseCase,

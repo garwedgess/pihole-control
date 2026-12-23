@@ -3,7 +3,6 @@ package eu.wedgess.piholecontrol.domain.usecases.filters
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
-import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
 import io.mockk.MockKAnnotations
@@ -34,16 +33,14 @@ class RemoveFilterRuleUseCaseTest {
         val rule = "example.com"
         val ruleType = FilterRuleTypeEntity.ALLOW
         val connection = ConnectionEntity.default
-        val expectedResponse = ModifyFilterRuleResponseEntity(success = true, message = null)
         coEvery { connectionRepository.fetchById(connection.id) } returns Result.success(connection)
         coEvery {
             filterRuleRepository.removeFilterRule(connection, rule, ruleType)
-        } returns Result.success(expectedResponse)
+        } returns Result.success(Unit)
 
         val result = target(connection.id, rule, ruleType)
 
         assertThat(result.isSuccess).isTrue()
-        assertThat(result.getOrNull()).isEqualTo(expectedResponse)
         coVerify { connectionRepository.fetchById(connection.id) }
         coVerify { filterRuleRepository.removeFilterRule(connection, rule, ruleType) }
     }

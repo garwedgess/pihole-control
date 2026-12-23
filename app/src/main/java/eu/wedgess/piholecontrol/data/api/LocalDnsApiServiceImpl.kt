@@ -3,9 +3,9 @@ package eu.wedgess.piholecontrol.data.api
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLocalDnsResponseData
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
+import eu.wedgess.piholecontrol.data.utils.toPathSegment
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import io.ktor.http.HttpMethod
-import io.ktor.http.encodeURLPath
 import javax.inject.Inject
 
 class LocalDnsApiServiceImpl @Inject constructor(
@@ -22,7 +22,7 @@ class LocalDnsApiServiceImpl @Inject constructor(
         connection: ConnectionEntity,
         value: String
     ): PiHoleApiResult<Unit> {
-        return requestExecutor.execute(connection, "$LOCAL_DNS_HOSTS_MODIFY_ENDPOINT/${value.encodeURLPath()}") {
+        return requestExecutor.execute(connection, "$LOCAL_DNS_HOSTS_MODIFY_ENDPOINT/${value.toPathSegment()}") {
             method = HttpMethod.Put
         }
     }
@@ -31,7 +31,7 @@ class LocalDnsApiServiceImpl @Inject constructor(
         connection: ConnectionEntity,
         value: String
     ): PiHoleApiResult<Unit> {
-        return requestExecutor.execute(connection, "$LOCAL_DNS_HOSTS_MODIFY_ENDPOINT/${value.encodeURLPath()}") {
+        return requestExecutor.execute(connection, "$LOCAL_DNS_HOSTS_MODIFY_ENDPOINT/${value.toPathSegment()}") {
             method = HttpMethod.Delete
         }
     }

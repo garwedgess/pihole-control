@@ -1,7 +1,6 @@
 package eu.wedgess.piholecontrol.domain.usecases.filters
 
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
-import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
 import java.util.UUID
@@ -15,7 +14,7 @@ class RemoveFilterRuleUseCase @Inject constructor(
         connectionId: UUID,
         rule: String,
         ruleType: FilterRuleTypeEntity
-    ): Result<ModifyFilterRuleResponseEntity> {
+    ): Result<Unit> {
         return connectionRepository.fetchById(connectionId).fold(
             onSuccess = { connection ->
                 filterRuleRepository.removeFilterRule(

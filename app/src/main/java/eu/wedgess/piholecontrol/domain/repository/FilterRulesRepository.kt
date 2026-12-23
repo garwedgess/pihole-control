@@ -4,7 +4,6 @@ import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
-import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
 
 interface FilterRulesRepository {
     suspend fun fetchFilterRules(
@@ -19,16 +18,16 @@ interface FilterRulesRepository {
         comment: String?,
         domainType: FilterRuleTypeEntity,
         enabled: Boolean = true
-    ): Result<ModifyFilterRuleResponseEntity>
+    ): Result<Unit>
 
     suspend fun removeFilterRule(
         activeConnection: ConnectionEntity,
         domain: String,
         domainType: FilterRuleTypeEntity
-    ): Result<ModifyFilterRuleResponseEntity>
+    ): Result<Unit>
 
     suspend fun updateFilterRule(
         activeConnection: ConnectionEntity,
         update: FilterRuleUpdateEntity
-    ): Result<ModifyFilterRuleResponseEntity>
+    ): Result<Unit>
 }

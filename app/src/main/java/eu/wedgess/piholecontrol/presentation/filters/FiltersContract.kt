@@ -52,8 +52,8 @@ interface FiltersContract {
             data object RuleAdded :
                 Toast(UiText.StringResource(R.string.filters_toast_rule_added))
 
-            data object RuleAddFailed :
-                Toast(UiText.StringResource(R.string.filters_toast_rule_add_failed))
+            data class RuleAddFailed(val reason: String) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_add_failed, reason))
 
             data object RuleRemoved :
                 Toast(UiText.StringResource(R.string.filters_toast_rule_removed))
@@ -61,14 +61,17 @@ interface FiltersContract {
             data object SelectedRulesRemoved :
                 Toast(UiText.StringResource(R.string.filters_toast_selected_rules_removed))
 
-            data object RuleRemovalFailed :
-                Toast(UiText.StringResource(R.string.filters_toast_rule_removal_failed))
+            data class RuleRemovalFailed(val reason: String) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_removal_failed, reason))
+
+            data object SelectedRulesRemovalFailed :
+                Toast(UiText.StringResource(R.string.filters_toast_selected_rules_removal_failed))
 
             data object RuleUpdated :
                 Toast(UiText.StringResource(R.string.filters_toast_rule_updated))
 
-            data object RuleUpdateFailed :
-                Toast(UiText.StringResource(R.string.filters_toast_rule_update_failed))
+            data class RuleUpdateFailed(val reason: String) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_update_failed, reason))
         }
     }
 

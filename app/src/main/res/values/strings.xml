@@ -154,12 +154,13 @@
     <string name="filter_rules_fetch_error_message">Failed to fetch filter rules: %s</string>
     <string name="filters_empty_rules_title">No rules found</string>
     <string name="filters_toast_rule_added">Filter rule added</string>
-    <string name="filters_toast_rule_add_failed">Failed to add filter rule</string>
+    <string name="filters_toast_rule_add_failed">Failed to add filter rule: %s</string>
     <string name="filters_toast_rule_removed">Filter rule removed</string>
     <string name="filters_toast_selected_rules_removed">Selected filters removed</string>
-    <string name="filters_toast_rule_removal_failed">Failed to remove filter rule</string>
+    <string name="filters_toast_rule_removal_failed">Failed to remove filter rule: %s</string>
+    <string name="filters_toast_selected_rules_removal_failed">Failed to remove some of the selected rules</string>
     <string name="filters_toast_rule_updated">Filter rule updated</string>
-    <string name="filters_toast_rule_update_failed">Failed to update filter rule</string>
+    <string name="filters_toast_rule_update_failed">Failed to update filter rule: %s</string>
 
     <!-- Local DNS Screen -->
     <string name="local_dns_empty_title">No local DNS records found</string>

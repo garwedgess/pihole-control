@@ -15,7 +15,6 @@ import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
 import eu.wedgess.piholecontrol.domain.model.GroupEntity
-import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
 import eu.wedgess.piholecontrol.domain.usecases.filters.RemoveFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.groups.FetchAllGroupsUseCase
@@ -154,7 +153,7 @@ class FilterRuleDeletionTest {
 
         confirmDeletion()
 
-        assertThat(nextEffect()).isEqualTo(FiltersContract.Effect.Toast.RuleRemovalFailed)
+        assertThat(nextEffect()).isEqualTo(FiltersContract.Effect.Toast.RuleRemovalFailed("refused"))
     }
 
     @Test
@@ -181,7 +180,7 @@ class FilterRuleDeletionTest {
 
     @Test
     fun `a finished deletion leaves a dialog opened in the meantime alone`() {
-        val runningDeletion = CompletableDeferred<Result<ModifyFilterRuleResponseEntity>>()
+        val runningDeletion = CompletableDeferred<Result<Unit>>()
         filterRulesRepository.outcome = runningDeletion
         openDeleteConfirmation()
         confirmDeletion()
@@ -250,7 +249,7 @@ class FilterRuleDeletionTest {
             activeConnection: ConnectionEntity,
             domain: String,
             domainType: FilterRuleTypeEntity
-        ): Result<ModifyFilterRuleResponseEntity> {
+        ): Result<Unit> {
             removals += Removal(activeConnection.name, domain, domainType)
             return outcome.await()
         }
@@ -276,6 +275,6 @@ class FilterRuleDeletionTest {
     }
 
     private companion object {
-        val SUCCESS = Result.success(ModifyFilterRuleResponseEntity(success = true, message = null))
+        val SUCCESS = Result.success(Unit)
     }
 }

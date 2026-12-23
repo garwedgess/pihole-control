@@ -22,14 +22,14 @@ interface FilterRulesApiService {
 
     suspend fun updateFilterRule(
         connection: ConnectionEntity,
-        rule: String,
+        domainRule: String,
         body: PiHoleAddFilterRuleRequestData,
         ruleType: PiHoleFilterRuleType
-    ): PiHoleApiResult<Unit>
+    ): PiHoleApiResult<PiHoleAddFilterRuleResponseData>
 
     suspend fun removeFilterRule(
         connection: ConnectionEntity,
-        rule: String,
+        domainRule: String,
         ruleType: PiHoleFilterRuleType
     ): PiHoleApiResult<Unit>
 }

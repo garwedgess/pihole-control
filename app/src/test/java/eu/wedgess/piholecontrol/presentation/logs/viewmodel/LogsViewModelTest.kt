@@ -6,7 +6,6 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
-import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.domain.model.RefreshMode
 import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
@@ -245,9 +244,7 @@ class LogsViewModelTest {
                     comment,
                     FilterRuleTypeEntity.ALLOW
                 )
-            } returns Result.success(
-                ModifyFilterRuleResponseEntity(success = true, message = null)
-            )
+            } returns Result.success(Unit)
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
@@ -289,9 +286,7 @@ class LogsViewModelTest {
                     comment = comment,
                     FilterRuleTypeEntity.DENY
                 )
-            } returns Result.success(
-                ModifyFilterRuleResponseEntity(success = true, message = null)
-            )
+            } returns Result.success(Unit)
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
@@ -1388,9 +1383,7 @@ class LogsViewModelTest {
                 comment = null,
                 FilterRuleTypeEntity.ALLOW
             )
-        } returns Result.success(
-            ModifyFilterRuleResponseEntity(success = true, message = null)
-        )
+        } returns Result.success(Unit)
 
         viewModel =
             LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addFilterRuleUseCase)
@@ -1435,9 +1428,7 @@ class LogsViewModelTest {
                 comment = null,
                 FilterRuleTypeEntity.DENY
             )
-        } returns Result.success(
-            ModifyFilterRuleResponseEntity(success = true, message = null)
-        )
+        } returns Result.success(Unit)
 
         viewModel =
             LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addFilterRuleUseCase)

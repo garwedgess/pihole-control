@@ -98,7 +98,7 @@ class FilterRulesApiServiceImplTest {
 
         val result = target.removeFilterRule(
             connection = connection,
-            rule = "test.com",
+            domainRule = "test.com",
             ruleType = PiHoleFilterRuleType.DENY
         )
 

@@ -18,4 +18,21 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
     /** The connection was lost after a change was sent, so the Pi-hole may have applied it. */
     class OutcomeUnknown(cause: Throwable) :
         PiHoleRequestException("The Pi-hole did not confirm the change. Check whether it was applied.", cause)
+
+    /** The Pi-hole answered, but did not make the change. [reason] is its own explanation, if it gave one. */
+    class ChangeRefused(reason: String) :
+        PiHoleRequestException(reason.ifEmpty { "The Pi-hole did not make the change." })
+
+    /** The item to change was removed in the meantime, or never existed. */
+    class NotFound(cause: Throwable) : PiHoleRequestException("The Pi-hole does not have this item any more.", cause)
+
+    /** Replacing a rule got half way, and both the new and the old one exist. */
+    class OriginalRuleNotRemoved(cause: Throwable) : PiHoleRequestException(
+        "The changed rule was added, but the old one could not be removed. Delete it yourself.",
+        cause
+    )
+
+    /** No request can carry the name of this rule. Nothing was sent. */
+    class RuleNotChangeable :
+        PiHoleRequestException("The app cannot change this rule. Use the web interface of the Pi-hole.")
 }

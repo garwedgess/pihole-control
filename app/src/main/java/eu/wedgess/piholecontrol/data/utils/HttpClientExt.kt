@@ -7,6 +7,8 @@ import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.request
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
@@ -28,14 +30,26 @@ internal suspend fun Exception.toShowableException(): Throwable = when (this) {
     else -> PiHoleRequestException.UnexpectedAnswer("The Pi-hole sent an answer the app cannot read.", this)
 }
 
-private suspend fun ResponseException.toApiError(): Throwable =
-    response.errorBodyOrNull()?.let { ApiErrorThrowable(ApiErrorResponse(it)) }
-        ?: PiHoleRequestException.UnexpectedAnswer("The server answered with HTTP ${response.status.value}.", this)
+private suspend fun ResponseException.toApiError(): Throwable {
+    val explanation = response.errorBodyOrNull()?.takeIf { it.error != null || it.session != null }
+    val isChange = response.request.method != HttpMethod.Get
+    return when {
+        explanation != null -> ApiErrorThrowable(ApiErrorResponse(explanation))
+        isChange && response.status == HttpStatusCode.NotFound -> PiHoleRequestException.NotFound(this)
+        else -> PiHoleRequestException.UnexpectedAnswer("The server answered with HTTP ${response.status.value}.", this)
+    }
+}
 
 @PublishedApi
 internal suspend inline fun <reified T> HttpResponse.handleResponse(): T = when (status) {
     HttpStatusCode.NoContent -> Unit as T
-    HttpStatusCode.OK, HttpStatusCode.Created -> body()
+    HttpStatusCode.OK, HttpStatusCode.Created -> {
+        // A Pi-hole confirms every deletion with 204. Another answer comes from something in between.
+        if (request.method == HttpMethod.Delete) {
+            throw PiHoleRequestException.UnexpectedAnswer("The Pi-hole did not confirm the deletion.")
+        }
+        body()
+    }
     else -> throw ResponseException(this, cachedResponseText = "")
 }
 

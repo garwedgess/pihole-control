@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
-import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
 import io.mockk.coEvery
@@ -26,7 +25,7 @@ class UpdateFilterRuleUseCaseTest {
     fun `a rule is changed on the Pi-hole it was read from after another one was selected`() = runTest {
         val update = updateOf(livingRoom.id)
         coEvery { filterRulesRepository.updateFilterRule(any(), any()) } returns
-            Result.success(mockk<ModifyFilterRuleResponseEntity>())
+            Result.success(Unit)
         connectionRepository.setActiveById(office.id)
 
         assertThat(updateFilterRule(update).isSuccess).isTrue()

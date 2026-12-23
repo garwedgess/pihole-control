@@ -1,15 +1,16 @@
 package eu.wedgess.piholecontrol.data.repository
 
 import eu.wedgess.piholecontrol.data.api.FilterRulesApiService
-import eu.wedgess.piholecontrol.data.mappers.toEntity
 import eu.wedgess.piholecontrol.data.mappers.toFilterRuleEntity
 import eu.wedgess.piholecontrol.data.mappers.toPiHoleFilterRuleTypeV6
 import eu.wedgess.piholecontrol.data.model.requests.PiHoleAddFilterRuleRequestData
+import eu.wedgess.piholecontrol.data.model.responses.PiHoleAddFilterRuleResponseData
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
-import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ChangeRefused
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OriginalRuleNotRemoved
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import kotlinx.coroutines.withContext
@@ -41,88 +42,70 @@ class FilterRulesRepositoryImpl(
         comment: String?,
         domainType: FilterRuleTypeEntity,
         enabled: Boolean
-    ): Result<ModifyFilterRuleResponseEntity> = withContext(dispatcherProvider.io) {
+    ): Result<Unit> = withContext(dispatcherProvider.io) {
         filterRulesApiService.addFilterRule(
             connection = activeConnection,
             body = createFilterRuleRequest(domain, groups, comment, enabled),
             ruleType = domainType.toPiHoleFilterRuleTypeV6()
-        ).mapCatching { it.toEntity() }
+        ).mapCatching { it.requireAccepted() }
     }
 
     override suspend fun removeFilterRule(
         activeConnection: ConnectionEntity,
         domain: String,
         domainType: FilterRuleTypeEntity
-    ): Result<ModifyFilterRuleResponseEntity> = withContext(dispatcherProvider.io) {
+    ): Result<Unit> = withContext(dispatcherProvider.io) {
         filterRulesApiService.removeFilterRule(
             connection = activeConnection,
-            rule = domain,
+            domainRule = domain,
             ruleType = domainType.toPiHoleFilterRuleTypeV6()
-        ).mapCatching {
-            ModifyFilterRuleResponseEntity(
-                success = true,
-                message = null
-            )
-        }
+        )
     }
 
+    /** A Pi-hole keeps the text and the type of a rule for good, so changing one of them takes a new rule. */
     override suspend fun updateFilterRule(
         activeConnection: ConnectionEntity,
         update: FilterRuleUpdateEntity
-    ): Result<ModifyFilterRuleResponseEntity> = withContext(dispatcherProvider.io) {
-        if (update.originalType == update.type) {
-            updateExistingFilterRule(
-                activeConnection = activeConnection,
-                update = update
-            )
+    ): Result<Unit> = withContext(dispatcherProvider.io) {
+        if (update.originalType == update.type && update.originalDomain == update.domain) {
+            updateExistingFilterRule(activeConnection, update)
         } else {
-            replaceFilterRule(
-                activeConnection = activeConnection,
-                update = update
-            )
+            replaceFilterRule(activeConnection, update)
         }
     }
 
     private suspend fun updateExistingFilterRule(
         activeConnection: ConnectionEntity,
         update: FilterRuleUpdateEntity
-    ): Result<ModifyFilterRuleResponseEntity> {
-        return filterRulesApiService.updateFilterRule(
-            connection = activeConnection,
-            rule = update.originalDomain,
-            body = createFilterRuleRequest(update),
-            ruleType = update.type.toPiHoleFilterRuleTypeV6()
-        ).mapCatching { successModifyFilterRuleResponse() }
-    }
+    ): Result<Unit> = filterRulesApiService.updateFilterRule(
+        connection = activeConnection,
+        domainRule = update.originalDomain,
+        body = createFilterRuleRequest(update),
+        ruleType = update.originalType.toPiHoleFilterRuleTypeV6()
+    ).mapCatching { it.requireAccepted() }
 
+    /** Adds first and removes the original only after that is confirmed, so a failure never leaves the user without. */
     private suspend fun replaceFilterRule(
         activeConnection: ConnectionEntity,
         update: FilterRuleUpdateEntity
-    ): Result<ModifyFilterRuleResponseEntity> {
-        return filterRulesApiService.addFilterRule(
+    ): Result<Unit> = filterRulesApiService.addFilterRule(
+        connection = activeConnection,
+        body = createFilterRuleRequest(update),
+        ruleType = update.type.toPiHoleFilterRuleTypeV6()
+    ).mapCatching {
+        it.requireAccepted()
+        filterRulesApiService.removeFilterRule(
             connection = activeConnection,
-            body = createFilterRuleRequest(update),
-            ruleType = update.type.toPiHoleFilterRuleTypeV6()
-        ).fold(
-            onSuccess = {
-                removeOriginalFilterRule(
-                    activeConnection = activeConnection,
-                    update = update
-                )
-            },
-            onFailure = { error -> Result.failure(error) }
-        )
+            domainRule = update.originalDomain,
+            ruleType = update.originalType.toPiHoleFilterRuleTypeV6()
+        ).getOrElse { error -> throw OriginalRuleNotRemoved(error) }
     }
 
-    private suspend fun removeOriginalFilterRule(
-        activeConnection: ConnectionEntity,
-        update: FilterRuleUpdateEntity
-    ): Result<ModifyFilterRuleResponseEntity> {
-        return filterRulesApiService.removeFilterRule(
-            connection = activeConnection,
-            rule = update.originalDomain,
-            ruleType = update.originalType.toPiHoleFilterRuleTypeV6()
-        ).mapCatching { successModifyFilterRuleResponse() }
+    /** A Pi-hole can answer 200 or 201 and still list the rule as refused. */
+    private fun PiHoleAddFilterRuleResponseData.requireAccepted() {
+        if (processed.errors.isNotEmpty() || processed.success.isEmpty()) {
+            throw ChangeRefused(processed.errors.joinToString("\n") { "${it.item}: ${it.error}" })
+        }
     }
 
     private fun createFilterRuleRequest(update: FilterRuleUpdateEntity) = createFilterRuleRequest(
@@ -142,10 +125,5 @@ class FilterRulesRepositoryImpl(
         comment = comment ?: "",
         groups = groups,
         enabled = enabled
-    )
-
-    private fun successModifyFilterRuleResponse() = ModifyFilterRuleResponseEntity(
-        success = true,
-        message = null
     )
 }
