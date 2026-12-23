@@ -1,7 +1,5 @@
 package eu.wedgess.piholecontrol.domain.model
 
-import kotlinx.serialization.SerialName
-
 data class PiHoleLogsEntity(
     val timestamp: Long,
     val client: String,

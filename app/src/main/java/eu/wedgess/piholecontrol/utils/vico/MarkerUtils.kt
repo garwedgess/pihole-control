@@ -76,11 +76,11 @@ fun rememberMarker(): CartesianMarker {
     }
     val labelBackground = rememberShapeComponent(
         fill = Fill(MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(50)
+        shape = RoundedCornerShape(LABEL_CORNER_PERCENT)
     )
     val indicatorHoleFill = Fill(MaterialTheme.colorScheme.surface)
-    val indicator = remember(indicatorHoleFill) {
-        { color: Color ->
+    val indicator: (Color) -> LayeredComponent = remember(indicatorHoleFill) {
+        fun(color: Color): LayeredComponent =
             LayeredComponent(
                 back = ShapeComponent(
                     fill = Fill(color.copy(alpha = INDICATOR_GLOW_ALPHA)),
@@ -101,7 +101,6 @@ fun rememberMarker(): CartesianMarker {
                 ),
                 padding = Insets(INDICATOR_GLOW_PADDING)
             )
-        }
     }
 
     val label = rememberTextComponent(
@@ -179,6 +178,7 @@ private fun AnnotatedString.Builder.appendPointLabel(
 
 private const val ONE_LINE_POINT_LIMIT = 2
 private const val LABEL_LINE_COUNT = 3
+private const val LABEL_CORNER_PERCENT = 50
 private const val GUIDELINE_ALPHA = .2f
 private const val INDICATOR_GLOW_ALPHA = .18f
 private const val INDICATOR_OUTER_ALPHA = .3f

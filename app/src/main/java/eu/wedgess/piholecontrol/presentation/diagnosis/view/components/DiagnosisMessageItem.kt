@@ -1,7 +1,7 @@
 package eu.wedgess.piholecontrol.presentation.diagnosis.view.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -147,10 +147,11 @@ fun DiagnosisMessageItem(
 }
 
 private const val SELECTED_ITEM_ALPHA = 0.08f
+private const val MILLIS_PER_SECOND = 1_000
 
 private fun DiagnosisMessageInfo.formattedTimestamp(): String {
     return DateFormat.getDateTimeInstance(
         DateFormat.MEDIUM,
         DateFormat.SHORT
-    ).format(Date(timestamp * 1_000))
+    ).format(Date(timestamp * MILLIS_PER_SECOND))
 }
