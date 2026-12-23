@@ -11,7 +11,7 @@ class FetchTopClientsUseCase @Inject constructor(
     private val periodicRefreshUseCase: PeriodicRefreshUseCase
 ) {
 
-    operator fun invoke(): Flow<Result<TopClientQueriesEntity>> {
+    operator fun invoke(): Flow<Result<TopClientQueriesEntity>?> {
         return periodicRefreshUseCase { connection ->
             repository.fetchTopClients(connection)
         }

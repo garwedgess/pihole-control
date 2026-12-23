@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import java.util.UUID
 import javax.inject.Inject
 
 class PeriodicRefreshUseCase @Inject constructor(
@@ -27,8 +26,15 @@ class PeriodicRefreshUseCase @Inject constructor(
     private var lastResult: LastResult? = null
     private var userAskedForRefresh = false
 
+    /** Whose data the collector has, or is waiting for. */
+    private var shownConnection: ConnectionEntity? = null
+
+    /**
+     * The answers of the selected Pi-hole, and null as soon as another one is selected or it is edited to be another
+     * one: what came before is about the previous Pi-hole then, and must not be shown or used any more.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun <T> invoke(fetchData: suspend (ConnectionEntity) -> Result<T>): Flow<Result<T>> {
+    operator fun <T> invoke(fetchData: suspend (ConnectionEntity) -> Result<T>): Flow<Result<T>?> {
         return refreshFlow.flatMapLatest {
             combine(
                 observeActiveUser(),
@@ -40,6 +46,8 @@ class PeriodicRefreshUseCase @Inject constructor(
         }.flatMapLatest { (pihole, networkStatus, delay) ->
             flow {
                 val activePihole = pihole.getOrNull()
+                if (isSwitchTo(activePihole)) emit(null)
+                shownConnection = activePihole
 
                 setRefreshModeBasedOnNetworkStatus(networkStatus)
                 if (userAskedForRefresh && activePihole != null) {
@@ -56,7 +64,7 @@ class PeriodicRefreshUseCase @Inject constructor(
                             if (result.isFailure) {
                                 currentRefreshMode = RefreshMode.Manual
                             } else {
-                                lastResult = LastResult(activePihole.id, result)
+                                lastResult = LastResult(activePihole, result)
                                 delay(refreshMode.refreshDelay ?: delay)
                                 refreshFlow.refresh()
                             }
@@ -69,14 +77,14 @@ class PeriodicRefreshUseCase @Inject constructor(
                             emit(result)
 
                             if (result.isSuccess) {
-                                lastResult = LastResult(activePihole.id, result)
+                                lastResult = LastResult(activePihole, result)
                                 currentRefreshMode = RefreshMode.Automatic()
                             }
                         }
                     }
 
                     RefreshMode.None -> {
-                        lastResult?.takeIf { it.connectionId == activePihole?.id }?.run {
+                        lastResult?.takeIf { isShown(it.connection) }?.run {
                             @Suppress("UNCHECKED_CAST")
                             emit(result as Result<T>)
                         } ?: emit(
@@ -114,5 +122,11 @@ class PeriodicRefreshUseCase @Inject constructor(
         return refreshFlow.refresh()
     }
 
-    private class LastResult(val connectionId: UUID, val result: Result<*>)
+    private fun isSwitchTo(connection: ConnectionEntity?): Boolean =
+        shownConnection != null && !isShown(connection)
+
+    private fun isShown(connection: ConnectionEntity?): Boolean =
+        connection != null && shownConnection?.hasSameAccessAs(connection) == true
+
+    private class LastResult(val connection: ConnectionEntity, val result: Result<*>)
 }

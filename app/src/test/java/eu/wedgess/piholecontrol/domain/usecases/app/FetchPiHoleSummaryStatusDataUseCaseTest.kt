@@ -45,7 +45,7 @@ class FetchPiHoleSummaryStatusDataUseCaseTest {
         coEvery { repository.fetchStatus(connection) } returns Result.success(status)
 
         fetchStatusUseCase().test {
-            val result = awaitItem()
+            val result = requireNotNull(awaitItem())
             assertThat(result.isSuccess).isTrue()
             assertThat(result.getOrNull()).isEqualTo(ConnectionStatus(connection.id, status))
             awaitComplete()
@@ -68,7 +68,7 @@ class FetchPiHoleSummaryStatusDataUseCaseTest {
         coEvery { repository.fetchStatus(connection) } returns Result.failure(exception)
 
         fetchStatusUseCase().test {
-            val result = awaitItem()
+            val result = requireNotNull(awaitItem())
             assertThat(result.isFailure).isTrue()
             assertThat(result.exceptionOrNull()).isEqualTo(exception)
             awaitComplete()

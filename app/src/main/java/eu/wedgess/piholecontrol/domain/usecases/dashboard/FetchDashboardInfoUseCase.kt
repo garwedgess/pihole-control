@@ -14,7 +14,7 @@ class FetchDashboardInfoUseCase @Inject constructor(
     private val periodicRefreshUseCase: PeriodicRefreshUseCase
 ) {
 
-    operator fun invoke(): Flow<Result<DashboardInfoEntity>> {
+    operator fun invoke(): Flow<Result<DashboardInfoEntity>?> {
         return periodicRefreshUseCase { connection ->
             supervisorScope {
                 val deferredSummary =

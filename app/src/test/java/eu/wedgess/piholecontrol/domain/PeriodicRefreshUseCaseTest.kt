@@ -20,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -93,7 +94,7 @@ class PeriodicRefreshUseCaseTest {
         every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
 
         target(fetchData).test {
-            val firstResult = awaitItem()
+            val firstResult = requireNotNull(awaitItem())
             assertThat(firstResult.isFailure).isTrue()
             cancelAndConsumeRemainingEvents()
         }
@@ -144,16 +145,16 @@ class PeriodicRefreshUseCaseTest {
 
         target(fetchData).test {
             // First emission: Automatic mode fetch fails
-            val firstResult = awaitItem()
+            val firstResult = requireNotNull(awaitItem())
             assertThat(firstResult.isFailure).isTrue()
 
             // Trigger manual refresh (manual mode fetch also fails)
             target.triggerRefresh()
-            val secondResult = awaitItem()
+            val secondResult = requireNotNull(awaitItem())
             assertThat(secondResult.isFailure).isTrue()
             // Trigger manual refresh again (still fails)
             target.triggerRefresh()
-            val thirdResult = awaitItem()
+            val thirdResult = requireNotNull(awaitItem())
             assertThat(thirdResult.isFailure).isTrue()
 
             cancelAndConsumeRemainingEvents()
@@ -213,7 +214,7 @@ class PeriodicRefreshUseCaseTest {
             every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
 
             target(fetchData).test {
-                val result = awaitItem()
+                val result = requireNotNull(awaitItem())
                 assertThat(result.isFailure).isTrue()
                 assertThat(result.exceptionOrNull()?.message)
                     .isEqualTo("Failed to connect to ${activeConnection.host}")
@@ -289,7 +290,7 @@ class PeriodicRefreshUseCaseTest {
             every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
 
             target(fetchData).test {
-                assertThat(awaitItem().isFailure).isTrue()
+                assertThat(requireNotNull(awaitItem()).isFailure).isTrue()
                 assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
                 cancelAndConsumeRemainingEvents()
             }
@@ -329,9 +330,10 @@ class PeriodicRefreshUseCaseTest {
             Result.success(connection.id)
         }.test {
             active.value = Result.success(nextConnection)
-            assertThat(awaitItem().getOrNull()).isEqualTo(nextConnection.id)
+            assertThat(awaitItem()).isNull()
+            assertThat(requireNotNull(awaitItem()).getOrNull()).isEqualTo(nextConnection.id)
             slowAnswer.complete(Unit)
-            assertThat(awaitItem().getOrNull()).isEqualTo(nextConnection.id)
+            assertThat(requireNotNull(awaitItem()).getOrNull()).isEqualTo(nextConnection.id)
             cancelAndConsumeRemainingEvents()
         }
     }
@@ -347,11 +349,99 @@ class PeriodicRefreshUseCaseTest {
         every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
 
         target { Result.success(it.id) }.test {
-            assertThat(awaitItem().getOrNull()).isEqualTo(previousConnection.id)
+            assertThat(requireNotNull(awaitItem()).getOrNull()).isEqualTo(previousConnection.id)
             network.value = NetworkConnectionState.Unavailable
-            assertThat(awaitItem().getOrNull()).isEqualTo(previousConnection.id)
+            assertThat(requireNotNull(awaitItem()).getOrNull()).isEqualTo(previousConnection.id)
             active.value = Result.success(nextConnection)
-            assertThat(awaitItem().isFailure).isTrue()
+            assertThat(awaitItem()).isNull()
+            assertThat(requireNotNull(awaitItem()).isFailure).isTrue()
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a refresh of the same Pi-hole keeps its data on the screen`() = runTest {
+        val connection = ConnectionEntity.default
+        val active = MutableStateFlow(Result.success(connection))
+        every { observeActiveUser() } returns active
+        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
+        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+
+        target { Result.success(it.name) }.test {
+            assertThat(awaitItem()).isEqualTo(Result.success(connection.name))
+            target.triggerRefresh()
+            assertThat(awaitItem()).isEqualTo(Result.success(connection.name))
+            active.value = Result.success(connection.copy(name = "Renamed"))
+            assertThat(awaitItem()).isEqualTo(Result.success("Renamed"))
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `data from before the address changed is taken away, also without a network`() = runTest {
+        val connection = ConnectionEntity.default
+        val active = MutableStateFlow(Result.success(connection))
+        val network = MutableStateFlow<NetworkConnectionState>(NetworkConnectionState.Available)
+        every { observeActiveUser() } returns active
+        every { observeNetworkConnectivityUseCase() } returns network
+        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+
+        target { Result.success(it.host) }.test {
+            assertThat(awaitItem()).isEqualTo(Result.success(connection.host))
+            network.value = NetworkConnectionState.Unavailable
+            assertThat(awaitItem()).isEqualTo(Result.success(connection.host))
+            active.value = Result.success(connection.copy(host = "other.host"))
+            assertThat(awaitItem()).isNull()
+            assertThat(requireNotNull(awaitItem()).isFailure).isTrue()
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `quickly going to another Pi-hole and back shows only current answers`() = runTest {
+        val first = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val second = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val active = MutableStateFlow(Result.success(first))
+        val answers = mutableListOf<CompletableDeferred<String>>()
+        every { observeActiveUser() } returns active
+        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
+        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+
+        target { Result.success(CompletableDeferred<String>().also(answers::add).await()) }.test {
+            runCurrent()
+            active.value = Result.success(second)
+            assertThat(awaitItem()).isNull()
+            runCurrent()
+            active.value = Result.success(first)
+            assertThat(awaitItem()).isNull()
+            runCurrent()
+
+            listOf("first, old", "second", "first").forEachIndexed { index, text -> answers[index].complete(text) }
+
+            assertThat(awaitItem()).isEqualTo(Result.success("first"))
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a switch while nobody looked is noticed when the screen comes back`() = runTest {
+        val first = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val second = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val active = MutableStateFlow(Result.success(first))
+        every { observeActiveUser() } returns active
+        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
+        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+        val answers = target { Result.success(it.id) }
+
+        answers.test {
+            assertThat(awaitItem()).isEqualTo(Result.success(first.id))
+            cancelAndConsumeRemainingEvents()
+        }
+        active.value = Result.success(second)
+
+        answers.test {
+            assertThat(awaitItem()).isNull()
+            assertThat(awaitItem()).isEqualTo(Result.success(second.id))
             cancelAndConsumeRemainingEvents()
         }
     }

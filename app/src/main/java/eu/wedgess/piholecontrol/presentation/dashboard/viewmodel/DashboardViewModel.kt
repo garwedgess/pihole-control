@@ -29,6 +29,7 @@ class DashboardViewModel @Inject constructor(
 
     val uiResult = fetchDashboardInfoUseCase()
         .map { result ->
+            if (result == null) return@map UIResult.Loading(ResultType.Loading.WithTitle())
             result.getOrElse { throwable ->
                 return@map DashboardInfo.handleErrorThrowable(
                     throwable = throwable,

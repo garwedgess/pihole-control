@@ -60,7 +60,7 @@ class FetchTopPiHoleSummaryClientsDataUseCaseTest {
         } returns Result.success(topClients)
 
         target().test {
-            val result = awaitItem()
+            val result = requireNotNull(awaitItem())
             assertThat(result.isSuccess).isTrue()
             assertThat(result.getOrNull()).isEqualTo(topClients)
             awaitComplete()
@@ -85,7 +85,7 @@ class FetchTopPiHoleSummaryClientsDataUseCaseTest {
         } returns Result.failure(exception)
 
         target().test {
-            val result = awaitItem()
+            val result = requireNotNull(awaitItem())
             assertThat(result.isFailure).isTrue()
             assertThat(result.exceptionOrNull()).isEqualTo(exception)
             awaitComplete()

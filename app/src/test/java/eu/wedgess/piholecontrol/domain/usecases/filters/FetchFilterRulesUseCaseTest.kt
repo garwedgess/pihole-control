@@ -54,7 +54,7 @@ class FetchFilterRulesUseCaseTest {
         every { periodicRefreshUseCase.setRefreshMode(any()) } returns Unit
 
         target(ruleType).test {
-            val result = awaitItem()
+            val result = requireNotNull(awaitItem())
             assertThat(result.isSuccess).isTrue()
             val data = result.getOrDefault(emptyList())
             assertThat(data).isEqualTo(rules)
@@ -80,7 +80,7 @@ class FetchFilterRulesUseCaseTest {
         every { periodicRefreshUseCase.setRefreshMode(any()) } returns Unit
 
         target(ruleType).test {
-            val result = awaitItem()
+            val result = requireNotNull(awaitItem())
             assertThat(result.isFailure).isTrue()
             assertThat(result.exceptionOrNull()).isEqualTo(regexRulesException)
             awaitComplete()

@@ -30,6 +30,7 @@ class UpstreamDestinationsViewModel @Inject constructor(
     val uiResult =
         fetchUpstreamDestinationsUseCase()
             .combine(selectedIndexFlow) { destinationsResult, selectedIndex ->
+                if (destinationsResult == null) return@combine UIResult.Loading(ResultType.Loading.WithTitle())
                 destinationsResult.getOrElse {
                     return@combine UIResult.Error(
                         ResultType.Error.WithTitleAndSubTitleAndRetry(

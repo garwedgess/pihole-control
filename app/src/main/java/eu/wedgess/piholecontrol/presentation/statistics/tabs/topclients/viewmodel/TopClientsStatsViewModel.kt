@@ -21,6 +21,7 @@ class TopClientsStatsViewModel @Inject constructor(
 
     val uiResult = fetchTopClientsUseCase()
         .map { result ->
+            if (result == null) return@map UIResult.Loading(ResultType.Loading.WithTitle())
             result.getOrElse {
                 return@map UIResult.Error(
                     ResultType.Error.WithTitleAndSubTitleAndRetry(

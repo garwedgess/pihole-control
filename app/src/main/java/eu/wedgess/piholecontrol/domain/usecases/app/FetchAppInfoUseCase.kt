@@ -29,7 +29,7 @@ class FetchAppInfoUseCase @Inject constructor(
                     connections = connections.getOrDefault(emptyList()),
                     currentConnection = currentConnection,
                     // After switching, the last status is still the one of the previous Pi-hole.
-                    status = status.getOrNull()?.takeIf { it.connectionId == currentConnection.id }?.status
+                    status = status?.getOrNull()?.takeIf { it.connectionId == currentConnection.id }?.status
                         ?: StatusEntity.UNKNOWN
                 )
             }

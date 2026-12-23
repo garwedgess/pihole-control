@@ -11,7 +11,7 @@ class FetchFilterRulesUseCase @Inject constructor(
     private val fetchFilterRuleUseCase: FetchFilterRuleUseCase,
     private val periodicRefreshUseCase: PeriodicRefreshUseCase
 ) {
-    operator fun invoke(ruleType: FilterRuleTypeEntity): Flow<Result<List<FilterRuleEntity>>> {
+    operator fun invoke(ruleType: FilterRuleTypeEntity): Flow<Result<List<FilterRuleEntity>>?> {
         return periodicRefreshUseCase
             .apply { setRefreshMode(RefreshMode.Automatic(FILTER_RULES_REFRESH_DELAY)) }
             .invoke { connection ->

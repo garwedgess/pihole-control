@@ -11,7 +11,7 @@ class FetchStatusUseCase @Inject constructor(
     private val repository: StatusRepository,
     private val periodicRefreshUseCase: PeriodicRefreshUseCase
 ) {
-    operator fun invoke(): Flow<Result<ConnectionStatus>> {
+    operator fun invoke(): Flow<Result<ConnectionStatus>?> {
         return periodicRefreshUseCase { connection ->
             repository.fetchStatus(connection)
                 .map { ConnectionStatus(connection.id, it) }

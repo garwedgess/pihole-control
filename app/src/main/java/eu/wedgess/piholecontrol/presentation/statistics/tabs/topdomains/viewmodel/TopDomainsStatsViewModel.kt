@@ -22,6 +22,7 @@ class TopDomainsStatsViewModel @Inject constructor(
 
     val uiResult = fetchTopQueriesUseCase()
         .map { result ->
+            if (result == null) return@map UIResult.Loading(ResultType.Loading.WithTitle())
             result.getOrElse {
                 return@map UIResult.Error(
                     ResultType.Error.WithTitleAndSubTitleAndRetry(

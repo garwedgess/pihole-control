@@ -51,7 +51,7 @@ class FetchQueryPiHoleSummaryTypesDataUseCaseTest {
         } returns Result.success(queryTypes.map { QueryTypeEntity(it.key, it.value) })
 
         target().test {
-            val result = awaitItem()
+            val result = requireNotNull(awaitItem())
             assertThat(result.isSuccess).isTrue()
             assertThat(result.getOrNull()).isEqualTo(expectedData)
             awaitComplete()
@@ -77,7 +77,7 @@ class FetchQueryPiHoleSummaryTypesDataUseCaseTest {
         } returns Result.failure(exception)
 
         target().test {
-            val result = awaitItem()
+            val result = requireNotNull(awaitItem())
             assertThat(result.isFailure).isTrue()
             assertThat(result.exceptionOrNull()).isEqualTo(exception)
             awaitComplete()

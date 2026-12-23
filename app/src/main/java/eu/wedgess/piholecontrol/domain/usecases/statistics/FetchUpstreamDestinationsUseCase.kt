@@ -11,7 +11,7 @@ class FetchUpstreamDestinationsUseCase @Inject constructor(
     private val periodicRefreshUseCase: PeriodicRefreshUseCase
 ) {
 
-    operator fun invoke(): Flow<Result<List<UpstreamDestinationsChartData>>> {
+    operator fun invoke(): Flow<Result<List<UpstreamDestinationsChartData>>?> {
         return periodicRefreshUseCase { connection ->
             repository.fetchUpstreamDestinations(connection).mapCatching { list ->
                 list.map { UpstreamDestinationsChartData(it.destination, it.percentage) }

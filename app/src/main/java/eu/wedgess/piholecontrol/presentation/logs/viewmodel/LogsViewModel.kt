@@ -24,6 +24,7 @@ import eu.wedgess.piholecontrol.presentation.logs.model.PickerType
 import eu.wedgess.piholecontrol.utils.UiText
 import eu.wedgess.piholecontrol.utils.extensions.toEpochSeconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +54,7 @@ class LogsViewModel @Inject constructor(
     val bottomSheetUiState = _bottomSheetUiState.asStateFlow()
     private val _searchUiState = MutableStateFlow(LogsContract.SearchUiState.initial())
     val searchUiState = _searchUiState.asStateFlow()
+    private var loadingFilterSuggestions: Job? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiResult =
@@ -76,7 +78,7 @@ class LogsViewModel @Inject constructor(
             }
             .flatMapLatest { logsFlow ->
                 logsFlow.combine(_uiState) { result, uiState ->
-                    result.fold(
+                    result?.fold(
                         onSuccess = { logs ->
                             if (logs.isEmpty()) {
                                 UIResult.Empty(
@@ -103,7 +105,7 @@ class LogsViewModel @Inject constructor(
                                 )
                             )
                         }
-                    )
+                    ) ?: UIResult.Loading(ResultType.Loading.WithTitle())
                 }
             }
             .stateIn(
@@ -113,9 +115,11 @@ class LogsViewModel @Inject constructor(
             )
 
     private fun fetchLogFilterSuggestions() {
-        fetchLogsFilterSuggestionsUseCase()
+        loadingFilterSuggestions?.cancel()
+        loadingFilterSuggestions = fetchLogsFilterSuggestionsUseCase()
             .onEach { suggestionsResult ->
-                suggestionsResult.onSuccess { suggestions ->
+                if (suggestionsResult == null) forgetClients()
+                suggestionsResult?.onSuccess { suggestions ->
                     _bottomSheetUiState.update { current ->
                         current.copy(
                             availableClientNames = suggestions.clientNames,
@@ -127,6 +131,17 @@ class LogsViewModel @Inject constructor(
                 }
             }
             .launchIn(viewModelScope)
+    }
+
+    /** The clients of one Pi-hole mean nothing on another, and filtering by one would hide everything there. */
+    private fun forgetClients() = _bottomSheetUiState.update {
+        val initial = LogsContract.BottomSheetUiState.initial()
+        it.copy(
+            availableClientNames = initial.availableClientNames,
+            selectedClientName = initial.selectedClientName,
+            availableClientIps = initial.availableClientIps,
+            selectedClientIp = initial.selectedClientIp
+        )
     }
 
     private fun List<PiHoleLogsEntity>.sortBy(sortType: LogSorting) = when (sortType) {

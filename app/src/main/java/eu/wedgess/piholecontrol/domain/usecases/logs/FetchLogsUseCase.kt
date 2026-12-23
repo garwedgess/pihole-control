@@ -23,7 +23,7 @@ class FetchLogsUseCase @Inject constructor(
         advancedStatus: String?,
         from: Long?,
         until: Long?
-    ): Flow<Result<List<PiHoleLogsEntity>>> {
+    ): Flow<Result<List<PiHoleLogsEntity>>?> {
         return periodicRefreshUseCase { connection ->
             logsRepository.fetchLogs(
                 connection = connection,

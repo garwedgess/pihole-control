@@ -29,6 +29,7 @@ class QueryTypesViewModel @Inject constructor(
 
     val uiResult =
         fetchQueryTypesUseCase().combine(selectedIndexFlow) { queryTypesResult, selectedIndex ->
+            if (queryTypesResult == null) return@combine UIResult.Loading(ResultType.Loading.WithTitle())
             queryTypesResult.getOrElse {
                 return@combine UIResult.Error(
                     ResultType.Error.WithTitleAndSubTitleAndRetry(

@@ -22,6 +22,10 @@ data class ConnectionEntity(
 
     val hasAuthCredentials: Boolean get() = authUsername.isNotBlank() && authPassword.isNotBlank()
 
+    /** Whether [other] is the same Pi-hole, reached and signed in to in the same way. Its name may differ. */
+    fun hasSameAccessAs(other: ConnectionEntity): Boolean =
+        this == other.copy(name = name, isDeleted = isDeleted, isActive = isActive)
+
     /** Leaves out the passwords, which the generated version would print. */
     override fun toString(): String = "ConnectionEntity(id=$id)"
 

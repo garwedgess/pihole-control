@@ -40,7 +40,7 @@ class FilterTabViewModel @AssistedInject constructor(
         searchQuery,
         filterByOptions
     ) { filterRules, query, filterByOptions ->
-        filterRules.fold(
+        filterRules?.fold(
             onFailure = {
                 handleErrorThrowable(
                     throwable = it,
@@ -64,7 +64,7 @@ class FilterTabViewModel @AssistedInject constructor(
                     UIResult.Loaded(FilterTabContract.UiState(filteredRules))
                 }
             }
-        )
+        ) ?: UIResult.Loading(ResultType.Loading.WithTitle())
     }
         .stateIn(
             viewModelScope,

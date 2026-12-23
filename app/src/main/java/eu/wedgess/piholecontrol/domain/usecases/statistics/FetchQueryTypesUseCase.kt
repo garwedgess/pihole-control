@@ -11,7 +11,7 @@ class FetchQueryTypesUseCase @Inject constructor(
     private val periodicRefreshUseCase: PeriodicRefreshUseCase
 ) {
 
-    operator fun invoke(): Flow<Result<List<QueryTypeChartData>>> {
+    operator fun invoke(): Flow<Result<List<QueryTypeChartData>>?> {
         return periodicRefreshUseCase { connection ->
             repository.fetchQueryTypes(connection).mapCatching { list ->
                 list.map { QueryTypeChartData(it.type, it.percentage) }

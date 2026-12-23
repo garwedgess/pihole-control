@@ -80,7 +80,7 @@ class FetchDashboardInfoUseCaseTest {
         }
 
         target().test {
-            val result = awaitItem()
+            val result = requireNotNull(awaitItem())
             assertThat(result.isSuccess).isTrue()
             val dashboardInfo = result.getOrNull()!!
             assertThat(dashboardInfo.summaryResult).isEqualTo(summary)
@@ -126,7 +126,7 @@ class FetchDashboardInfoUseCaseTest {
         }
 
         target().test {
-            val result = awaitItem()
+            val result = requireNotNull(awaitItem())
             assertThat(result.isSuccess).isTrue()
             awaitComplete()
         }
@@ -147,7 +147,8 @@ class FetchDashboardInfoUseCaseTest {
         }
 
         target().test {
-            assertThat(awaitItem().exceptionOrNull()).hasMessageThat().isEqualTo("The Pi-hole refused the password.")
+            val error = requireNotNull(awaitItem()).exceptionOrNull()
+            assertThat(error).hasMessageThat().isEqualTo("The Pi-hole refused the password.")
             awaitComplete()
         }
     }
