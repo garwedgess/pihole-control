@@ -1,7 +1,5 @@
 package eu.wedgess.piholecontrol.presentation.connections.modify.view.components.dialog
 
-import androidx.annotation.OptIn
-import androidx.camera.core.ExperimentalGetImage
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import eu.wedgess.piholecontrol.R
@@ -10,7 +8,6 @@ import eu.wedgess.piholecontrol.presentation.common.components.LoadingDialog
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
 
-@OptIn(ExperimentalGetImage::class)
 @Composable
 fun ModifyConnectionDialogs(
     dialogType: ModifyConnectionDialogType,

@@ -136,11 +136,9 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     implementation(libs.androidx.splashscreen)
-    implementation(libs.mlkit.barcode.scanning)
 
     implementation(libs.bundles.vico)
     implementation(libs.bundles.ktor)
-    implementation(libs.bundles.camera)
     implementation(libs.okhttp)
 }
 

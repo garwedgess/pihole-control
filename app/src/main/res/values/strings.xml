@@ -244,8 +244,6 @@
     <string name="modify_connection_label_trust_all_certificates">Trust All Certificates</string>
     <string name="modify_connection_btn_save">Save</string>
     <string name="modify_connection_btn_update">Update</string>
-    <string name="scanner_dialog_title_scan_token">Scan API Token</string>
-    <string name="scanner_dialog_hint_scan_token"><![CDATA[This can be found at \"Settings > API / Web Interface > Show API token\"]]></string>
     <string name="error_connection_not_found">Connection Not Found</string>
     <string name="status_disable_dialog_title">Disable</string>
     <string name="status_disable_summary_none">Choose how long blocking stays off.</string>

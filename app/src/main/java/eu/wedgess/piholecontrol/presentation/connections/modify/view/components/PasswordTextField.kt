@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
@@ -121,37 +120,19 @@ private class PasswordTextFieldPreviewParams : PreviewParameterProvider<Password
                 label = "Api Key",
                 value = "12345678910111213141516",
                 visible = false,
-                error = null,
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.QrCode,
-                        contentDescription = "Scanner"
-                    )
-                }
+                error = null
             ),
             PasswordTextFieldParams(
                 label = "Api Key",
                 value = "12345678910111213141516",
                 visible = true,
-                error = null,
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.QrCode,
-                        contentDescription = "Scanner"
-                    )
-                }
+                error = null
             ),
             PasswordTextFieldParams(
                 label = "Api Key",
                 value = "",
                 visible = false,
-                error = ConnectionInputError.ApiKey(UiText.DynamicString("ApiKey cannot be blank")),
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.QrCode,
-                        contentDescription = "Scanner"
-                    )
-                }
+                error = ConnectionInputError.ApiKey(UiText.DynamicString("ApiKey cannot be blank"))
             ),
             PasswordTextFieldParams(
                 label = "Password",

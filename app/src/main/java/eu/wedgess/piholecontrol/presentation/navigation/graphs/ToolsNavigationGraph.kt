@@ -1,6 +1,5 @@
 package eu.wedgess.piholecontrol.presentation.navigation.graphs
 
-import androidx.camera.core.ExperimentalGetImage
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.navigation
@@ -13,7 +12,6 @@ import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.presentation.settings.navigation.settingsRoot
 import eu.wedgess.piholecontrol.presentation.tools.navigation.toolsRoot
 
-@ExperimentalGetImage
 fun NavGraphBuilder.toolsNavigationGraph(
     navHostController: NavHostController,
     onComposing: (AppBarState) -> Unit

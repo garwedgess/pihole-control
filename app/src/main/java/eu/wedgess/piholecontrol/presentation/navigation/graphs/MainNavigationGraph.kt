@@ -1,7 +1,5 @@
 package eu.wedgess.piholecontrol.presentation.navigation.graphs
 
-import androidx.annotation.OptIn
-import androidx.camera.core.ExperimentalGetImage
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -14,7 +12,6 @@ import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.presentation.statistics.navigation.statisticsRoot
 import eu.wedgess.piholecontrol.utils.UiText
 
-@OptIn(ExperimentalGetImage::class)
 @Composable
 fun MainNavigationGraph(
     navController: NavHostController,

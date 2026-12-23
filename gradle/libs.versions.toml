@@ -26,8 +26,6 @@ datastore = "1.2.1"
 splashscreen = "1.2.0"
 kotlinxSerializationJson = "1.11.0"
 ktorClient = "3.5.2"
-androidXCamera = "1.6.1"
-mlkitBarcodeScanning = "17.3.0"
 truth = "1.4.5"
 turbine = "1.2.1"
 vicoComposeM3 = "3.2.3"
@@ -93,11 +91,6 @@ ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp", version.r
 ktor-client-auth = { group = "io.ktor", name = "ktor-client-auth", version.ref = "ktorClient" }
 ktor-serialization-kotlinx-json = { group = "io.ktor", name = "ktor-serialization-kotlinx-json", version.ref = "ktorClient" }
 
-androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "androidXCamera" }
-androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "androidXCamera" }
-androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "androidXCamera" }
-androidx-camera-extensions = { group = "androidx.camera", name = "camera-extensions", version.ref = "androidXCamera" }
-mlkit-barcode-scanning = { group = "com.google.mlkit", name = "barcode-scanning", version.ref = "mlkitBarcodeScanning" }
 
 truth = { module = "com.google.truth:truth", version.ref = "truth" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
@@ -113,7 +106,6 @@ spotless-plugin-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradl
 vico = ["vicoCompose", "vicoM3"]
 sqldelight = ["sqldelight-android-driver", "sqldelight-coroutines-extensions", "sqldelight-primitive-adapters"]
 ktor = ["ktor-client-core", "ktor-client-android", "ktor-client-serialization", "ktor-client-content-negotiation", "ktor-serialization-kotlinx-json", "ktor-client-okhttp", "ktor-client-auth"]
-camera = ["androidx-camera-camera2", "androidx-camera-lifecycle", "androidx-camera-view", "androidx-camera-extensions"]
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
