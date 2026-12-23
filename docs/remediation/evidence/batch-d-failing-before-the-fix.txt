@@ -1,0 +1,384 @@
+Batch D: tests that fail without the corrections
+================================================
+Two sets of tests written before the corrections and run against the production code of a8e8381 (end of Batch C) with
+real HTTP to two test servers, A and B. 11 of 11 fail. The sources follow the output. In the app these tests became
+ManagementOwnershipTest, RuleGroupsTest, BlockingChangeTest and FilterRuleOutcomeTest.
+
+Command: scripts/limited.py gradle :app:testDebugUnitTest --tests '*OwnershipProbe' --tests '*FilterRuleReviewProbe' --rerun
+
+FAIL FilterRuleReviewProbe | a confirmation that names another rule is not a success | expected to be true
+FAIL FilterRuleReviewProbe | a replacement whose deletion is unconfirmed does not claim that the old rule is still there | expected not to contain: could not be removed / but was                : The changed rule was added, but the old one could not be removed. Delete it yourself.
+FAIL FilterRuleReviewProbe | replacing a rule that no path can carry sends nothing | expected to be empty / but was: [POST /api/domains/deny/regex session-id]
+FAIL FilterRuleReviewProbe | a replacement that was saved without groups is not reported as simply refused | expected not to contain: FOREIGN KEY / but was                : Could not add to gravity database: FOREIGN KEY constraint failed
+FAIL OwnershipProbe | all connections has no targets when their list cannot be read | expected to be empty / but was: [ConnectionEntity(id=6b986aa5-ca4a-4d81-968f-0de77d00f406)]
+FAIL OwnershipProbe | a rule added in a form opened for A goes to A | expected: A [POST /api/domains/allow/exact] B [] / but was : A [] B [POST /api/domains/allow/exact]
+FAIL OwnershipProbe | dismissing a message of A dismisses it on A | expected: A [DELETE /api/info/messages/1] B [] / but was : A [] B [DELETE /api/info/messages/1]
+FAIL OwnershipProbe | a domain added from the log of A goes to A | expected: A [POST /api/domains/deny/exact] B [] / but was : A [] B [POST /api/domains/deny/exact]
+FAIL OwnershipProbe | editing a rule of A while B is selected offers the groups of A | missing (1)   : Kids of A / unexpected (1): Guests of B / --- / expected      : [Default, Kids of A] / but was       : [Default, Guests of B]
+FAIL OwnershipProbe | when groups cannot be loaded a rule without groups is not saved silently | expected not to contain: [] / but was                : [[]]
+FAIL OwnershipProbe | deleting a Local DNS record of A deletes it on A | expected: A 1 B 0 / but was : A 0 B 1
+11 tests 11 failed 0 skipped
+
+###### OwnershipProbe.kt
+
+package eu.wedgess.piholecontrol.presentation
+
+import TestDispatcherProvider
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import com.jakewharton.threetenabp.AndroidThreeTen
+import eu.wedgess.piholecontrol.data.api.DiagnosisApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.GroupApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.LocalDnsApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.requestExecutor
+import eu.wedgess.piholecontrol.data.repository.DiagnosisRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.FilterRulesRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.GroupRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.LocalDnsRepositoryImpl
+import eu.wedgess.piholecontrol.di.NetworkModule
+import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
+import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
+import eu.wedgess.piholecontrol.domain.usecases.app.FetchBlockingTargetsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.diagnosis.DismissDiagnosisMessagesUseCase
+import eu.wedgess.piholecontrol.domain.usecases.diagnosis.FetchDiagnosisMessagesUseCase
+import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
+import eu.wedgess.piholecontrol.domain.usecases.filters.RemoveFilterRuleUseCase
+import eu.wedgess.piholecontrol.domain.usecases.filters.UpdateFilterRuleUseCase
+import eu.wedgess.piholecontrol.domain.usecases.groups.FetchAllGroupsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.localdns.AddLocalDnsRecordUseCase
+import eu.wedgess.piholecontrol.domain.usecases.localdns.DeleteLocalDnsRecordUseCase
+import eu.wedgess.piholecontrol.domain.usecases.localdns.FetchLocalDnsRecordsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.localdns.UpdateLocalDnsRecordUseCase
+import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
+import eu.wedgess.piholecontrol.fakes.FakeFilterRules
+import eu.wedgess.piholecontrol.fakes.FakePiHole
+import eu.wedgess.piholecontrol.fakes.FakePiHole.Companion.json
+import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.diagnosis.DiagnosisContract
+import eu.wedgess.piholecontrol.presentation.diagnosis.viewmodel.DiagnosisViewModel
+import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
+import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
+import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
+import eu.wedgess.piholecontrol.presentation.filters.viewmodel.FiltersViewModel
+import eu.wedgess.piholecontrol.presentation.localdns.LocalDnsContract
+import eu.wedgess.piholecontrol.presentation.localdns.viewmodel.LocalDnsViewModel
+import eu.wedgess.piholecontrol.presentation.logs.LogsContract
+import eu.wedgess.piholecontrol.presentation.logs.viewmodel.LogsViewModel
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Runs against the code before Batch D. Each test states the wanted behaviour, so a failure shows the defect. */
+@RunWith(AndroidJUnit4::class)
+class OwnershipProbe {
+
+    private val a = FakePiHole("a")
+    private val b = FakePiHole("b")
+    private val rulesOfA = FakeFilterRules()
+    private val rulesOfB = FakeFilterRules()
+    private val connectionA = a.connection()
+    private val connectionB = b.connection()
+    private val connections = FakeConnectionRepository(connectionA, connectionB)
+    private val httpClient = NetworkModule.provideHttpClient(
+        NetworkModule.provideOkHttpClient(),
+        ApplicationProvider.getApplicationContext<Application>()
+    )
+    private val executor = requestExecutor(httpClient, httpClient)
+    private val dispatchers = TestDispatcherProvider(io = Dispatchers.IO)
+    private val rules = FilterRulesRepositoryImpl(FilterRulesApiServiceImpl(executor), dispatchers)
+    private val add = AddFilterRuleUseCase(rules, connections)
+    private val filters by lazy {
+        FiltersViewModel(
+            add,
+            RemoveFilterRuleUseCase(rules, connections),
+            UpdateFilterRuleUseCase(rules, connections),
+            FetchAllGroupsUseCase(GroupRepositoryImpl(GroupApiServiceImpl(executor), dispatchers), connections)
+        )
+    }
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        AndroidThreeTen.init(ApplicationProvider.getApplicationContext())
+        listOf(Triple(a, rulesOfA, "Kids of A"), Triple(b, rulesOfB, "Guests of B")).forEach { (piHole, stored, name) ->
+            piHole.acceptSession("session-id")
+            piHole.answerSignedIn = { request ->
+                val path = request.url.encodedPath
+                when {
+                    path == "/api/groups" && isGroupsBroken -> json(500, "{}")
+                    path == "/api/groups" -> json(200, groups(name))
+                    path == "/api/config/dns/hosts" ->
+                        json(200, """{"config":{"dns":{"hosts":["10.0.0.1 nas.test"]}},"took":0.1}""")
+                    path.startsWith("/api/info/messages") && request.method == "GET" -> json(200, MESSAGES)
+                    else -> stored.answer(request)
+                }
+            }
+        }
+    }
+
+    private var isGroupsBroken = false
+
+    @After
+    fun tearDown() {
+        httpClient.close()
+        a.close()
+        b.close()
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `a rule added in a form opened for A goes to A`() = runBlocking {
+        filters.onEvent(FiltersContract.Event.AddFilterRuleClick)
+        filters.uiState.first { it.dialogType is FilterDialogType.AddFilterRule }
+        filters.onEvent(FiltersContract.Event.OnFilterRuleDomainChanged("ads.test"))
+        connections.setActiveById(connectionB.id)
+        filters.onEvent(FiltersContract.Event.OnAddFilterRuleConfirmed)
+        withTimeout(5000) { filters.sideEffect.first() }
+
+        assertThat("A ${a.changes} B ${b.changes}").isEqualTo("A [POST /api/domains/allow/exact] B []")
+    }
+
+    @Test
+    fun `editing a rule of A while B is selected offers the groups of A`() = runBlocking {
+        connections.setActiveById(connectionB.id)
+        filters.onEvent(FiltersContract.Event.OnEditFilterRuleClick(rule()))
+        val dialog = filters.uiState.first { it.dialogType is FilterDialogType.EditFilterRule }
+            .dialogType as FilterDialogType.EditFilterRule
+
+        assertThat(dialog.groups.map { it.name }).containsExactly("Default", "Kids of A")
+        Unit
+    }
+
+    @Test
+    fun `when groups cannot be loaded a rule without groups is not saved silently`() = runBlocking {
+        isGroupsBroken = true
+        filters.onEvent(FiltersContract.Event.AddFilterRuleClick)
+        filters.uiState.first { it.dialogType is FilterDialogType.AddFilterRule }
+        filters.onEvent(FiltersContract.Event.OnFilterRuleDomainChanged("ads.test"))
+        filters.onEvent(FiltersContract.Event.OnAddFilterRuleConfirmed)
+        withTimeout(5000) { filters.sideEffect.first() }
+
+        assertThat(rulesOfA.stored.values.map { it.groups }).doesNotContain(emptyList<Int>())
+    }
+
+    @Test
+    fun `a domain added from the log of A goes to A`() = runBlocking {
+        val logs = LogsViewModel(mockk(relaxed = true), mockk(relaxed = true), add)
+        connections.setActiveById(connectionB.id)
+        logs.onEvent(LogsContract.Event.AddToBlockList("ads.test"))
+        withTimeout(5000) { logs.sideEffect.first() }
+
+        assertThat("A ${a.changes} B ${b.changes}").isEqualTo("A [POST /api/domains/deny/exact] B []")
+    }
+
+    @Test
+    fun `deleting a Local DNS record of A deletes it on A`() = runBlocking {
+        val repository = LocalDnsRepositoryImpl(LocalDnsApiServiceImpl(executor), dispatchers)
+        val viewModel = LocalDnsViewModel(
+            FetchLocalDnsRecordsUseCase(repository, connections, mockk(relaxed = true)),
+            AddLocalDnsRecordUseCase(repository, connections),
+            UpdateLocalDnsRecordUseCase(repository, connections),
+            DeleteLocalDnsRecordUseCase(repository, connections)
+        )
+        val records = viewModel.uiState.first { it.recordsResult is UIResult.Loaded }.recordsResult as UIResult.Loaded
+        viewModel.onEvent(LocalDnsContract.Event.OnDeleteLocalDnsRecordClick(records.data.single()))
+        connections.setActiveById(connectionB.id)
+        viewModel.onEvent(LocalDnsContract.Event.OnDeleteLocalDnsRecordConfirmed)
+        withTimeout(5000) { viewModel.sideEffect.first() }
+
+        assertThat("A ${a.changes.size} B ${b.changes.size}").isEqualTo("A 1 B 0")
+    }
+
+    @Test
+    fun `dismissing a message of A dismisses it on A`() = runBlocking {
+        val repository = DiagnosisRepositoryImpl(DiagnosisApiServiceImpl(executor), dispatchers)
+        val viewModel = DiagnosisViewModel(
+            FetchDiagnosisMessagesUseCase(repository, connections, mockk(relaxed = true)),
+            DismissDiagnosisMessagesUseCase(repository, connections)
+        )
+        val messages = viewModel.uiState.first { it.messagesResult is UIResult.Loaded }.messagesResult as UIResult.Loaded
+        viewModel.onEvent(DiagnosisContract.Event.OnDismissDiagnosisMessageClick(messages.data.single()))
+        connections.setActiveById(connectionB.id)
+        viewModel.onEvent(DiagnosisContract.Event.OnDismissDiagnosisMessageConfirmed)
+        withTimeout(5000) { viewModel.sideEffect.first() }
+
+        assertThat("A ${a.changes} B ${b.changes}").isEqualTo("A [DELETE /api/info/messages/1] B []")
+    }
+
+    @Test
+    fun `all connections has no targets when their list cannot be read`() = runBlocking {
+        val settings = mockk<SettingsRepository>()
+        every { settings.changeStatusOnAllConnection() } returns flowOf(true)
+        val fetchAll = mockk<FetchAllConnectionsUseCase>()
+        every { fetchAll() } returns flowOf(Result.failure(Exception("no list")))
+
+        assertThat(FetchBlockingTargetsUseCase(settings, fetchAll)(connectionA)).isEmpty()
+    }
+
+    private fun rule() = FilterRuleInfo(
+        connectionA.id, 1, true, "", "", "", "ads.test", listOf(1), FilterRuleTypeEntity.DENY
+    )
+
+    private fun groups(name: String) = """{"groups":[""" +
+        """{"id":0,"name":"Default","enabled":true,"comment":null,"date_added":1,"date_modified":1},""" +
+        """{"id":1,"name":"$name","enabled":true,"comment":null,"date_added":1,"date_modified":1}],"took":0.1}"""
+
+    private companion object {
+        const val MESSAGES = """{"messages":[{"id":1,"timestamp":1,"type":"LOAD","plain":"x","html":"x"}],"took":0.1}"""
+    }
+}
+
+###### FilterRuleReviewProbe.kt
+
+// Target: app/src/test/java/eu/wedgess/piholecontrol/data/repository/FilterRuleReviewProbe.kt
+// Every test states the wanted behaviour. All four are expected to FAIL on a8e8381.
+package eu.wedgess.piholecontrol.data.repository
+
+import TestDispatcherProvider
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.requestExecutor
+import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType.REGEX_DENY
+import eu.wedgess.piholecontrol.di.NetworkModule
+import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
+import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
+import eu.wedgess.piholecontrol.fakes.FakeFilterRules
+import eu.wedgess.piholecontrol.fakes.FakePiHole
+import eu.wedgess.piholecontrol.fakes.FakePiHole.Companion.json
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class FilterRuleReviewProbe {
+
+    private val piHole = FakePiHole("living-room")
+    private val filterRules = FakeFilterRules()
+    private val connection = piHole.connection()
+    private val httpClient = NetworkModule.provideHttpClient(
+        NetworkModule.provideOkHttpClient(),
+        ApplicationProvider.getApplicationContext<Application>()
+    )
+    private val repository = FilterRulesRepositoryImpl(
+        FilterRulesApiServiceImpl(requestExecutor(httpClient, httpClient)),
+        TestDispatcherProvider(io = Dispatchers.IO)
+    )
+
+    @Before
+    fun setUp() {
+        piHole.acceptSession("session-id")
+        piHole.answerSignedIn = filterRules::answer
+    }
+
+    @After
+    fun tearDown() {
+        httpClient.close()
+        piHole.close()
+    }
+
+    /** R1. A proxy that turns %2B back into "+" makes FTL change the other rule. FTL names it in its answer. */
+    @Test
+    fun `a confirmation that names another rule is not a success`() = runBlocking {
+        filterRules.store(REGEX_DENY, "^ad[0-9]+$")
+        piHole.answerSignedIn = { json(200, FakeFilterRules.accepted("^ad[0-9] $")) }
+
+        val result = repository.updateFilterRule(connection, update("^ad[0-9]+$", enabled = false))
+
+        assertThat(result.isFailure).isTrue()
+        Unit
+    }
+
+    /** R2. FTL 6.9 answers 400 for an unknown group, but the rule is saved without groups. */
+    @Test
+    fun `a replacement that was saved without groups is not reported as simply refused`() = runBlocking {
+        filterRules.store(REGEX_DENY, "^ad[0-9]+$")
+        piHole.answerSignedIn = { request ->
+            val answer = filterRules.answer(request)
+            if (request.method != "POST") {
+                answer
+            } else {
+                filterRules.stored.replaceAll { rule, settings ->
+                    if (rule.domain == "^new+$") settings.copy(groups = emptyList()) else settings
+                }
+                json(
+                    400,
+                    """{"error":{"key":"database_error","message":"Could not add to gravity database",""" +
+                        """"hint":"FOREIGN KEY constraint failed"},"took":0.1}"""
+                )
+            }
+        }
+
+        val result = repository.updateFilterRule(connection, update("^ad[0-9]+$", domain = "^new+$", groups = listOf(9)))
+
+        // Both rules exist now, and the new one applies to nobody.
+        assertThat(filterRules.domains(REGEX_DENY)).containsExactly("^ad[0-9]+$", "^new+$")
+        assertThat(result.exceptionOrNull()?.message).doesNotContain("FOREIGN KEY")
+        Unit
+    }
+
+    /** R3. The original can never be removed by the app, so nothing should be added. */
+    @Test
+    fun `replacing a rule that no path can carry sends nothing`() = runBlocking {
+        filterRules.store(REGEX_DENY, ".")
+
+        val result = repository.updateFilterRule(connection, update(".", domain = "^new+$"))
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(piHole.requests).isEmpty()
+        assertThat(filterRules.domains(REGEX_DENY)).containsExactly(".")
+        Unit
+    }
+
+    /** R4. The deletion was carried out and only its answer was lost. The old rule does not exist any more. */
+    @Test
+    fun `a replacement whose deletion is unconfirmed does not claim that the old rule is still there`() = runBlocking {
+        filterRules.store(REGEX_DENY, "^ad[0-9]+$")
+        piHole.answerSignedIn = { request ->
+            val answer = filterRules.answer(request)
+            if (request.method == "DELETE") FakePiHole.lostConnection() else answer
+        }
+
+        val result = repository.updateFilterRule(connection, update("^ad[0-9]+$", domain = "^new+$"))
+
+        assertThat(filterRules.domains(REGEX_DENY)).containsExactly("^new+$")
+        assertThat(result.exceptionOrNull()?.message.orEmpty()).doesNotContain("could not be removed")
+        Unit
+    }
+
+    private fun update(
+        original: String,
+        domain: String = original,
+        groups: List<Int> = listOf(0),
+        enabled: Boolean = true
+    ) = FilterRuleUpdateEntity(
+        connectionId = connection.id,
+        originalDomain = original,
+        domain = domain,
+        groups = groups,
+        comment = "",
+        enabled = enabled,
+        originalType = FilterRuleTypeEntity.REGEX_DENY,
+        type = FilterRuleTypeEntity.REGEX_DENY
+    )
+}

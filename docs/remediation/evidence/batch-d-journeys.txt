@@ -1,0 +1,265 @@
+Batch D: journeys on two real Pi-holes, before and after
+========================================================
+Android 15 (API 35) emulator, release APKs signed with a throwaway key, two disposable Pi-holes (Core 6.6, Web 6.6.1,
+FTL 6.9): A = Living-room, B = Office, with different passwords. The app reaches each through a small proxy that writes
+down what is sent, and can delay answers, drop them or refuse connections. Like a Pi-hole it closes idle connections
+after five seconds. "holds" is read from the servers themselves: rule[groups]. Names and passwords are made up.
+
+The numbers of the groups are the same on both servers and mean something else on each:
+Kids on A has the number of Guests on B, and Tablets on A that of Printers on B. In journey B this was not the case,
+because the numbers had drifted apart; the script was corrected before journey C.
+
+###### BEFORE: release APK of a8e8381, SHA-256 bad6ebe8445e6a4c477c620171d7c231c0b68442b2ae3430f17a7b45da628dcb
+
+== Journey A: Office is selected while it answers slowly, a rule of Living-room is still on the screen
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      switcher Office | rules on the screen: ['shared.example', 'second.example'] | []
+      details ['Filter rule', 'Domain', 'Domain', 'shared.example', 'Type', 'Type', 'Deny', 'Date Added', 'Date Added', '2026-12-23 20:43:03', 'Date Modified', 'Date Modified', '2026-12-23 20:43:03', 'Status', 'Status', 'Enabled', 'Comment', 'Comment', 'seed', 'Close', 'Edit', 'Delete rule']
+      groups offered ['Default', 'Guests', 'Printers']
+      form ['shared.example', 'Default, Guests', 'seed']
+      toast? ['Filters', 'Logs', 'Tools']
+  after "Update"
+      A holds second.example[Kids] shared.example[Default,Kids]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/shared.example', '{"domain": "shared.example","comment": "seed","groups": [0,3],"enabled": true}')] 
+      sent to B []
+
+== Journey A2: the same, but the chosen group number does not exist on Living-room
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      groups offered ['Default', 'Guests', 'Printers', 'Cameras']
+      form ['shared.example', 'Cameras', 'seed']
+  after "Update"
+      A holds second.example[Kids] shared.example[]
+      B holds second.example[Guests] shared.example[Default]
+      A blocks shared.example: 
+      sent to A [('PUT', '/api/domains/deny/exact/shared.example', '{"domain": "shared.example","comment": "seed","groups": [7],"enabled": true}')] 
+      sent to B []
+
+
+== Journey L: a domain in the query log of Living-room, while Office is selected and answers slowly
+      log of Living-room has logged.example at (440, 509)
+      after tapping there: ['Log Details', 'URL', 'URL', 'logged.example', 'Type', 'Type', 'A', 'Device', 'Device', 'localhost|127.0.0.1', 'Time', 'Time', '20:47:55', 'Status', 'Status', 'CACHE', 'Response Time', 'Response Time', '0.7 ms', 'Add to Block List', 'Dismiss']
+  after adding it to the deny list
+      A holds second.example[Kids] shared.example[Default]
+      B holds logged.example[Default] second.example[Guests] shared.example[Default]
+      sent to A [] 
+      sent to B [('POST', '/api/domains/deny/exact', '{"domain": "logged.example","comment": "","groups": [0],"enabled": true}')]
+
+== Journey G: all connections, but their list cannot be read (a damaged third entry in the database of the app)
+      database: Living-room|1 Office|0 x|0
+      A ('enabled', None) B ('enabled', None)
+      dialog ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room', 'Cancel', 'Confirm']
+      after Confirm
+      A ('disabled', 296) B ('enabled', None)
+      sent to A [('POST', '/api/dns/blocking', '{"blocking": false,"timer": 300}')] 
+      sent to B []
+
+###### AFTER: release APK of the working tree that became the Batch D commits, SHA-256 5e430cc0f8fee79fef1d2fe64ccbfe21ccbe7995ae468fbc0ce3b1864cca4cdf
+
+== Journey A: Office is selected while it answers slowly, a rule of Living-room is still on the screen
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      switcher Office | rules on the screen: [] | ['Loading']
+      no rule of Living-room can be tapped
+      after the answer ['Office']
+      sent to A [] 
+      sent to B []
+
+== Journey A2: the same, but the chosen group number does not exist on Living-room
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      switcher Office | no rule of Living-room can be tapped: ['Allow List', 'Allow List', 'Deny List', 'Deny List', 'Loading', 'Office', 'test-host', 'More options', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+
+== Journey L: a domain in the query log of Living-room, while Office is selected and answers slowly
+      log of Living-room has logged.example at (440, 509)
+      after tapping there: ['Loading', 'Office', 'test-host', 'Search logs', 'More options', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+      nothing of Living-room can be tapped
+      sent to A [] 
+      sent to B []
+
+== Journey G: all connections, but their list cannot be read (a damaged third entry in the database of the app)
+      database: Living-room|1 Office|0 x|0
+      A ('enabled', None) B ('enabled', None)
+      dialog ['Nothing was changed', 'Your settings apply this to all Pi-holes, but the list of configured Pi-holes could not be loaded. Try again, or change only Living-room.', 'Cancel', 'Only Living-room', 'Retry']
+      after 3 s
+      sent to A [] 
+      sent to B []
+      after Retry ['Nothing was changed', 'Your settings apply this to all Pi-holes, but the list of configured Pi-holes could not be loaded. Try again, or change only Living-room.', 'Cancel', 'Only Living-room', 'Retry']
+      sent to A [] 
+      sent to B []
+      only selected ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room', 'Cancel', 'Confirm']
+      sent to A [] 
+      sent to B []
+      after Confirm
+      A ('disabled', 296) B ('enabled', None)
+      sent to A [('POST', '/api/dns/blocking', '{"blocking": false,"timer": 300}')] 
+      sent to B []
+
+
+== Journey B: adding a rule around a change of the selected Pi-hole
+      form while its groups load ['Add rule', 'On Living-room', 'Domain', 'Loading groups…', 'Comment', 'Add as regex', 'Cancel', 'Add']
+      "Add" can be tapped: ['false']
+      form ['Add rule', 'On Living-room', 'added.example', 'Domain', 'Default', 'Group', 'Comment', 'Add as regex', 'Cancel', 'Add']
+  after "Add" for Living-room
+      A holds added.example[Default] second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('POST', '/api/domains/deny/exact', '{"domain": "added.example","comment": "","groups": [0],"enabled": true}')] 
+      sent to B []
+      form opened right after selecting Office, whose rules have not arrived: ['Add rule', 'On Office', 'Domain', 'Default', 'Group', 'Comment', 'Add as regex', 'Cancel', 'Add']
+  after "Add"
+      A holds added.example[Default] second.example[Kids] shared.example[Default]
+      B holds added.example[Default] second.example[Guests] shared.example[Default]
+      sent to A [] 
+      sent to B [('POST', '/api/domains/deny/exact', '{"domain": "added.example","comment": "","groups": [0],"enabled": true}')]
+      the selected Pi-hole cannot be changed while the form is open: the form covers the switcher
+
+
+== Journey C: changing the groups of a rule, with the same group numbers on both
+      groups A [(0, 'Default', True), (30, 'Kids', True), (31, 'Tablets', True)] B [(0, 'Default', True), (30, 'Guests', True), (31, 'Printers', True)]
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      details ['Filter rule', 'Pi-hole', 'Pi-hole', 'Living-room', 'Domain', 'Domain', 'second.example', 'Type', 'Type', 'Deny', 'Date Added', 'Date Added', '2026-12-23 21:00:21', 'Date Modified', 'Date Modified', '2026-12-23 21:00:21', 'Status', 'Status', 'Enabled', 'Group', 'Group', 'Kids', 'Comment', 'Comment', 'seed', 'Close', 'Edit', 'Delete rule']
+      groups offered ['Default', 'Kids', 'Tablets']
+      form ['second.example', 'Kids, Tablets', 'seed']
+  after "Update"
+      A holds second.example[Kids,Tablets] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/second.example', '{"domain": "second.example","comment": "seed","groups": [30,31],"enabled": true}')] 
+      sent to B []
+
+== Journey D: Local DNS, the same record on both
+  before
+      A ['10.0.0.1 nas.home'] 
+      B ['10.0.0.1 nas.home']
+      screen ['nas.home', '10.0.0.1', 'Add local DNS record', 'Back', 'Local DNS']
+      form ['Add local DNS record', 'On Living-room', 'IP address', 'Domain', 'Cancel', 'Add']
+  added on Living-room
+      A ['10.0.0.1 nas.home', '10.0.0.9 new.home'] 
+      B ['10.0.0.1 nas.home']
+      sent to A [('PUT', '/api/config/dns%2Fhosts/10.0.0.9%20new.home', '')] 
+      sent to B []
+      details ['Local DNS record', 'Pi-hole', 'Living-room', 'Domain', 'nas.home', 'IP address', '10.0.0.1', 'Cancel', 'Delete', 'Edit']
+  nas.home changed on Living-room
+      A ['10.0.0.9 new.home', '10.0.0.2 nas.home'] 
+      B ['10.0.0.1 nas.home']
+      sent to A [('PUT', '/api/config/dns%2Fhosts/10.0.0.2%20nas.home', ''), ('DELETE', '/api/config/dns%2Fhosts/10.0.0.1%20nas.home', '')] 
+      sent to B []
+      asks ['Delete local DNS record', 'Delete nas.home from Living-room? This cannot be undone.', 'Delete']
+  nas.home deleted on Living-room
+      A ['10.0.0.9 new.home'] 
+      B ['10.0.0.1 nas.home']
+      sent to A [('DELETE', '/api/config/dns%2Fhosts/10.0.0.2%20nas.home', '')] 
+      sent to B []
+      records shown for Office ['nas.home', '10.0.0.1', 'Add local DNS record', 'Back', 'Local DNS']
+      asks ['Delete local DNS record', 'Delete nas.home from Office? This cannot be undone.', 'Delete']
+  nas.home deleted on Office
+      A ['10.0.0.9 new.home'] 
+      B []
+      sent to A [] 
+      sent to B [('DELETE', '/api/config/dns%2Fhosts/10.0.0.1%20nas.home', '')]
+
+== Journey E: Diagnosis, messages that both servers reported themselves
+      A [(15, 'CONNECTION_ERROR', 'Connection error (8.8.8.8#53): failed to send UDP request (N'), (19, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac')] 
+      B [(3, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac')]
+      screen ['Info', 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts) was inaccessible during last gravity run', 'Dec 23, 2026 9:03 PM', 'Error', 'CONNECTION_ERROR', 'Connection error (8.8.8.8#53): failed to send UDP request (Network unreachable)', 'Dec 23, 2026 8:54 PM', 'Back', 'Diagnosis']
+      details ['Diagnosis message', 'Pi-hole', 'Living-room', 'Type', 'LIST', 'Severity', 'Info', 'Message', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts) was inaccessible during last gravity run', 'Close', 'Dismiss']
+      asks ['Dismiss diagnosis message', 'Dismiss the LIST diagnosis message on Living-room?', 'Cancel', 'Dismiss']
+      A [(15, 'CONNECTION_ERROR', 'Connection error (8.8.8.8#53): failed to send UDP request (N')] 
+      B [(4, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac')]
+      sent to A [('DELETE', '/api/info/messages/19', '')] 
+      sent to B []
+
+== Journey F: a chosen group is deleted on the server before the change is confirmed
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      groups offered ['Default', 'Kids', 'Tablets']
+      form ['second.example', 'Tablets', 'seed']
+      Tablets deleted on Living-room 204
+      dialog ['Edit rule', 'On Living-room', 'second.example', 'Domain', 'Group', 'No group is chosen. A rule without a group applies to no client.', 'seed', 'Comment', 'Enabled', 'Add as regex', 'The rule was saved, but not with all chosen groups. A group may have been removed from the Pi-hole. Choose the groups again.', 'Cancel', 'Update']
+  after "Update"
+      A holds second.example[] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/second.example', '{"domain": "second.example","comment": "seed","groups": [40],"enabled": true}')] 
+      sent to B []
+      groups offered ['Default', 'Kids']
+      chosen again ['second.example', 'Kids', 'seed']
+      screen ['shared.example', 'second.example']
+  after choosing again
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/second.example', '{"domain": "second.example","comment": "seed","groups": [39],"enabled": true}')] 
+      sent to B []
+
+== Journey E2: Diagnosis, message 500 exists on both and means something else (written into both disposable databases)
+      A [(15, 'CONNECTION_ERROR', 'Connection error (8.8.8.8#53): failed to send UDP request (N'), (17, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac'), (500, 'RATE_LIMIT', 'Rate-limiting client of A for at least 30 seconds')] 
+      B [(4, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac'), (500, 'RATE_LIMIT', 'Rate-limiting client of B for at least 30 seconds')]
+      details ['Diagnosis message', 'Pi-hole', 'Living-room', 'Type', 'RATE_LIMIT', 'Severity', 'Info', 'Message', 'Rate-limiting client of A for at least 30 seconds', 'Close', 'Dismiss']
+      asks ['Dismiss diagnosis message', 'Dismiss the RATE_LIMIT diagnosis message on Living-room?', 'Cancel', 'Dismiss']
+      A [(15, 'CONNECTION_ERROR', 'Connection error (8.8.8.8#53): failed to send UDP request (N'), (17, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac')] 
+      B [(4, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac'), (500, 'RATE_LIMIT', 'Rate-limiting client of B for at least 30 seconds')]
+      sent to A [('DELETE', '/api/info/messages/500', '')] 
+      sent to B []
+
+== Journey H1: PHC-001, 004, 002, 069
+  before
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      asks ['Delete rule', 'Delete the rule for ^ad[0-9]+\\.x$ from Living-room? This cannot be undone.', 'Delete rule']
+  closed, then cancelled
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      sent to A [] 
+      sent to B []
+  deleted after 7 s without traffic, with a double tap
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      sent to A [('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', '')] 
+      sent to B []
+  deleted on Office after its session ended
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default]
+      answers [('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', 401), ('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', 204)]
+      sent to A [] 
+      sent to B [('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', ''), ('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', '')]
+
+== Journey H2: PHC-005, 009, 070
+      dialog ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room', 'Cancel', 'Confirm']
+      A ('disabled', 296) B ('enabled', None)
+      sent to A [('POST', '/api/dns/blocking', '{"blocking": false,"timer": 300}')] 
+      sent to B []
+      Office cannot be reached: ['Not changed everywhere', 'Living-room', 'Blocking is off.', 'Office', 'No confirmation. The change may have been made.', 'Close', 'Retry these']
+      A ('disabled', 289) B ('enabled', None)
+      sent to A [('POST', '/api/dns/blocking', '{"blocking": false,"timer": 300}')] 
+      sent to B []
+      the answer of Office is lost: ['Not changed everywhere', 'Living-room', 'Blocking is off.', 'Office', 'No confirmation. The change may have been made.', 'Close', 'Retry these']
+      A ('disabled', 290) B ('disabled', 290)
+      changes sent to Office so far 1
+      Office before Retry ('disabled', 275) after ('disabled', 265) | changes sent to Office 1
+
+== Log: lines 56264 of the running app 59
+      'pw-a': app 0, all 0 []
+      'pw-b': app 0, all 0 []
+      'test-host': app 0, all 0 []
+      '8101': app 0, all 0 []
+      '8102': app 0, all 0 []
+      '.example': app 0, all 0 []
+      'nas.home': app 0, all 0 []
+      'Living-room': app 0, all 0 []
+      'Office': app 0, all 0 []
+      'Kids': app 0, all 1 ["W/.apps.wellbeing( 1396): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/KidsSupervisionStub/KidsSupervisionStub.apk' with 1 weak refere"]
+      'Tablets': app 0, all 0 []
+      'Guests': app 0, all 0 []
+      'ad[0-9]': app 0, all 0 []
+      'ad%5B0': app 0, all 0 []
+      'X-FTL': app 0, all 0 []
+      '"sid"': app 0, all 0 []
+      'FOREIGN KEY': app 0, all 0 []
+      crashes 0
