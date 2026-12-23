@@ -80,6 +80,21 @@ Raw coverage rises more because the new Compose tests also run drawing code, whi
 
 The exclusions did not change. Figures by class are in the [Batch B report](batch-b-report.md#coverage).
 
+## After PA-1 Batch C
+
+684 unit tests at `57d420e`.
+
+| Scope | Line | Branch | Change (points) |
+|---|---|---|---|
+| **Eligible** | **63.7%** (3,884 of 6,094) | **58.3%** (994 of 1,704) | +2.3 / +3.8 |
+| Domain | 89.3% (575 of 644) | 80.8% (139 of 172) | +2.0 / +2.4 |
+| ViewModels | 72.0% (1,083 of 1,505) | 60.2% (383 of 636) | +2.4 / +3.1 |
+| Networking and sessions | 90.0% (389 of 432) | 88.3% (159 of 180) | +2.6 / +5.4 |
+| Repositories and data | 82.0% (1,033 of 1,260) | 75.8% (210 of 277) | +4.0 / +5.1 |
+| Everything else | 35.7% (804 of 2,253) | 23.5% (103 of 439) | +1.3 / +1.0 |
+
+The exclusions did not change. Every minimum was raised.
+
 ## Cross-check against the source
 
 Eight files were read line by line next to the XML report. Line numbers matched the source in all of them.

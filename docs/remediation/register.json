@@ -2,7 +2,7 @@
   "description": "State of every finding. The audit in docs/audit does not change.",
   "auditedRevision": "b801acf3d399fcbca0d361cd8f165f559b95af21",
   "auditCommit": "e042473c7ad52bcdc339047884d131ff2ae723aa",
-  "codeRevision": "ad12c81",
+  "codeRevision": "57d420e",
   "updated": "2026-12-23",
   "releaseVerdict": "HOLD",
   "statuses": [
@@ -15,22 +15,25 @@
   ],
   "summary": {
     "P0": {
-      "Verified": 3
+      "Accepted": 2,
+      "Verified": 1
     },
     "P1": {
-      "Open": 9,
-      "Verified": 5,
+      "Verified": 2,
+      "Accepted": 4,
+      "Open": 8,
       "Partially resolved": 1
     },
     "P2": {
       "Open": 25,
       "Partially resolved": 4,
-      "Verified": 3,
+      "Accepted": 2,
+      "Verified": 5,
       "Implemented": 2
     },
     "P3": {
-      "Open": 15,
-      "Implemented": 1
+      "Open": 14,
+      "Implemented": 6
     }
   },
   "findings": [
@@ -39,13 +42,13 @@
       "severity": "P0",
       "title": "\"Confirm\" on the rule details dialog deletes the rule immediately",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "386ad2a"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-002",
@@ -55,10 +58,11 @@
       "status": "Verified",
       "commits": [
         "72f01a0",
-        "5e50b14"
+        "5e50b14",
+        "cab8683"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -66,37 +70,40 @@
       "severity": "P0",
       "title": "Release builds write the Pi-hole password and session ids to the system log",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "2ee1e44"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-004",
       "severity": "P1",
       "title": "Regex rules containing \"+\" are edited or deleted under the wrong name",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Verified",
+      "commits": [
+        "8e76a07",
+        "57d420e"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-005",
       "severity": "P1",
       "title": "The Disable dialog can disable blocking indefinitely or for the wrong time",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "654bb44"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-006",
@@ -138,10 +145,11 @@
       "origin": "audit",
       "status": "Verified",
       "commits": [
-        "ad12c81"
+        "ad12c81",
+        "b1520d4"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations, after the correction of PHC-070",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -160,26 +168,26 @@
       "severity": "P1",
       "title": "Bottom navigation hides on screens that do not scroll, and can disappear completely",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "2ceea32"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-012",
       "severity": "P1",
       "title": "The refresh interval dialog crashes on empty input and accepts 0",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "58058ec"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-013",
@@ -212,7 +220,7 @@
       "commits": [
         "5e50b14"
       ],
-      "remaining": "Screens keep the old data until the first answer; data has no age",
+      "remaining": "Screens keep the old data until the first answer; data has no age; after editing a host offline, the data of the old server is still shown",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -243,14 +251,14 @@
       "severity": "P1",
       "title": "The coverage report measures 135 lines, so coverage is unknown to CI",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "6be73e9",
         "76e2fa2"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-019",
@@ -377,7 +385,7 @@
         "386ad2a",
         "c37e707"
       ],
-      "remaining": "Adding rules, Local DNS and Diagnosis still use the selected Pi-hole",
+      "remaining": "Adding rules, the groups offered in the edit form, Local DNS and Diagnosis still use the selected Pi-hole",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -476,13 +484,13 @@
       "severity": "P2",
       "title": "Unused camera and barcode libraries make up about half the app",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "8f7e669"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-039",
@@ -555,14 +563,14 @@
       "severity": "P2",
       "title": "CI does not run on pull requests or check formatting",
       "origin": "audit",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "93171b2",
         "973acf5"
       ],
-      "remaining": null,
+      "remaining": "Not verified on hosted CI",
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-046",
@@ -769,11 +777,13 @@
       "severity": "P3",
       "title": "Any 200 answer to a deletion counts as removed",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "8e76a07"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-065",
@@ -820,6 +830,110 @@
       "status": "Implemented",
       "commits": [
         "72f01a0"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-069",
+      "severity": "P2",
+      "title": "A change on a connection that the Pi-hole had closed while idle fails, although it never arrived",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "cab8683"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-070",
+      "severity": "P2",
+      "title": "Retrying an unconfirmed change of blocking makes it again and restarts the timer",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "b1520d4"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-071",
+      "severity": "P3",
+      "title": "Local DNS and Diagnosis never sign in again after a refused password",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "cab8683"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-072",
+      "severity": "P3",
+      "title": "A change is repeated when a proxy answers 503 with Retry-After",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "cab8683"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-073",
+      "severity": "P3",
+      "title": "Adding a connection accepts a sign-in without a usable session",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "cab8683"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-074",
+      "severity": "P3",
+      "title": "A refused password stays in memory after its connection was removed",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "cab8683"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-075",
+      "severity": "P2",
+      "title": "Changing the text of a rule reports success and changes nothing",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "8e76a07"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-076",
+      "severity": "P2",
+      "title": "A change refused inside a successful answer counts as made; a replacement could then delete the original",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "8e76a07"
       ],
       "remaining": null,
       "acceptanceReview": null,
