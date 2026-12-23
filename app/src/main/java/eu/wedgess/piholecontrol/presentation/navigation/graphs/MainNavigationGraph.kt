@@ -19,7 +19,6 @@ import eu.wedgess.piholecontrol.utils.UiText
 fun MainNavigationGraph(
     navController: NavHostController,
     onComposing: (AppBarState) -> Unit,
-    onResetBottomAppBarOffset: () -> Unit,
     showSnackbarMessage: (UiText) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -29,7 +28,7 @@ fun MainNavigationGraph(
         modifier = modifier
     ) {
         dashboardRoot(onComposing, showSnackbarMessage)
-        statisticsRoot(onComposing, onResetBottomAppBarOffset)
+        statisticsRoot(onComposing)
         filtersRoot(onComposing)
         logsRoot(onComposing)
         toolsNavigationGraph(navController, onComposing)

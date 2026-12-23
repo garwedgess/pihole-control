@@ -13,21 +13,13 @@ import eu.wedgess.piholecontrol.presentation.statistics.tabs.topclients.navigati
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.topdomains.navigation.TopDomainsRoot
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.upstreams.navigation.UpstreamDestinationsRoot
 
-fun NavGraphBuilder.statisticsRoot(
-    onComposing: (AppBarState) -> Unit,
-    onResetBottomAppBar: () -> Unit
-) {
+fun NavGraphBuilder.statisticsRoot(onComposing: (AppBarState) -> Unit) {
     composable<Screens.Statistics> {
         LaunchedEffect(Unit) {
             onComposing(AppBarState.Normal(showNavigateBackIcon = false))
         }
 
-        AnimatedTabContainer(
-            tabItems = StatisticsTab.all(),
-            onTabIndexChange = {
-                onResetBottomAppBar()
-            }
-        ) {
+        AnimatedTabContainer(tabItems = StatisticsTab.all()) {
             when (it) {
                 StatisticsTab.Queries -> QueryTypesRoot()
                 StatisticsTab.Servers -> UpstreamDestinationsRoot()
