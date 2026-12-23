@@ -330,6 +330,7 @@ class FiltersViewModel @Inject constructor(
         val dialog = uiState.value.dialogType as? FilterDialogType.EditFilterRule ?: return
         handleUpdateFilterRule(
             ModifyFilterRule.Update(
+                connectionId = dialog.original.connectionId,
                 originalDomain = dialog.original.domain,
                 domain = dialog.draft.domain,
                 groups = dialog.draft.groups,

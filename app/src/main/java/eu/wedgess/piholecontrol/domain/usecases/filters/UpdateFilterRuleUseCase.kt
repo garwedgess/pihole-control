@@ -13,10 +13,10 @@ class UpdateFilterRuleUseCase @Inject constructor(
     suspend operator fun invoke(
         update: FilterRuleUpdateEntity
     ): Result<ModifyFilterRuleResponseEntity> {
-        return connectionRepository.fetchActive().fold(
-            onSuccess = { activeConnection ->
+        return connectionRepository.fetchById(update.connectionId).fold(
+            onSuccess = { connection ->
                 filterRuleRepository.updateFilterRule(
-                    activeConnection = activeConnection,
+                    activeConnection = connection,
                     update = update
                 )
             },
