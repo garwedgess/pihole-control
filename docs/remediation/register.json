@@ -28,11 +28,11 @@
       "Partially resolved": 5,
       "Verified": 4,
       "Accepted": 6,
-      "Implemented": 2
+      "Implemented": 3
     },
     "P3": {
-      "Open": 14,
-      "Implemented": 6,
+      "Open": 15,
+      "Implemented": 8,
       "Accepted": 5,
       "Partially resolved": 1
     }
@@ -210,10 +210,11 @@
       "origin": "audit",
       "status": "Verified",
       "commits": [
-        "7a02571"
+        "7a02571",
+        "53e5486"
       ],
       "remaining": "Pi-hole saves a rule and its groups in two steps. The app reports a rule saved without a group and cannot prevent it.",
-      "acceptanceReview": null,
+      "acceptanceReview": "Batch D review: Accepted with documented limitations",
       "ownerDecision": "Provisionally accepted, subject to the Batch D review"
     },
     {
@@ -397,7 +398,7 @@
         "7a02571"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Batch D review: Accepted",
       "ownerDecision": "Reassessed from P2 to P1. Provisionally accepted, subject to the Batch D review",
       "remediationSeverity": "P1"
     },
@@ -971,7 +972,7 @@
         "7a02571"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Batch D review: Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -981,10 +982,11 @@
       "origin": "remediation",
       "status": "Verified",
       "commits": [
-        "7a02571"
+        "7a02571",
+        "53e5486"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Batch D review: Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -997,7 +999,7 @@
         "7a02571"
       ],
       "remaining": "The app reads the rule first and reports it when it came back. Between the two requests it can still happen",
-      "acceptanceReview": null,
+      "acceptanceReview": "Batch D review: Accepted with documented limitations; stays partially resolved",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1010,7 +1012,7 @@
         "7a02571"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Batch D review: Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1023,7 +1025,7 @@
         "7a02571"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Batch D review: Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1036,7 +1038,7 @@
         "6e11654"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Batch D review: Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1058,6 +1060,56 @@
       "status": "Open",
       "commits": [],
       "remaining": "Seen once during a journey, not examined. Proposed: read the message again and compare its text before dismissing",
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-085",
+      "severity": "P2",
+      "title": "A rule whose groups were deleted after it was shown is saved without any group, and reported as saved",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "53e5486"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-086",
+      "severity": "P3",
+      "title": "A rule that was saved in part is recognised only by one wording, and called \"not added\" when the form was closed",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "53e5486"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-087",
+      "severity": "P3",
+      "title": "Renaming a connection leaves the selection behind, and the next bulk action counts rules twice",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "53e5486"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-088",
+      "severity": "P3",
+      "title": "The result of a change is lost when the user opens another tab before it arrives",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": "The change is made; only the message is missing. Older than the remediation. Part of the cause of PHC-051",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     }
