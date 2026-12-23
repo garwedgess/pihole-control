@@ -6,6 +6,7 @@ on:
       - develop
       - master
       - 'feature/**'
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -34,8 +35,12 @@ jobs:
       - name: Build debug APK
         if: matrix.variant == 'debug'
         run: ./gradlew :app:assembleDebug
+      # Pull requests can carry untrusted code, so they never see the signing key.
+      - name: Build unsigned release APK
+        if: matrix.variant == 'release' && github.event_name == 'pull_request'
+        run: ./gradlew :app:assembleRelease
       - name: Build signed release APK
-        if: matrix.variant == 'release'
+        if: matrix.variant == 'release' && github.event_name != 'pull_request'
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
@@ -46,18 +51,19 @@ jobs:
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RELEASE_KEYSTORE_FILE"
           ./gradlew :app:assembleRelease
       - name: Verify release signature
-        if: matrix.variant == 'release'
+        if: matrix.variant == 'release' && github.event_name != 'pull_request'
         run: |
           apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
           "$apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
         with:
           name: apk-${{ matrix.variant }}
           path: app/build/outputs/apk/${{ matrix.variant }}/*.apk
           if-no-files-found: error
 
   code_quality:
-    name: Detekt and lint
+    name: Formatting, detekt and lint
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -67,8 +73,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - name: Run detekt and lint
-        run: ./gradlew --continue detekt lintDebug
+      - name: Run spotless, detekt and lint
+        run: ./gradlew --continue spotlessCheck detekt lintDebug
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -86,8 +92,11 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - name: Run unit tests with coverage
-        run: ./gradlew jacocoTestDebugUnitTestReport
+      - name: Run unit tests and verify coverage
+        run: ./gradlew --continue rawCoverageReport coverageVerification
+      - name: Show coverage by layer
+        if: ${{ !cancelled() }}
+        run: cat app/build/reports/jacoco/coverage-summary.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -98,4 +107,5 @@ jobs:
       - uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: app/build/reports/jacoco/jacocoTestDebugUnitTestReport/jacocoTestDebugUnitTestReport.xml
+          files: app/build/reports/jacoco/coverageReport/coverageReport.xml
+          disable_search: true
