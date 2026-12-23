@@ -12,7 +12,6 @@ import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowabl
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionChanged
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.SignInRefused
-import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.UnexpectedAnswer
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import eu.wedgess.piholecontrol.utils.extensions.resultOf
 import kotlinx.coroutines.CoroutineScope
@@ -90,16 +89,10 @@ class ConnectionSessions @Inject constructor(
         return newSessionId
     }
 
-    private suspend fun signIn(connection: Connection): String {
-        val session = authApiService.generateSessionId(connection.toEntity())
+    private suspend fun signIn(connection: Connection): String =
+        authApiService.generateSessionId(connection.toEntity())
             .getOrElse { throw rememberIfRefused(connection, it) }
-            .session
-        // A Pi-hole without a password accepts every request and sends no session id.
-        val sessionId = session.sid.orEmpty()
-        val canBeSentInHeader = sessionId.all { it in '!'..'~' }
-        if (!session.valid || !canBeSentInHeader) throw UnexpectedAnswer("The Pi-hole sent no valid session.")
-        return sessionId
-    }
+            .session.sid.orEmpty()
 
     private fun storedConnection(connection: Connection): Connection =
         connectionDao.fetchByIdOrNull(connection.Id)?.takeIf { it.hasSameAccessAs(connection) }
@@ -107,6 +100,7 @@ class ConnectionSessions @Inject constructor(
 
     private fun rememberIfRefused(connection: Connection, error: Throwable): Throwable {
         val refusal = (error as? ApiErrorThrowable)?.apiErrorResponse?.serverError?.signInRefusal() ?: return error
+        storedConnection(connection) // Nothing is remembered for a connection that was edited or removed since.
         synchronized(lock) { refusedSignIns[connection.Id] = RefusedSignIn(connection, refusal) }
         return SignInRefused(refusal)
     }

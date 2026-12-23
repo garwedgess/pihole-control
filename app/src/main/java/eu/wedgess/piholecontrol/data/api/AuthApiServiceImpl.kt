@@ -8,6 +8,7 @@ import eu.wedgess.piholecontrol.data.utils.apiResult
 import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
 import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.UnexpectedAnswer
 import io.ktor.client.HttpClient
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
@@ -26,14 +27,20 @@ class AuthApiServiceImpl @Inject constructor(
         connection: ConnectionEntity
     ): PiHoleApiResult<PiHoleAuthSessionStatusResponseData> {
         val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return apiResult {
+        return apiResult<PiHoleAuthSessionStatusResponseData> {
             client.request {
                 fetchBaseRequestInfo(connection, path = AUTH_ENDPOINT)
                 method = HttpMethod.Post
                 contentType(ContentType.Application.Json)
                 setBody(PiHoleAuthPasswordRequestData(password = connection.password))
             }
-        }
+        }.mapCatching { it.apply { requireUsable() } }
+    }
+
+    /** A Pi-hole without a password accepts every request and sends no session id. That is usable too. */
+    private fun PiHoleAuthSessionStatusResponseData.requireUsable() {
+        val canBeSentInHeader = session.sid.orEmpty().all { it in '!'..'~' }
+        if (!session.valid || !canBeSentInHeader) throw UnexpectedAnswer("The Pi-hole sent no valid session.")
     }
 
     private companion object {

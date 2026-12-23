@@ -117,6 +117,31 @@ class SessionRenewalTest {
     }
 
     @Test
+    fun `a refusal that arrives after the connection was removed is forgotten`() = runTest {
+        livingRoom.password = "another password"
+        livingRoom.holdSignIns()
+        val status = async { statusApi.fetchStatus(livingRoomConnection) }
+        assertThat(livingRoom.awaitSignIn()).isTrue()
+        connectionRepository.deleteById(livingRoomConnection.id)
+        livingRoom.releaseSignIns()
+        assertThat(status.await().isFailure).isTrue()
+
+        livingRoom.password = livingRoomConnection.password
+        connectionDao.insert(livingRoomConnection.toData(sessionId = "expired"))
+
+        assertThat(statusApi.fetchStatus(livingRoomConnection).isSuccess).isTrue()
+    }
+
+    @Test
+    fun `nothing is sent for a connection that was removed before the request`() = runTest {
+        connectionRepository.deleteById(livingRoomConnection.id)
+
+        assertThat(statusApi.disableAdBlocking(livingRoomConnection, 30.seconds).exceptionOrNull())
+            .isInstanceOf(PiHoleRequestException.ConnectionChanged::class.java)
+        assertThat(livingRoom.requestCount).isEqualTo(0)
+    }
+
+    @Test
     fun `an address changed during a renewal never receives the request or its session`() = runTest {
         val movedConnection = livingRoomConnection.copy(port = officeConnection.port)
         livingRoom.holdSignIns()

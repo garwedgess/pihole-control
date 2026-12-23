@@ -24,8 +24,10 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import okhttp3.Cache
 import okhttp3.Dns
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
+import okhttp3.Response
 import org.apache.http.conn.ssl.AllowAllHostnameVerifier
 import java.io.File
 import java.net.Inet4Address
@@ -42,12 +44,20 @@ object NetworkModule {
             Dns.SYSTEM.lookup(hostname).sortedByDescending { it is Inet4Address }
     }
 
+    /** OkHttp repeats any request at once when a proxy answers 503 with "Retry-After: 0". A change must not be. */
+    private fun withoutInvitationToRepeat(chain: Interceptor.Chain): Response {
+        val response = chain.proceed(chain.request())
+        if (chain.request().method == "GET") return response
+        return response.newBuilder().removeHeader("Retry-After").build()
+    }
+
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient = OkHttpClient
         .Builder()
         .addInterceptor(RequestLogInterceptor)
         .addInterceptor(RequestSafetyInterceptor)
+        .addNetworkInterceptor(::withoutInvitationToRepeat)
         .protocols(listOf(Protocol.HTTP_1_1))
         .dns(ip4PreferredDns)
         .build()

@@ -31,6 +31,10 @@ class FakePiHole(private val name: String, var password: String = "password-of-$
     @Volatile
     var answerInstead: (RecordedRequest) -> MockResponse? = { null }
 
+    /** Answers a request whose session is valid, when it returns an answer. */
+    @Volatile
+    var answerSignedIn: (RecordedRequest) -> MockResponse? = { null }
+
     @Volatile
     private var validSessionId: String? = null
 
@@ -53,6 +57,10 @@ class FakePiHole(private val name: String, var password: String = "password-of-$
         apiPath = "/api",
         password = password
     )
+
+    fun acceptSession(sessionId: String) {
+        validSessionId = sessionId
+    }
 
     fun expireSession() {
         validSessionId = null
@@ -87,7 +95,7 @@ class FakePiHole(private val name: String, var password: String = "password-of-$
             request.headers["sid"] != validSessionId || validSessionId == null -> unauthorized()
             else -> {
                 if (request.method != "GET") changes += request.line()
-                answerWithSession(request)
+                answerSignedIn(request) ?: answerWithSession(request)
             }
         }
     }

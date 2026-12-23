@@ -10,6 +10,7 @@ import okio.IOException
  * Keeps a request with the Pi-hole it is for.
  *
  * - OkHttp repeats a request when a connection breaks. For a change that may already have been made, it must not.
+ *   A connection that the Pi-hole closed while it was idle would then fail the change, so a change gets a new one.
  * - Ktor follows redirects with the same headers and body, so a redirect to another server would hand it the session or
  *   the password. Only a move to HTTPS on the same host is allowed.
  */
@@ -17,7 +18,9 @@ object RequestSafetyInterceptor : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        val response = chain.withRetryOnConnectionFailure(request.method == "GET").proceed(request)
+        val isChange = request.method != "GET"
+        if (isChange) chain.connectionPool.evictAll()
+        val response = chain.withRetryOnConnectionFailure(!isChange).proceed(request)
         if (response.isRedirectToAnotherServer(request)) {
             response.close()
             throw IOException("Redirect to another server refused")
