@@ -15,12 +15,11 @@
   ],
   "summary": {
     "P0": {
-      "Accepted": 2,
-      "Verified": 1
+      "Accepted": 3
     },
     "P1": {
-      "Verified": 2,
-      "Accepted": 4,
+      "Verified": 1,
+      "Accepted": 5,
       "Open": 8,
       "Partially resolved": 1
     },
@@ -55,7 +54,7 @@
       "severity": "P0",
       "title": "Expired sessions are renewed against the active instance, not the instance that returned 401",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "72f01a0",
         "5e50b14",
@@ -63,7 +62,7 @@
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted with documented limitations"
     },
     {
       "id": "PHC-003",
@@ -90,7 +89,7 @@
       ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Provisionally accepted, subject to the Batch C review. Severity stays P1."
     },
     {
       "id": "PHC-005",
@@ -143,14 +142,14 @@
       "severity": "P1",
       "title": "\"All connections\" enable/disable stops at the first failure and reports nothing",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "ad12c81",
         "b1520d4"
       ],
-      "remaining": null,
+      "remaining": "If the list of Pi-holes cannot be read, only the selected one is changed. To be corrected in Batch D.",
       "acceptanceReview": "Accepted with documented limitations, after the correction of PHC-070",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted with documented limitations"
     },
     {
       "id": "PHC-010",
