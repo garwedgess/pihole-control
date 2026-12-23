@@ -1,107 +1,106 @@
 package eu.wedgess.jacoco
 
-import com.android.build.api.variant.AndroidComponentsExtension
+import com.android.build.api.artifact.ScopedArtifact
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import com.android.build.api.variant.ApplicationVariant
+import com.android.build.api.variant.ScopedArtifacts
 import eu.wedgess.config.libs
 import org.gradle.api.Project
+import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.getByType
+import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
 import org.gradle.testing.jacoco.plugins.JacocoPluginExtension
 import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
-import org.gradle.testing.jacoco.tasks.JacocoReport
-import java.util.Locale
 
-private val coverageExclusions = listOf(
-    "**/R.class",
-    "**/R\$*.class",
-    "**/BuildConfig.*",
-    "**/Manifest*.*",
-    "**/hilt_aggregated_deps/**",
-    "**/*_Hilt*.class",
-    "**/Hilt_*.class",
-    "**/data/api/**/fakes/**",
-    "**/presentation/**/view/**",
-    "**/presentation/**/components/**",
-    "**/presentation/compose/**",
-    "**/presentation/connections/list/extensions/SnackbarExt*.*",
-    "**/presentation/logs/extensions/LogEntryInfoExt.*",
-    "**/presentation/logs/extensions/LogEntryStatusExt.*",
-    "**/presentation/common/**",
-    "**/presentation/theme/**",
-    "**/presentation/**/navigation/**",
-    "**/presentation/**/FilterRuleInfo*",
-    "**/presentation/**/LogEntryInfo*",
-    "**/presentation/**/logs/extensions/**",
-    "**/utils/*ColorGenerator*.*",
-    "**/utils/*UiText*.*",
-    "**/data/utils/*AllCertsTrustManager*.*",
-    "**/utils/*DefaultDispatchers*.*",
-    "**/utils/extensions/*ColorExt*.*",
-    "**/utils/extensions/*BorderExt*.*",
-    "**/*Application*.*",
-    "**/utils/vico/**",
-    "**/di/**",
-)
-
-private fun String.capitalize() = replaceFirstChar {
-    if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString()
-}
+private const val COVERED_BUILD_TYPE = "debug"
 
 internal fun Project.configureJacoco() {
-    val androidComponentsExtension = extensions.getByType(AndroidComponentsExtension::class.java)
-
     configure<JacocoPluginExtension> {
         toolVersion = this@configureJacoco.libs.findVersion("jacoco").get().toString()
     }
-    val jacocoTestReport = tasks.create("jacocoTestReport") {
-        group = "reporting"
-    }
 
-    androidComponentsExtension.onVariants { variant ->
-        val testTaskName = "test${variant.name.capitalize()}UnitTest"
-        val reportTask =
-            tasks.register("jacoco${testTaskName.capitalize()}Report", JacocoReport::class.java) {
-                group = "reporting"
-                dependsOn(testTaskName)
-                reports {
-                    xml.required.set(true)
-                    html.required.set(true)
-                }
-
-                classDirectories.setFrom(
-                    files(
-                        fileTree(layout.buildDirectory.dir("intermediates/javac/")) {
-                            exclude(coverageExclusions)
-                        },
-                        fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/")) {
-                            exclude(coverageExclusions)
-                        }
-                    )
-                )
-                sourceDirectories.setFrom(
-                    layout.projectDirectory.dir("src/main/java"),
-                    layout.projectDirectory.dir("src/main/kotlin")
-                )
-                executionData.setFrom(
-                    files(
-                        fileTree(layout.buildDirectory) { include(listOf("**/*.exec", "**/*.ec")) }
-                    )
-                )
-            }
-
-        jacocoTestReport.dependsOn(reportTask)
+    val androidComponents = extensions.getByType<ApplicationAndroidComponentsExtension>()
+    androidComponents.onVariants(androidComponents.selector().withBuildType(COVERED_BUILD_TYPE)) { variant ->
+        registerCoverageReport(
+            variant = variant,
+            taskName = "rawCoverageReport",
+            taskDescription = "Unit test coverage of every class in the application, with nothing excluded."
+        ) { true }
+        val eligibleReport = registerCoverageReport(
+            variant = variant,
+            taskName = "coverageReport",
+            taskDescription = "Unit test coverage of eligible production code.",
+            isIncluded = CoverageScope::isEligible
+        )
+        tasks.register<CoverageVerification>("coverageVerification") {
+            group = "verification"
+            description = "Fails when eligible coverage falls below config/coverage/minimums.properties."
+            coverageReport.set(layout.file(eligibleReport.map { it.reports.xml.outputLocation.get().asFile }))
+            minimums.set(rootProject.layout.projectDirectory.file("config/coverage/minimums.properties"))
+            summary.set(layout.buildDirectory.file("reports/jacoco/coverage-summary.md"))
+            dependsOn(eligibleReport)
+        }
     }
 
     tasks.withType<Test>().configureEach {
         configure<JacocoTaskExtension> {
-            // Required for JaCoCo + Robolectric
+            // Robolectric loads classes without a code location
             // https://github.com/robolectric/robolectric/issues/2230
-            // Consider removing if not we don't add Robolectric
             isIncludeNoLocationClasses = true
-
-            // Required for JDK 11 with the above
             // https://github.com/gradle/gradle/issues/5184#issuecomment-391982009
             excludes = listOf("jdk.internal.*")
         }
     }
+}
+
+private fun Project.registerCoverageReport(
+    variant: ApplicationVariant,
+    taskName: String,
+    taskDescription: String,
+    isIncluded: (String) -> Boolean
+): TaskProvider<ApplicationCoverageReport> {
+    val unitTestTaskName = "test${variant.name.replaceFirstChar(Char::uppercase)}UnitTest"
+    val report = tasks.register<ApplicationCoverageReport>(taskName) {
+        group = "verification"
+        description = taskDescription
+        dependsOn(unitTestTaskName)
+        reports {
+            xml.required.set(true)
+            html.required.set(true)
+        }
+        classDirectories.from(
+            applicationClassDirectories.map { directories ->
+                directories.map { directory ->
+                    directory.asFileTree.matching {
+                        include { it.isDirectory || (it.name.endsWith(".class") && isIncluded(it.path)) }
+                    }
+                }
+            },
+            classJars.map { jars ->
+                jars.map { jar ->
+                    zipTree(jar).matching {
+                        include { it.isDirectory || (it.name.endsWith(".class") && isIncluded(it.path)) }
+                    }
+                }
+            }
+        )
+        sourceDirectories.from("src/main/java", "src/main/kotlin")
+        executionData.from(
+            layout.buildDirectory.file(
+                "outputs/unit_test_code_coverage/${variant.name}UnitTest/$unitTestTaskName.exec"
+            )
+        )
+    }
+    variant.artifacts
+        .forScope(ScopedArtifacts.Scope.PROJECT)
+        .use(report)
+        .toGet(
+            ScopedArtifact.CLASSES,
+            ApplicationCoverageReport::classJars,
+            ApplicationCoverageReport::applicationClassDirectories
+        )
+    return report
 }
