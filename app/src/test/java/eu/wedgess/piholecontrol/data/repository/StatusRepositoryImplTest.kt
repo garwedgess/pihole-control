@@ -3,6 +3,9 @@ package eu.wedgess.piholecontrol.data.repository
 import TestDispatcherProvider
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.api.StatusApiService
+import eu.wedgess.piholecontrol.data.model.enums.PiHoleStatus
+import eu.wedgess.piholecontrol.data.model.responses.PiHoleStatusResponseData
+import eu.wedgess.piholecontrol.domain.model.BlockingChange
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
 import eu.wedgess.piholecontrol.domain.repository.StatusRepository
@@ -16,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 class StatusRepositoryImplTest {
 
@@ -119,5 +123,27 @@ class StatusRepositoryImplTest {
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isEqualTo(exception)
         coVerify { apiServiceV6.disableAdBlocking(activeConnection, any()) }
+    }
+
+    @Test
+    fun `isInEffect - compares the state and the time that is left`() = runTest {
+        val connection = ConnectionEntity.default
+        val fiveMinutes = BlockingChange.Disable(5.minutes)
+        val untilEnabled = BlockingChange.Disable(Duration.INFINITE)
+        listOf(
+            Triple(BlockingChange.Enable, PiHoleStatusResponseData(PiHoleStatus.ENABLED, timer = null), true),
+            Triple(BlockingChange.Enable, PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = null), false),
+            Triple(BlockingChange.Enable, PiHoleStatusResponseData(PiHoleStatus.UNKNOWN, timer = null), false),
+            Triple(fiveMinutes, PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = 280.5), true),
+            Triple(fiveMinutes, PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = 900.0), false),
+            Triple(fiveMinutes, PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = null), false),
+            Triple(fiveMinutes, PiHoleStatusResponseData(PiHoleStatus.ENABLED, timer = null), false),
+            Triple(untilEnabled, PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = null), true),
+            Triple(untilEnabled, PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = 280.5), false)
+        ).forEach { (change, status, isInEffect) ->
+            coEvery { apiServiceV6.fetchStatus(connection) } returns Result.success(status)
+
+            assertThat(target.isInEffect(connection, change)).isEqualTo(Result.success(isInEffect))
+        }
     }
 }

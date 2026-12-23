@@ -1,5 +1,6 @@
 package eu.wedgess.piholecontrol.presentation.app
 
+import android.os.Looper
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -15,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.domain.model.BlockingChange
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
@@ -34,6 +36,7 @@ import eu.wedgess.piholecontrol.presentation.app.viewmodel.AppViewModel
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -41,9 +44,12 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import java.io.IOException
 import java.util.UUID
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 
 /** PHC-009. Changes blocking on three Pi-holes through the real dialogs, ViewModel and use cases. */
 @RunWith(AndroidJUnit4::class)
@@ -57,11 +63,11 @@ class BlockingChangeTest {
     }
     private val connectionRepository = FakeConnectionRepository(*piHoles.toTypedArray())
     private val statusRepository = ScriptedStatusRepository()
+    private val fetchAppInfoUseCase = mockk<FetchAppInfoUseCase>(relaxed = true)
     private lateinit var viewModel: AppViewModel
 
     @Before
     fun setUp() {
-        val fetchAppInfoUseCase = mockk<FetchAppInfoUseCase>(relaxed = true)
         every { fetchAppInfoUseCase() } returns
             flowOf(PiHoleAppInfo(connections = piHoles, currentConnection = piHoles[0], status = StatusEntity.DISABLED))
         val settingsRepository = mockk<SettingsRepository>()
@@ -157,6 +163,33 @@ class BlockingChangeTest {
     }
 
     @Test
+    fun `retrying an unconfirmed or cancelled change looks before it asks again`() {
+        statusRepository.fail("Office", PiHoleRequestException.OutcomeUnknown(IOException()))
+        statusRepository.answers["Garage"] = CompletableDeferred()
+        enableEverywhere()
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.waitForIdle()
+        statusRepository.requests.clear()
+        statusRepository.answers.clear()
+        statusRepository.inEffect += "Office"
+
+        composeRule.onNodeWithText("Retry these").performClick()
+        composeRule.waitForIdle()
+
+        assertThat(statusRepository.requests).containsExactly("Garage")
+        assertThat(viewModel.uiState.value.dialogType).isEqualTo(AppDialogType.None)
+    }
+
+    @Test
+    fun `the status is read again after enabling`() {
+        enableEverywhere()
+        passRefreshDelay()
+
+        verify { fetchAppInfoUseCase.refresh() }
+    }
+
+    @Test
     fun `selecting another Pi-hole after the dialog opened does not change the targets`() {
         openEnableDialog()
         runBlocking { connectionRepository.setActiveById(piHoles[2].id) }
@@ -209,6 +242,8 @@ class BlockingChangeTest {
             .assertExists()
     }
 
+    private fun passRefreshDelay() = shadowOf(Looper.getMainLooper()).idleFor(1.seconds.toJavaDuration())
+
     private fun openEnableDialog() {
         viewModel.onEvent(AppContract.Event.ShowEnabledStatusDialog)
         composeRule.waitForIdle()
@@ -233,6 +268,9 @@ class BlockingChangeTest {
         val requests = mutableListOf<String>()
         val answers = mutableMapOf<String, CompletableDeferred<Result<StatusEntity>>>()
 
+        /** The Pi-holes where the change turns out to have been made. */
+        val inEffect = mutableSetOf<String>()
+
         fun fail(name: String, error: PiHoleRequestException) {
             answers[name] = CompletableDeferred(Result.failure(error))
         }
@@ -246,5 +284,8 @@ class BlockingChangeTest {
             error("not used")
 
         override suspend fun fetchStatus(activeConnection: ConnectionEntity) = error("not used")
+
+        override suspend fun isInEffect(connection: ConnectionEntity, change: BlockingChange) =
+            Result.success(connection.name in inEffect)
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.domain.model.BlockingChange
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
@@ -288,5 +289,7 @@ class DisableBlockingTest {
         override suspend fun fetchStatus(activeConnection: ConnectionEntity) = error("not used")
 
         override suspend fun enableAdBlocking(activeConnection: ConnectionEntity) = error("not used")
+
+        override suspend fun isInEffect(connection: ConnectionEntity, change: BlockingChange) = error("not used")
     }
 }

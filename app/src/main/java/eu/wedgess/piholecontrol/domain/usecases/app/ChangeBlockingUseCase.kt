@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.runningFold
 import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -22,6 +23,9 @@ import javax.inject.Inject
  *
  * Emits the results so far, one for each target, whenever one of them is decided. Several run at once, so that a
  * Pi-hole that is switched off does not delay the others until it times out.
+ *
+ * An earlier attempt on the `unconfirmed` Pi-holes may have worked. Repeating it there could restart a running timer or
+ * undo what someone did since, so it is only repeated where it turns out not to be in effect.
  */
 class ChangeBlockingUseCase @Inject constructor(
     private val statusRepository: StatusRepository,
@@ -30,14 +34,33 @@ class ChangeBlockingUseCase @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(
         targets: List<ConnectionEntity>,
-        change: BlockingChange
+        change: BlockingChange,
+        unconfirmed: Set<UUID> = emptySet()
     ): Flow<List<BlockingChangeResult>> = targets.asFlow()
         .flatMapMerge(MAX_REQUESTS_AT_ONCE) { target ->
-            flow { emit(BlockingChangeResult(target, changeBlockingOn(target, change))) }
+            flow {
+                val outcome = if (target.id in unconfirmed) {
+                    changeUnlessInEffect(target, change)
+                } else {
+                    changeBlockingOn(target, change)
+                }
+                emit(BlockingChangeResult(target, outcome))
+            }
         }
         .runningFold(targets.map { BlockingChangeResult(it, BlockingChangeOutcome.InProgress) }) { results, decided ->
             results.map { if (it.connection.id == decided.connection.id) decided else it }
         }
+
+    private suspend fun changeUnlessInEffect(target: ConnectionEntity, change: BlockingChange): BlockingChangeOutcome {
+        authRepository.allowSignInAgain(target.id)
+        return statusRepository.isInEffect(target, change).fold(
+            onSuccess = { if (it) BlockingChangeOutcome.Applied else changeBlockingOn(target, change) },
+            onFailure = {
+                Timber.e(it, "Failed to check an unconfirmed change")
+                BlockingChangeOutcome.Unknown
+            }
+        )
+    }
 
     private suspend fun changeBlockingOn(target: ConnectionEntity, change: BlockingChange): BlockingChangeOutcome {
         authRepository.allowSignInAgain(target.id)

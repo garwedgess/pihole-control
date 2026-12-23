@@ -146,6 +146,41 @@ class ChangeBlockingUseCaseTest {
     }
 
     @Test
+    fun `an unconfirmed change that is in effect is not made again`() = runTest {
+        val disabling = BlockingChange.Disable(5.minutes)
+        coEvery { statusRepository.isInEffect(targets[0], disabling) } returns Result.success(true)
+
+        val results = changeBlocking(targets.take(1), disabling, unconfirmed = setOf(targets[0].id)).last()
+
+        assertThat(results.single().outcome).isEqualTo(BlockingChangeOutcome.Applied)
+        coVerify(exactly = 0) { statusRepository.disableAdBlocking(any(), any()) }
+    }
+
+    @Test
+    fun `an unconfirmed change that is not in effect is made`() = runTest {
+        val disabling = BlockingChange.Disable(5.minutes)
+        coEvery { statusRepository.isInEffect(targets[0], disabling) } returns Result.success(false)
+        coEvery { statusRepository.disableAdBlocking(any(), any()) } returns Result.success(StatusEntity.DISABLED)
+
+        val results = changeBlocking(targets, disabling, unconfirmed = setOf(targets[0].id)).last()
+
+        assertThat(results.map { it.outcome }.distinct()).containsExactly(BlockingChangeOutcome.Applied)
+        targets.forEach { coVerify(exactly = 1) { statusRepository.disableAdBlocking(it, 5.minutes) } }
+        coVerify(exactly = 1) { statusRepository.isInEffect(any(), any()) }
+    }
+
+    @Test
+    fun `an unconfirmed change stays unconfirmed, and is not made again, while the state cannot be read`() = runTest {
+        coEvery { statusRepository.isInEffect(any(), any()) } returns
+            Result.failure(PiHoleRequestException.Unreachable(IOException()))
+
+        val results = changeBlocking(targets.take(1), BlockingChange.Enable, unconfirmed = setOf(targets[0].id)).last()
+
+        assertThat(results.single().outcome).isEqualTo(BlockingChangeOutcome.Unknown)
+        coVerify(exactly = 0) { statusRepository.enableAdBlocking(any()) }
+    }
+
+    @Test
     fun `durations the Pi-hole would read as endless cannot be asked for`() {
         listOf(Duration.ZERO, 999.milliseconds, (-30).minutes, Long.MIN_VALUE.milliseconds).forEach {
             assertThrows(IllegalArgumentException::class.java) { BlockingChange.Disable(it) }

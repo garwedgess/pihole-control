@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
@@ -170,16 +171,20 @@ class AppViewModel @Inject constructor(
 
     private fun retryBlockingChange() {
         val dialog = _uiState.value.dialogType as? AppDialogType.BlockingChangeProgress ?: return
-        if (!dialog.isRunning) changeBlocking(dialog.targetsWithoutSuccess, dialog.change)
+        if (!dialog.isRunning) changeBlocking(dialog.targetsWithoutSuccess, dialog.change, dialog.unconfirmedTargets)
     }
 
-    private fun changeBlocking(targets: List<ConnectionEntity>, change: BlockingChange) {
+    private fun changeBlocking(
+        targets: List<ConnectionEntity>,
+        change: BlockingChange,
+        unconfirmed: Set<UUID> = emptySet()
+    ) {
         val waiting = targets.map { BlockingChangeResult(it, BlockingChangeOutcome.InProgress) }
         var progress = AppDialogType.BlockingChangeProgress(change, waiting)
         // Replaces the dialog before the request starts, so a second tap finds nothing to confirm.
         _uiState.update { it.copy(dialogType = progress) }
         blockingChangeJob = viewModelScope.launch {
-            changeBlockingUseCase(targets, change).collect { results ->
+            changeBlockingUseCase(targets, change, unconfirmed).collect { results ->
                 progress = progress.copy(results = results)
                 _uiState.update { it.copy(dialogType = progress) }
             }

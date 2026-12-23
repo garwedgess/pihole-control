@@ -6,6 +6,7 @@ import eu.wedgess.piholecontrol.domain.model.BlockingChangeOutcome
 import eu.wedgess.piholecontrol.domain.model.BlockingChangeResult
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.utils.UiText
+import java.util.UUID
 
 sealed interface AppDialogType {
     data object None : AppDialogType
@@ -29,6 +30,12 @@ sealed interface AppDialogType {
 
         val targetsWithoutSuccess: List<ConnectionEntity> =
             results.filter { it.outcome != BlockingChangeOutcome.Applied }.map { it.connection }
+
+        /** Where the change may have been made without the app knowing it. */
+        val unconfirmedTargets: Set<UUID> = results
+            .filter { it.outcome == BlockingChangeOutcome.Unknown || it.outcome == BlockingChangeOutcome.Cancelled }
+            .map { it.connection.id }
+            .toSet()
 
         /** The same results, with everything still running given up. */
         fun cancelled() = copy(
