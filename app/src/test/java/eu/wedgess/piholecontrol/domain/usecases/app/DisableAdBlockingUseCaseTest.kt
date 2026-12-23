@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 class DisableAdBlockingUseCaseTest {
@@ -63,5 +64,16 @@ class DisableAdBlockingUseCaseTest {
         assertThat(result.exceptionOrNull()).isEqualTo(exception)
 
         coVerify { repository.disableAdBlocking(connection, duration) }
+    }
+
+    @Test
+    fun `invoke - refuses durations the Pi-hole would read as endless`() = runTest {
+        listOf(Duration.ZERO, 999.milliseconds, (-30).minutes, Long.MIN_VALUE.milliseconds).forEach { duration ->
+            val result = disableAdBlockingUseCase(ConnectionEntity.default, duration)
+
+            assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        }
+
+        coVerify(exactly = 0) { repository.disableAdBlocking(any(), any()) }
     }
 }

@@ -1,20 +1,24 @@
 package eu.wedgess.piholecontrol.domain.usecases.app
 
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
-import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
+import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
 import kotlinx.coroutines.flow.first
+import java.util.UUID
 import javax.inject.Inject
-import kotlin.time.DurationUnit
-import kotlin.time.toDuration
+import kotlin.time.Duration
 
 class DisableAdBlockingConditionalUseCase @Inject constructor(
     private val fetchShouldChangeStatusOnAllConnectionsUseCase: FetchShouldChangeStatusOnAllConnectionsUseCase,
     private val fetchAllConnectionsUseCase: FetchAllConnectionsUseCase,
-    private val observeActiveUserUseCase: ObserveActiveUserUseCase,
+    private val connectionRepository: ConnectionRepository,
     private val disableAdBlockingUseCase: DisableAdBlockingUseCase
 ) {
-    suspend operator fun invoke(duration: Long): Result<StatusEntity> {
+    /**
+     * Disables blocking on the given connection, or on every connection when the user chose that in the settings.
+     * [Duration.INFINITE] means until it is enabled again.
+     */
+    suspend operator fun invoke(connectionId: UUID, duration: Duration): Result<StatusEntity> {
         val changeForAll = fetchShouldChangeStatusOnAllConnectionsUseCase()
 
         return if (changeForAll) {
@@ -26,25 +30,16 @@ class DisableAdBlockingConditionalUseCase @Inject constructor(
                             if (acc.isFailure) {
                                 acc
                             } else {
-                                disableAdBlockingUseCase(
-                                    connection,
-                                    duration.toDuration(DurationUnit.MILLISECONDS)
-                                )
+                                disableAdBlockingUseCase(connection, duration)
                             }
                         }
                     },
                     onFailure = { Result.failure(it) }
                 )
         } else {
-            observeActiveUserUseCase()
-                .first()
+            connectionRepository.fetchById(connectionId)
                 .fold(
-                    onSuccess = { activeConnection ->
-                        disableAdBlockingUseCase(
-                            activeConnection,
-                            duration.toDuration(DurationUnit.MILLISECONDS)
-                        )
-                    },
+                    onSuccess = { connection -> disableAdBlockingUseCase(connection, duration) },
                     onFailure = { Result.failure(it) }
                 )
         }

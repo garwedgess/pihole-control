@@ -15,6 +15,8 @@ import eu.wedgess.piholecontrol.domain.usecases.connections.SetConnectionAsActiv
 import eu.wedgess.piholecontrol.presentation.app.AppContract
 import eu.wedgess.piholecontrol.presentation.app.model.AppBarState
 import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
+import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationChoice
+import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationPreset
 import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
@@ -34,6 +36,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.minutes
 
 @ExperimentalCoroutinesApi
 class AppViewModelTest {
@@ -170,9 +173,9 @@ class AppViewModelTest {
     fun `WHEN SetDisabledStatus event is received THEN disableAdBlockingConditionalUseCase should be called`() =
         runTest {
             // Given
-            val duration = 300L
+            val duration = 5.minutes
             coEvery { fetchAppInfoUseCase() } returns flowOf(mockk(relaxed = true))
-            coEvery { disableAdBlockingConditionalUseCase(duration) } returns Result.success(
+            coEvery { disableAdBlockingConditionalUseCase(any(), duration) } returns Result.success(
                 StatusEntity.ENABLED
             )
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
@@ -185,11 +188,17 @@ class AppViewModelTest {
             )
 
             // When
-            viewModel.onEvent(AppContract.Event.SetDisabledStatus(duration))
+            viewModel.onEvent(AppContract.Event.ShowDisabledStatusDialog)
+            viewModel.onEvent(
+                AppContract.Event.ChangeDisableDuration(
+                    DisableDurationChoice.Preset(DisableDurationPreset.FiveMinutes)
+                )
+            )
+            viewModel.onEvent(AppContract.Event.SetDisabledStatus)
             advanceUntilIdle()
 
             // Then
-            coVerify { disableAdBlockingConditionalUseCase(duration) }
+            coVerify { disableAdBlockingConditionalUseCase(any(), duration) }
             coVerify { fetchAppInfoUseCase.refresh() }
         }
 
@@ -307,9 +316,9 @@ class AppViewModelTest {
     fun `GIVEN usecase returns failure WHEN SetDisabledStatus event is received THEN error should be logged`() =
         runTest {
             // Given
-            val duration = 300L
+            val duration = 5.minutes
             coEvery { fetchAppInfoUseCase() } returns flowOf(mockk(relaxed = true))
-            coEvery { disableAdBlockingConditionalUseCase(duration) } returns Result.failure(
+            coEvery { disableAdBlockingConditionalUseCase(any(), duration) } returns Result.failure(
                 Exception("Test")
             )
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
@@ -322,11 +331,17 @@ class AppViewModelTest {
             )
 
             // When
-            viewModel.onEvent(AppContract.Event.SetDisabledStatus(duration))
+            viewModel.onEvent(AppContract.Event.ShowDisabledStatusDialog)
+            viewModel.onEvent(
+                AppContract.Event.ChangeDisableDuration(
+                    DisableDurationChoice.Preset(DisableDurationPreset.FiveMinutes)
+                )
+            )
+            viewModel.onEvent(AppContract.Event.SetDisabledStatus)
             advanceUntilIdle()
 
             // Then
-            coVerify { disableAdBlockingConditionalUseCase(duration) }
+            coVerify { disableAdBlockingConditionalUseCase(any(), duration) }
         }
 
     @Test
@@ -397,7 +412,7 @@ class AppViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.dialogType).isEqualTo(AppDialogType.DisableAdBlocking)
+                assertThat(result.dialogType).isInstanceOf(AppDialogType.DisableAdBlocking::class.java)
                 cancelAndConsumeRemainingEvents()
             }
         }

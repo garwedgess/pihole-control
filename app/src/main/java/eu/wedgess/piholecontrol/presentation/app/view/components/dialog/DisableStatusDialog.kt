@@ -6,40 +6,44 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationChoice
+import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationPreset
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.CustomTimePicker
-import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.DisableButtonRow
+import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.DisableDurationButton
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import java.util.concurrent.TimeUnit
+import kotlin.time.Duration
 
 @Composable
 fun DisableStatusDialog(
-    onDisableStatus: (duration: Long) -> Unit,
+    durationChoice: DisableDurationChoice,
+    onDurationChoiceChange: (DisableDurationChoice) -> Unit,
+    onDisableStatus: () -> Unit,
     onDismissDialog: () -> Unit
 ) {
-    Dialog(onDismissRequest = { onDismissDialog() }) {
+    Dialog(onDismissRequest = onDismissDialog) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             DisableStatusDialogContent(
-                onDisableStatus = { onDisableStatus(it) },
-                onDismiss = { onDismissDialog() }
+                durationChoice = durationChoice,
+                onDurationChoiceChange = onDurationChoiceChange,
+                onDisableStatus = onDisableStatus,
+                onDismiss = onDismissDialog
             )
         }
     }
@@ -47,80 +51,38 @@ fun DisableStatusDialog(
 
 @Composable
 private fun DisableStatusDialogContent(
-    onDisableStatus: (duration: Long) -> Unit,
+    durationChoice: DisableDurationChoice,
+    onDurationChoiceChange: (DisableDurationChoice) -> Unit,
+    onDisableStatus: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var showCustomTimeInput by remember {
-        mutableStateOf(false)
-    }
-    var disableTimeMillis by remember {
-        mutableLongStateOf(0L)
-    }
-    var customTimeHours by remember {
-        mutableStateOf(TextFieldValue())
-    }
-    var customTimeMinutes by remember {
-        mutableStateOf(TextFieldValue())
-    }
-
     Column(
-        modifier = Modifier.padding(PiHoleControlTheme.dimens.padding.dialogContent),
+        modifier = Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(PiHoleControlTheme.dimens.padding.dialogContent),
         verticalArrangement = Arrangement.spacedBy(PiHoleControlTheme.dimens.padding.itemContent)
     ) {
         Text(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = PiHoleControlTheme.dimens.padding.itemContentLarge),
-            text = "Disable",
+            text = stringResource(R.string.status_disable_dialog_title),
             style = MaterialTheme.typography.headlineSmall
         )
-        DisableButtonRow(
-            selectedTime = disableTimeMillis,
-            leftButtonTextResId = R.string.status_disable_btn_thirty_seconds,
-            leftValue = TimeUnit.SECONDS.toMillis(30),
-            rightButtonTextResId = R.string.status_disable_btn_one_minute,
-            rightValue = TimeUnit.MINUTES.toMillis(1),
-            onTimeClick = {
-                if (showCustomTimeInput) showCustomTimeInput = false
-                disableTimeMillis = it
-            }
+        DisableDurationButtons(
+            durationChoice = durationChoice,
+            onDurationChoiceChange = onDurationChoiceChange
         )
-        DisableButtonRow(
-            selectedTime = disableTimeMillis,
-            leftButtonTextResId = R.string.status_disable_btn_two_minutes,
-            leftValue = TimeUnit.MINUTES.toMillis(2),
-            rightButtonTextResId = R.string.status_disable_btn_five_minutes,
-            rightValue = TimeUnit.MINUTES.toMillis(5),
-            onTimeClick = {
-                if (showCustomTimeInput) showCustomTimeInput = false
-                disableTimeMillis = it
-            }
-        )
-        DisableButtonRow(
-            selectedTime = disableTimeMillis,
-            leftButtonTextResId = R.string.status_disable_btn_indefinite,
-            leftValue = Long.MAX_VALUE,
-            rightButtonTextResId = R.string.status_disable_btn_custom,
-            rightValue = Long.MIN_VALUE,
-            onTimeClick = {
-                if (it == Long.MIN_VALUE) {
-                    showCustomTimeInput = true
-                    disableTimeMillis = Long.MIN_VALUE
-                } else {
-                    if (showCustomTimeInput) showCustomTimeInput = false
-                    disableTimeMillis = it
-                }
-            }
-        )
-
-        AnimatedVisibility(visible = showCustomTimeInput) {
+        AnimatedVisibility(visible = durationChoice is DisableDurationChoice.Custom) {
+            val customChoice = durationChoice as? DisableDurationChoice.Custom ?: DisableDurationChoice.Custom()
             CustomTimePicker(
-                currentHours = customTimeHours,
-                currentMinutes = customTimeMinutes,
-                onHoursChange = { customTimeHours = it },
-                onMinutesChange = { customTimeMinutes = it }
+                currentHours = customChoice.hoursText,
+                currentMinutes = customChoice.minutesText,
+                onHoursChange = { onDurationChoiceChange(customChoice.copy(hoursText = it)) },
+                onMinutesChange = { onDurationChoiceChange(customChoice.copy(minutesText = it)) }
             )
         }
+        DurationSummary(durationChoice)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -130,28 +92,83 @@ private fun DisableStatusDialogContent(
                 Alignment.End
             )
         ) {
-            TextButton(onClick = { onDismiss() }) {
-                Text(text = "Cancel")
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.all_btn_cancel))
             }
-            TextButton(onClick = {
-                val disableDuration =
-                    if (customTimeHours.text.isNotBlank() || customTimeMinutes.text.isNotBlank()) {
-                        TimeUnit.HOURS.toMillis(customTimeHours.text.ifBlank { "00" }.toLong())
-                            .plus(
-                                TimeUnit.MINUTES.toMillis(
-                                    customTimeMinutes.text.ifBlank { "00" }
-                                        .toLong()
-                                )
-                            )
-                    } else {
-                        disableTimeMillis
-                    }
-                onDisableStatus(disableDuration)
-            }) {
-                Text(text = "Confirm")
+            TextButton(
+                onClick = onDisableStatus,
+                enabled = durationChoice.duration != null
+            ) {
+                Text(text = stringResource(R.string.all_btn_confirm))
             }
         }
     }
+}
+
+@Composable
+private fun DisableDurationButtons(
+    durationChoice: DisableDurationChoice,
+    onDurationChoiceChange: (DisableDurationChoice) -> Unit
+) {
+    DisableDurationPreset.entries.chunked(2).forEach { presetsInRow ->
+        Row(horizontalArrangement = Arrangement.spacedBy(PiHoleControlTheme.dimens.padding.itemContent)) {
+            presetsInRow.forEach { preset ->
+                val presetChoice = DisableDurationChoice.Preset(preset)
+                DisableDurationButton(
+                    text = stringResource(preset.labelResId),
+                    isSelected = durationChoice == presetChoice,
+                    onClick = { onDurationChoiceChange(presetChoice) },
+                    modifier = Modifier.weight(PiHoleControlTheme.dimens.weight.full)
+                )
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(PiHoleControlTheme.dimens.padding.itemContent)) {
+        DisableDurationButton(
+            text = stringResource(R.string.status_disable_btn_indefinite),
+            isSelected = durationChoice == DisableDurationChoice.Indefinite,
+            onClick = { onDurationChoiceChange(DisableDurationChoice.Indefinite) },
+            modifier = Modifier.weight(PiHoleControlTheme.dimens.weight.full)
+        )
+        DisableDurationButton(
+            text = stringResource(R.string.status_disable_btn_custom),
+            isSelected = durationChoice is DisableDurationChoice.Custom,
+            onClick = {
+                if (durationChoice !is DisableDurationChoice.Custom) {
+                    onDurationChoiceChange(DisableDurationChoice.Custom())
+                }
+            },
+            modifier = Modifier.weight(PiHoleControlTheme.dimens.weight.full)
+        )
+    }
+}
+
+@Composable
+private fun DurationSummary(durationChoice: DisableDurationChoice) {
+    val duration = durationChoice.duration
+    val isInvalid = durationChoice is DisableDurationChoice.Custom && !durationChoice.isBlank && duration == null
+    Text(
+        text = when {
+            durationChoice == DisableDurationChoice.None -> stringResource(R.string.status_disable_summary_none)
+            duration == null -> stringResource(R.string.status_disable_summary_custom_invalid)
+            duration.isInfinite() -> stringResource(R.string.status_disable_summary_indefinite)
+            else -> stringResource(R.string.status_disable_summary_duration, duration.inWords())
+        },
+        color = if (isInvalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium
+    )
+}
+
+@Composable
+private fun Duration.inWords(): String = toComponents { hours, minutes, seconds, _ ->
+    listOf(
+        R.plurals.duration_hours to hours.toInt(),
+        R.plurals.duration_minutes to minutes,
+        R.plurals.duration_seconds to seconds
+    )
+        .filter { (_, amount) -> amount > 0 }
+        .map { (unitResId, amount) -> pluralStringResource(unitResId, amount, amount) }
+        .joinToString(separator = " ")
 }
 
 @ThemePreview
@@ -159,6 +176,8 @@ private fun DisableStatusDialogContent(
 private fun DisableStatusDialogPreview() {
     PiHoleControlTheme {
         DisableStatusDialog(
+            durationChoice = DisableDurationChoice.Preset(DisableDurationPreset.OneMinute),
+            onDurationChoiceChange = {},
             onDisableStatus = {},
             onDismissDialog = {}
         )

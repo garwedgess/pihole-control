@@ -12,18 +12,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
+const val DISABLE_HOURS_TAG = "disable_hours"
+const val DISABLE_MINUTES_TAG = "disable_minutes"
+
 @Composable
 fun CustomTimePicker(
-    currentHours: TextFieldValue,
-    currentMinutes: TextFieldValue,
-    onHoursChange: (hours: TextFieldValue) -> Unit,
-    onMinutesChange: (minutes: TextFieldValue) -> Unit
+    currentHours: String,
+    currentMinutes: String,
+    onHoursChange: (hours: String) -> Unit,
+    onMinutesChange: (minutes: String) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -47,11 +50,9 @@ fun CustomTimePicker(
                     fontWeight = FontWeight.Normal
                 )
                 TimeTextField(
-                    type = TimePickerType.Hours,
                     value = currentHours,
-                    onValueChange = {
-                        onHoursChange(it)
-                    }
+                    onValueChange = onHoursChange,
+                    modifier = Modifier.testTag(DISABLE_HOURS_TAG)
                 )
             }
             Box(Modifier.width(24.dp)) {
@@ -68,11 +69,9 @@ fun CustomTimePicker(
                     fontWeight = FontWeight.Normal
                 )
                 TimeTextField(
-                    type = TimePickerType.Minutes,
                     value = currentMinutes,
-                    onValueChange = {
-                        onMinutesChange(it)
-                    }
+                    onValueChange = onMinutesChange,
+                    modifier = Modifier.testTag(DISABLE_MINUTES_TAG)
                 )
             }
         }

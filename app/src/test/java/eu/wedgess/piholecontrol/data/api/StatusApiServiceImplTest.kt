@@ -2,15 +2,25 @@ package eu.wedgess.piholecontrol.data.api
 
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.api.fakes.StatusMockHttpClient
+import eu.wedgess.piholecontrol.data.model.requests.PiHoleStatusRequestData
 import eu.wedgess.piholecontrol.data.model.responses.ApiErrorResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleErrorResponseData
 import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Before
 import org.junit.Test
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class StatusApiServiceImplTest {
 
@@ -96,5 +106,28 @@ class StatusApiServiceImplTest {
             .isInstanceOf(ApiErrorResponse::class.java)
         assertThat(exception.apiErrorResponse.serverError)
             .isEqualTo(PiHoleErrorResponseData.unauthorized)
+    }
+
+    @Test
+    fun `disableAdBlocking - sends whole seconds, and no timer only for an endless duration`() = runTest {
+        assertThat(sentTimerWhenDisabledFor(30.seconds)).isEqualTo(30)
+        assertThat(sentTimerWhenDisabledFor(99.hours + 59.minutes)).isEqualTo(359_940)
+        assertThat(sentTimerWhenDisabledFor(Duration.INFINITE)).isNull()
+    }
+
+    private suspend fun sentTimerWhenDisabledFor(duration: Duration): Long? {
+        var sentBody = ""
+        val client = HttpClient(
+            MockEngine { request ->
+                sentBody = request.body.toByteArray().decodeToString()
+                respond("{}")
+            }
+        ) { install(ContentNegotiation) { json() } }
+
+        StatusApiServiceImpl(client, client).disableAdBlocking(ConnectionEntity.default, duration)
+
+        val sentRequest = Json.decodeFromString<PiHoleStatusRequestData>(sentBody)
+        assertThat(sentRequest.blocking).isFalse()
+        return sentRequest.timer
     }
 }

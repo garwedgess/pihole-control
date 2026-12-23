@@ -13,8 +13,10 @@ fun AppDialogs(dialogType: AppDialogType, onEvent: (AppContract.Event) -> Unit) 
             onDismiss = { onEvent(AppContract.Event.DismissDialog) }
         )
 
-        AppDialogType.DisableAdBlocking -> DisableStatusDialog(
-            onDisableStatus = { onEvent(AppContract.Event.SetDisabledStatus(it)) },
+        is AppDialogType.DisableAdBlocking -> DisableStatusDialog(
+            durationChoice = dialogType.durationChoice,
+            onDurationChoiceChange = { onEvent(AppContract.Event.ChangeDisableDuration(it)) },
+            onDisableStatus = { onEvent(AppContract.Event.SetDisabledStatus) },
             onDismissDialog = { onEvent(AppContract.Event.DismissDialog) }
         )
     }

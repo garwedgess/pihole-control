@@ -20,12 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.window.Dialog
 import eu.wedgess.piholecontrol.R
-import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.TimePickerType
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.TimeTextField
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
@@ -39,12 +36,7 @@ fun RefreshIntervalDialog(
 ) {
     var currentSeconds by remember {
         mutableStateOf(
-            TimeUnit.MILLISECONDS.toSeconds(currentRefreshTime).toString().run {
-                TextFieldValue(
-                    text = this,
-                    selection = TextRange(this.length)
-                )
-            }
+            TimeUnit.MILLISECONDS.toSeconds(currentRefreshTime).toString()
         )
     }
     Dialog(onDismissRequest = { onDismiss() }) {
@@ -69,7 +61,6 @@ fun RefreshIntervalDialog(
                         fontWeight = FontWeight.Normal
                     )
                     TimeTextField(
-                        type = TimePickerType.Seconds,
                         value = currentSeconds,
                         onValueChange = {
                             currentSeconds = it
@@ -89,7 +80,7 @@ fun RefreshIntervalDialog(
                         Text(text = stringResource(R.string.all_btn_cancel))
                     }
                     TextButton(onClick = {
-                        onConfirmRefreshInterval(TimeUnit.SECONDS.toMillis(currentSeconds.text.toLong()))
+                        onConfirmRefreshInterval(TimeUnit.SECONDS.toMillis(currentSeconds.toLong()))
                     }) {
                         Text(text = stringResource(R.string.all_btn_confirm))
                     }

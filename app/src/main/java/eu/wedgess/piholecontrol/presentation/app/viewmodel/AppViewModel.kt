@@ -13,6 +13,7 @@ import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUs
 import eu.wedgess.piholecontrol.domain.usecases.connections.SetConnectionAsActiveUseCase
 import eu.wedgess.piholecontrol.presentation.app.AppContract
 import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
+import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationChoice
 import eu.wedgess.piholecontrol.presentation.app.model.withAppInfo
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import kotlinx.coroutines.Job
@@ -75,7 +76,8 @@ class AppViewModel @Inject constructor(
                 it.copy(dialogType = AppDialogType.None)
             }
 
-            is AppContract.Event.SetDisabledStatus -> setDisableAdBlocking(event.duration)
+            is AppContract.Event.ChangeDisableDuration -> changeDisableDuration(event.choice)
+            AppContract.Event.SetDisabledStatus -> setDisableAdBlocking()
             is AppContract.Event.OnConnectionSelected -> setConnectionActive(event.mihHole)
             AppContract.Event.SetEnabledStatus -> setEnableAdBlocking()
             AppContract.Event.ShowEnabledStatusDialog -> _uiState.update {
@@ -83,7 +85,7 @@ class AppViewModel @Inject constructor(
             }
 
             AppContract.Event.ShowDisabledStatusDialog -> _uiState.update {
-                it.copy(dialogType = AppDialogType.DisableAdBlocking)
+                it.copy(dialogType = AppDialogType.DisableAdBlocking(uiState.value.appInfo.currentConnection.id))
             }
 
             is AppContract.Event.UpdateAppBarState -> {
@@ -139,11 +141,21 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    private fun setDisableAdBlocking(duration: Long) {
+    private fun changeDisableDuration(choice: DisableDurationChoice) {
+        _uiState.update {
+            val dialog = it.dialogType as? AppDialogType.DisableAdBlocking ?: return
+            it.copy(dialogType = dialog.copy(durationChoice = choice))
+        }
+    }
+
+    private fun setDisableAdBlocking() {
+        val dialog = _uiState.value.dialogType as? AppDialogType.DisableAdBlocking ?: return
+        val duration = dialog.durationChoice.duration ?: return
+        // Closed before the request starts, so a second tap finds nothing to confirm.
         _uiState.update { it.copy(dialogType = AppDialogType.None) }
         viewModelScope.launch {
-            disableAdBlockingConditionalUseCase(duration)
-                .onFailure { }
+            disableAdBlockingConditionalUseCase(dialog.connectionId, duration)
+                .onFailure { Timber.e(it, "Failed to disable blocking") }
                 .onSuccess {
                     delay(REFRESH_DELAY)
                     fetchAppInfoUseCase.refresh()

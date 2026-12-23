@@ -247,6 +247,23 @@
     <string name="scanner_dialog_title_scan_token">Scan API Token</string>
     <string name="scanner_dialog_hint_scan_token"><![CDATA[This can be found at \"Settings > API / Web Interface > Show API token\"]]></string>
     <string name="error_connection_not_found">Connection Not Found</string>
+    <string name="status_disable_dialog_title">Disable</string>
+    <string name="status_disable_summary_none">Choose how long blocking stays off.</string>
+    <string name="status_disable_summary_duration">Blocking turns back on after %s.</string>
+    <string name="status_disable_summary_indefinite">Blocking stays off until you turn it on again.</string>
+    <string name="status_disable_summary_custom_invalid">Enter at least 1 minute, and at most 99 hours and 59 minutes.</string>
+    <plurals name="duration_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="duration_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
     <string name="status_disable_btn_thirty_seconds">30 seconds</string>
     <string name="status_disable_btn_one_minute">1 minute</string>
     <string name="status_disable_btn_two_minutes">2 minutes</string>
