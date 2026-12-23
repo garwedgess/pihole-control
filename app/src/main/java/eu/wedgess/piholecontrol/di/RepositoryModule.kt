@@ -16,6 +16,7 @@ import eu.wedgess.piholecontrol.data.api.StatisticsApiService
 import eu.wedgess.piholecontrol.data.api.StatusApiService
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.model.UserPreferences
+import eu.wedgess.piholecontrol.data.network.ConnectionSessions
 import eu.wedgess.piholecontrol.data.repository.AuthRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.ConnectionRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.DashboardRepositoryImpl
@@ -27,7 +28,6 @@ import eu.wedgess.piholecontrol.data.repository.LogsRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.SettingsRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.StatisticsRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.StatusRepositoryImpl
-import eu.wedgess.piholecontrol.data.repository.TokenRefresher
 import eu.wedgess.piholecontrol.domain.repository.AuthRepository
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.domain.repository.DashboardRepository
@@ -74,10 +74,12 @@ object RepositoryModule {
     @Singleton
     fun provideConnectionRepository(
         connectionVersion6Dao: ConnectionDao,
+        connectionSessions: ConnectionSessions,
         dispatcherProvider: DispatcherProvider
     ): ConnectionRepository =
         ConnectionRepositoryImpl(
             connectionVersion6Dao,
+            connectionSessions,
             dispatcherProvider
         )
 
@@ -125,9 +127,10 @@ object RepositoryModule {
     @Singleton
     fun provideAuthRepository(
         api: AuthApiService,
+        connectionSessions: ConnectionSessions,
         dispatcherProvider: DispatcherProvider
     ): AuthRepository =
-        AuthRepositoryImpl(api, dispatcherProvider)
+        AuthRepositoryImpl(api, connectionSessions, dispatcherProvider)
 
     @Provides
     @Singleton
@@ -136,12 +139,4 @@ object RepositoryModule {
         dispatcherProvider: DispatcherProvider
     ): GroupRepository =
         GroupRepositoryImpl(api, dispatcherProvider)
-
-    @Provides
-    @Singleton
-    fun provideTokenRefresher(
-        api: AuthApiService,
-        dispatcherProvider: DispatcherProvider
-    ): TokenRefresher =
-        AuthRepositoryImpl(api, dispatcherProvider)
 }

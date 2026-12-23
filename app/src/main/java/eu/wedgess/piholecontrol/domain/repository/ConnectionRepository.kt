@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
 interface ConnectionRepository {
-    suspend fun insert(connection: ConnectionEntity): Result<Unit>
+    suspend fun insert(connection: ConnectionEntity, sessionId: String): Result<Unit>
     fun fetchAll(): Flow<Result<List<ConnectionEntity>>>
     fun fetchActiveFlow(): Flow<Result<ConnectionEntity>>
     suspend fun checkHasConnections(): Result<Boolean>

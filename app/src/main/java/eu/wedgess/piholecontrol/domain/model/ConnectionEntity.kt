@@ -3,6 +3,7 @@ package eu.wedgess.piholecontrol.domain.model
 import io.ktor.http.URLProtocol
 import java.util.UUID
 
+/** Where a Pi-hole is and how to sign in to it. Its session is kept in the database only, see `ConnectionSessions`. */
 data class ConnectionEntity(
     val id: UUID,
     val name: String,
@@ -11,7 +12,6 @@ data class ConnectionEntity(
     val port: Int,
     val password: String,
     val apiPath: String,
-    val sid: String,
     val authUsername: String,
     val authPassword: String,
     val authRealm: String,
@@ -22,7 +22,7 @@ data class ConnectionEntity(
 
     val hasAuthCredentials: Boolean get() = authUsername.isNotBlank() && authPassword.isNotBlank()
 
-    /** Leaves out the passwords and the session id, which the generated version would print. */
+    /** Leaves out the passwords, which the generated version would print. */
     override fun toString(): String = "ConnectionEntity(id=$id)"
 
     companion object {
@@ -34,7 +34,6 @@ data class ConnectionEntity(
             port = 80,
             password = "",
             apiPath = "/api",
-            sid = "",
             authUsername = "",
             authPassword = "",
             authRealm = "",

@@ -23,7 +23,7 @@ class FilterRulesApiServiceImplTest {
     fun setup() {
         defaultHttpClient = FiltersMockHttpClient.mockSuccessHttpClient()
         trustAllCertsHttpClient = FiltersMockHttpClient.mockErrorHttpClient()
-        target = FilterRulesApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        target = FilterRulesApiServiceImpl(requestExecutor(defaultHttpClient, trustAllCertsHttpClient))
     }
 
     @Test

@@ -18,7 +18,6 @@ class HttpRequestBuilderExtTest {
             protocol = URLProtocol.HTTPS,
             host = "my-pihole.local",
             port = 8080,
-            sid = "session-id",
             password = "password",
             apiPath = "/api",
             trustAllCerts = false,
@@ -31,7 +30,7 @@ class HttpRequestBuilderExtTest {
         val requestBuilder = HttpRequestBuilder()
         val testPath = "/stats/summary"
 
-        requestBuilder.fetchBaseRequestInfo(connection, testPath)
+        requestBuilder.fetchBaseRequestInfo(connection, testPath, sessionId = "session-id")
         val requestData = requestBuilder.build()
 
         assertThat(requestData.url.protocol).isEqualTo(URLProtocol.HTTPS)
@@ -50,7 +49,6 @@ class HttpRequestBuilderExtTest {
             protocol = URLProtocol.HTTP,
             host = "192.168.1.10",
             port = 80,
-            sid = "session-id",
             password = "password",
             apiPath = "/api",
             trustAllCerts = false,
@@ -63,7 +61,7 @@ class HttpRequestBuilderExtTest {
         val requestBuilder = HttpRequestBuilder()
         val testPath = "/stats/summary"
 
-        requestBuilder.fetchBaseRequestInfo(connection, testPath)
+        requestBuilder.fetchBaseRequestInfo(connection, testPath, sessionId = "session-id")
         val requestData = requestBuilder.build()
 
         assertThat(requestData.url.protocol).isEqualTo(URLProtocol.HTTP)
@@ -82,7 +80,6 @@ class HttpRequestBuilderExtTest {
             protocol = URLProtocol.HTTP,
             host = "192.168.1.10",
             port = 80,
-            sid = "session-id",
             password = "password",
             apiPath = "/api",
             trustAllCerts = false,
@@ -95,7 +92,7 @@ class HttpRequestBuilderExtTest {
         val requestBuilder = HttpRequestBuilder()
         val testPath = "/stats/summary"
 
-        requestBuilder.fetchBaseRequestInfo(connection, testPath)
+        requestBuilder.fetchBaseRequestInfo(connection, testPath, sessionId = "session-id")
         val requestData = requestBuilder.build()
 
         assertThat(requestData.url.protocol).isEqualTo(URLProtocol.HTTP)
@@ -104,5 +101,14 @@ class HttpRequestBuilderExtTest {
         assertThat(requestData.url.encodedPath).isEqualTo(connection.apiPath + testPath)
         assertThat(requestData.headers["sid"]).isEqualTo("session-id")
         assertThat(requestData.headers["Authorization"]).isEqualTo("Basic YWRtaW46cGFzc3dvcmQ=")
+    }
+
+    @Test
+    fun `fetchBaseRequestInfo - sends no session when none is given`() = runTest {
+        val requestBuilder = HttpRequestBuilder()
+
+        requestBuilder.fetchBaseRequestInfo(ConnectionEntity.default, "/auth")
+
+        assertThat(requestBuilder.build().headers["sid"]).isNull()
     }
 }

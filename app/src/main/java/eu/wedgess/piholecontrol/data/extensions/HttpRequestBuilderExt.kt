@@ -9,10 +9,10 @@ import io.ktor.http.encodedPath
 
 const val SID_HEADER = "sid"
 
-suspend inline fun HttpRequestBuilder.fetchBaseRequestInfo(
+suspend fun HttpRequestBuilder.fetchBaseRequestInfo(
     activeConnection: ConnectionEntity,
     path: String,
-    noinline configureRequest: (HttpRequestBuilder.() -> Unit)? = null
+    sessionId: String? = null
 ): HttpRequestBuilder {
     url {
         protocol = activeConnection.protocol
@@ -20,7 +20,7 @@ suspend inline fun HttpRequestBuilder.fetchBaseRequestInfo(
         encodedPath = activeConnection.apiPath + path
         port = activeConnection.port
     }
-    header(SID_HEADER, activeConnection.sid)
+    sessionId?.let { header(SID_HEADER, it) }
     if (activeConnection.hasAuthCredentials) {
         val basicAuthProvider = BasicAuthProvider(
             credentials = {
@@ -34,6 +34,5 @@ suspend inline fun HttpRequestBuilder.fetchBaseRequestInfo(
         )
         basicAuthProvider.addRequestHeaders(this)
     }
-    configureRequest?.invoke(this)
     return this
 }

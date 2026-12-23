@@ -22,7 +22,7 @@ class GroupApiServiceImplTest {
     fun setup() {
         defaultHttpClient = GroupsMockHttpClient.mockSuccessHttpClient()
         trustAllCertsHttpClient = GroupsMockHttpClient.mockErrorHttpClient()
-        target = GroupApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        target = GroupApiServiceImpl(requestExecutor(defaultHttpClient, trustAllCertsHttpClient))
     }
 
     @Test

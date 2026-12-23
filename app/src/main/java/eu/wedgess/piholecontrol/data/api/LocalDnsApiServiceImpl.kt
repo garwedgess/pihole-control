@@ -1,40 +1,28 @@
 package eu.wedgess.piholecontrol.data.api
 
-import eu.wedgess.piholecontrol.data.extensions.fetchBaseRequestInfo
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLocalDnsResponseData
-import eu.wedgess.piholecontrol.data.utils.requestResult
-import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
-import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
+import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod
 import io.ktor.http.encodeURLPath
+import javax.inject.Inject
 
-class LocalDnsApiServiceImpl(
-    @DefaultHttpClient private val defaultHttpClient: HttpClient,
-    @TrustAllCertificatesHttpClient private val trustAllCertsHttpClient: HttpClient
+class LocalDnsApiServiceImpl @Inject constructor(
+    private val requestExecutor: PiHoleRequestExecutor
 ) : LocalDnsApiService {
 
     override suspend fun fetchLocalDnsRecords(
         connection: ConnectionEntity
     ): PiHoleApiResult<PiHoleLocalDnsResponseData> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(connection, path = LOCAL_DNS_HOSTS_ENDPOINT)
-        }
+        return requestExecutor.execute(connection, LOCAL_DNS_HOSTS_ENDPOINT)
     }
 
     override suspend fun addLocalDnsRecord(
         connection: ConnectionEntity,
         value: String
     ): PiHoleApiResult<Unit> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(
-                connection,
-                path = "$LOCAL_DNS_HOSTS_MODIFY_ENDPOINT/${value.encodeURLPath()}"
-            )
+        return requestExecutor.execute(connection, "$LOCAL_DNS_HOSTS_MODIFY_ENDPOINT/${value.encodeURLPath()}") {
             method = HttpMethod.Put
         }
     }
@@ -43,12 +31,7 @@ class LocalDnsApiServiceImpl(
         connection: ConnectionEntity,
         value: String
     ): PiHoleApiResult<Unit> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(
-                connection,
-                path = "$LOCAL_DNS_HOSTS_MODIFY_ENDPOINT/${value.encodeURLPath()}"
-            )
+        return requestExecutor.execute(connection, "$LOCAL_DNS_HOSTS_MODIFY_ENDPOINT/${value.encodeURLPath()}") {
             method = HttpMethod.Delete
         }
     }

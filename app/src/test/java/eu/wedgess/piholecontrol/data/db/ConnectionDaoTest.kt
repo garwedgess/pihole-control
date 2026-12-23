@@ -1,18 +1,12 @@
 package eu.wedgess.piholecontrol.data.db
 
 import TestDispatcherProvider
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import app.cash.sqldelight.db.SqlDriver
-import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.google.common.truth.Truth.assertThat
-import eu.wedgess.piholecontrol.Connection
 import eu.wedgess.piholecontrol.data.PiHoleControlDatabase
 import eu.wedgess.piholecontrol.data.mappers.toData
-import eu.wedgess.piholecontrol.data.utils.sqldelight.portAdapter
-import eu.wedgess.piholecontrol.data.utils.sqldelight.protocolAdapter
-import eu.wedgess.piholecontrol.data.utils.sqldelight.uuidAdapter
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.fakes.InMemoryDatabase
 import io.ktor.http.URLProtocol
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -32,20 +26,9 @@ class ConnectionDaoTest {
 
     @Before
     fun setUp() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        driver = AndroidSqliteDriver(
-            PiHoleControlDatabase.Schema,
-            context,
-            null
-        )
-        database = PiHoleControlDatabase(
-            driver = driver,
-            ConnectionAdapter = Connection.Adapter(
-                IdAdapter = uuidAdapter,
-                ProtocolAdapter = protocolAdapter,
-                PortAdapter = portAdapter
-            )
-        )
+        val inMemoryDatabase = InMemoryDatabase()
+        driver = inMemoryDatabase.driver
+        database = inMemoryDatabase.database
         dao = ConnectionDao(database, TestDispatcherProvider())
     }
 
@@ -227,6 +210,62 @@ class ConnectionDaoTest {
 
         // Then returns false
         assertThat(isNotEmpty).isFalse()
+    }
+
+    @Test
+    fun `renaming a connection keeps its session`() {
+        val connection = ConnectionEntity.default
+        dao.insert(connection.toData(sessionId = "session-id"))
+
+        dao.update(connection.copy(name = "New name").toData())
+
+        assertThat(dao.fetchById(connection.id).Name).isEqualTo("New name")
+        assertThat(dao.fetchById(connection.id).Sid).isEqualTo("session-id")
+    }
+
+    @Test
+    fun `changing the server or a password removes the session`() {
+        listOf<ConnectionEntity.() -> ConnectionEntity>(
+            { copy(host = "other.host") },
+            { copy(port = port + 1) },
+            { copy(password = "other-password") },
+            { copy(apiPath = "/other") },
+            { copy(authPassword = "other-proxy-password") },
+            { copy(trustAllCerts = !trustAllCerts) }
+        ).forEach { change ->
+            val connection = ConnectionEntity.default.copy(id = UUID.randomUUID())
+            dao.insert(connection.toData(sessionId = "session-id"))
+
+            dao.update(connection.change().toData())
+
+            assertThat(dao.fetchById(connection.id).Sid).isEmpty()
+        }
+    }
+
+    @Test
+    fun `storing a session changes nothing else and only this connection`() {
+        val connection = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val otherConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        listOf(connection, otherConnection).forEach { dao.insert(it.toData(sessionId = "old")) }
+        val rowBefore = dao.fetchById(connection.id)
+
+        val isStored = dao.storeSession(connection.toData(), "new")
+
+        assertThat(isStored).isTrue()
+        assertThat(dao.fetchById(connection.id)).isEqualTo(rowBefore.copy(Sid = "new"))
+        assertThat(dao.fetchById(otherConnection.id).Sid).isEqualTo("old")
+    }
+
+    @Test
+    fun `a session is not stored for a connection that was edited or removed`() {
+        val connection = ConnectionEntity.default
+        assertThat(dao.storeSession(connection.toData(), "new")).isFalse()
+        dao.insert(connection.toData(sessionId = "old"))
+        dao.update(connection.copy(host = "other.host").toData())
+
+        assertThat(dao.storeSession(connection.toData(), "new")).isFalse()
+
+        assertThat(dao.fetchById(connection.id).Sid).isEmpty()
     }
 
     private fun insertTestConnection(id: UUID, active: Boolean = false) {

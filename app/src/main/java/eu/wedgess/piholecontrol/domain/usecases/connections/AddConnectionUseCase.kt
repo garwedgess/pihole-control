@@ -7,7 +7,7 @@ import javax.inject.Inject
 class AddConnectionUseCase @Inject constructor(
     private val repository: ConnectionRepository
 ) {
-    suspend operator fun invoke(connectionInfo: ConnectionEntity): Result<Unit> {
-        return repository.insert(connectionInfo)
+    suspend operator fun invoke(connectionInfo: ConnectionEntity, sessionId: String): Result<Unit> {
+        return repository.insert(connectionInfo, sessionId)
     }
 }

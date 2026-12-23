@@ -22,8 +22,7 @@ import eu.wedgess.piholecontrol.data.api.StatisticsApiService
 import eu.wedgess.piholecontrol.data.api.StatisticsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.StatusApiService
 import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
-import eu.wedgess.piholecontrol.di.annotations.AuthHttpClient
-import eu.wedgess.piholecontrol.di.annotations.AuthTrustAllCertificatesHttpClient
+import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
 import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
 import io.ktor.client.HttpClient
@@ -36,71 +35,56 @@ object ServicesModule {
     @Provides
     @Singleton
     fun provideStatusApiService(
-        @DefaultHttpClient defaultHttpClient: HttpClient,
-        @TrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
-    ): StatusApiService = StatusApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        requestExecutor: PiHoleRequestExecutor
+    ): StatusApiService = StatusApiServiceImpl(requestExecutor)
 
     @Provides
     @Singleton
     fun provideDashboardApi(
-        @DefaultHttpClient defaultHttpClient: HttpClient,
-        @TrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
-    ): DashboardApiService =
-        DashboardApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        requestExecutor: PiHoleRequestExecutor
+    ): DashboardApiService = DashboardApiServiceImpl(requestExecutor)
 
     @Provides
     @Singleton
     fun provideDiagnosisApi(
-        @DefaultHttpClient defaultHttpClient: HttpClient,
-        @TrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
-    ): DiagnosisApiService =
-        DiagnosisApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        requestExecutor: PiHoleRequestExecutor
+    ): DiagnosisApiService = DiagnosisApiServiceImpl(requestExecutor)
 
     @Provides
     @Singleton
     fun provideFiltersApi(
-        @DefaultHttpClient defaultHttpClient: HttpClient,
-        @TrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
-    ): FilterRulesApiService =
-        FilterRulesApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        requestExecutor: PiHoleRequestExecutor
+    ): FilterRulesApiService = FilterRulesApiServiceImpl(requestExecutor)
 
     @Provides
     @Singleton
     fun provideLocalDnsApi(
-        @DefaultHttpClient defaultHttpClient: HttpClient,
-        @TrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
-    ): LocalDnsApiService =
-        LocalDnsApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        requestExecutor: PiHoleRequestExecutor
+    ): LocalDnsApiService = LocalDnsApiServiceImpl(requestExecutor)
 
     @Provides
     @Singleton
     fun provideLogsApi(
-        @DefaultHttpClient defaultHttpClient: HttpClient,
-        @TrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
-    ): LogsApiService =
-        LogsApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        requestExecutor: PiHoleRequestExecutor
+    ): LogsApiService = LogsApiServiceImpl(requestExecutor)
 
     @Provides
     @Singleton
     fun provideStatisticsApi(
-        @DefaultHttpClient defaultHttpClient: HttpClient,
-        @TrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
-    ): StatisticsApiService =
-        StatisticsApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        requestExecutor: PiHoleRequestExecutor
+    ): StatisticsApiService = StatisticsApiServiceImpl(requestExecutor)
 
     @Provides
     @Singleton
     fun provideAuthApi(
-        @AuthHttpClient defaultHttpClient: HttpClient,
-        @AuthTrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
+        @DefaultHttpClient defaultHttpClient: HttpClient,
+        @TrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
     ): AuthApiService =
         AuthApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
 
     @Provides
     @Singleton
     fun provideGroupApi(
-        @AuthHttpClient defaultHttpClient: HttpClient,
-        @AuthTrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
-    ): GroupApiService =
-        GroupApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        requestExecutor: PiHoleRequestExecutor
+    ): GroupApiService = GroupApiServiceImpl(requestExecutor)
 }

@@ -1,7 +1,12 @@
 package eu.wedgess.piholecontrol.data.api
 
 import eu.wedgess.piholecontrol.Connection
+import eu.wedgess.piholecontrol.data.network.ConnectionSessions
+import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import io.ktor.client.HttpClient
+import io.mockk.coEvery
+import io.mockk.mockk
 import java.io.File
 
 internal fun loadJson(directory: String, fileName: String): String {
@@ -16,7 +21,7 @@ fun ConnectionEntity.toConnection() = Connection(
     Port = this.port,
     Password = this.password,
     ApiPath = this.apiPath,
-    Sid = this.sid,
+    Sid = "",
     AuthUserName = this.authUsername,
     AuthPassword = this.authPassword,
     AuthRealm = this.authRealm,
@@ -24,3 +29,14 @@ fun ConnectionEntity.toConnection() = Connection(
     IsDeleted = this.isDeleted,
     Active = this.isActive
 )
+
+/** Sends requests with fixed sessions, for tests of what an API service sends and reads. */
+internal fun requestExecutor(
+    defaultHttpClient: HttpClient,
+    trustAllCertsHttpClient: HttpClient
+): PiHoleRequestExecutor {
+    val connectionSessions = mockk<ConnectionSessions>()
+    coEvery { connectionSessions.currentSessionId(any()) } returns "session-id"
+    coEvery { connectionSessions.renewSession(any(), any()) } returns "renewed-session-id"
+    return PiHoleRequestExecutor(defaultHttpClient, trustAllCertsHttpClient, connectionSessions)
+}

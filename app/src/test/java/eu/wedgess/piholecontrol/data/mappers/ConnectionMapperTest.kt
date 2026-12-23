@@ -60,7 +60,6 @@ class ConnectionMapperTest {
         assertThat(connectionEntity.protocol).isEqualTo(URLProtocol.HTTP)
         assertThat(connectionEntity.host).isEqualTo("pi.hole")
         assertThat(connectionEntity.port).isEqualTo(80)
-        assertThat(connectionEntity.sid).isEqualTo("session-id")
         assertThat(connectionEntity.password).isEqualTo("password")
         assertThat(connectionEntity.authUsername).isEqualTo("admin")
         assertThat(connectionEntity.authPassword).isEqualTo("password")
@@ -68,5 +67,15 @@ class ConnectionMapperTest {
         assertThat(connectionEntity.trustAllCerts).isTrue()
         assertThat(connectionEntity.isDeleted).isFalse()
         assertThat(connectionEntity.isActive).isTrue()
+    }
+
+    @Test
+    fun `toData - keeps every field and takes the session separately`() {
+        val connection = ConnectionEntity.default.copy(name = "Office", host = "192.0.2.1", trustAllCerts = true)
+
+        val row = connection.toData(sessionId = "session-id")
+
+        assertThat(row.Sid).isEqualTo("session-id")
+        assertThat(row.toEntity()).isEqualTo(connection)
     }
 }

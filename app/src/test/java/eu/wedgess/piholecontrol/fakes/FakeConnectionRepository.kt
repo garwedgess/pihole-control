@@ -13,7 +13,7 @@ class FakeConnectionRepository(vararg connections: ConnectionEntity) : Connectio
     private val storedConnections = MutableStateFlow(connections.toList())
     private val activeConnectionId = MutableStateFlow(connections.first().id)
 
-    override suspend fun insert(connection: ConnectionEntity): Result<Unit> =
+    override suspend fun insert(connection: ConnectionEntity, sessionId: String): Result<Unit> =
         Result.success(storedConnections.run { value = value + connection })
 
     override fun fetchAll(): Flow<Result<List<ConnectionEntity>>> = storedConnections.map { Result.success(it) }

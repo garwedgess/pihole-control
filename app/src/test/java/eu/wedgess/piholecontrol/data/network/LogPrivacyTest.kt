@@ -12,11 +12,13 @@ import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.LocalDnsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.LogsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
+import eu.wedgess.piholecontrol.data.db.ConnectionDao
+import eu.wedgess.piholecontrol.data.mappers.toData
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType
-import eu.wedgess.piholecontrol.data.repository.AuthRepositoryImpl
 import eu.wedgess.piholecontrol.di.NetworkModule
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
+import eu.wedgess.piholecontrol.fakes.FakePiHole
+import eu.wedgess.piholecontrol.fakes.InMemoryDatabase
 import eu.wedgess.piholecontrol.utils.PrivateLogTree
 import io.ktor.http.URLProtocol
 import kotlinx.coroutines.runBlocking
@@ -39,11 +41,13 @@ class LogPrivacyTest {
 
     private val server = MockWebServer()
     private lateinit var connection: ConnectionEntity
-    private lateinit var connectionRepository: FakeConnectionRepository
+    private lateinit var requestExecutor: PiHoleRequestExecutor
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
-    private val authClient = NetworkModule.provideAuthHttpClient(NetworkModule.provideAuthOkHttpClient(), context)
-    private val authApi = AuthApiServiceImpl(authClient, authClient)
+    private val httpClient = NetworkModule.provideHttpClient(NetworkModule.provideOkHttpClient(), context)
+    private val authApi = AuthApiServiceImpl(httpClient, httpClient)
+    private val inMemoryDatabase = InMemoryDatabase()
+    private val connectionDao = ConnectionDao(inMemoryDatabase.database, TestDispatcherProvider())
 
     @Before
     fun setUp() {
@@ -54,17 +58,22 @@ class LogPrivacyTest {
             host = server.hostName,
             port = server.port,
             password = "marker-password",
-            sid = "marker-old-session",
             authUsername = "marker-user",
             authPassword = "marker-proxy-password"
         )
-        connectionRepository = FakeConnectionRepository(connection)
+        connectionDao.insert(connection.toData(sessionId = "marker-old-session"))
+        requestExecutor = PiHoleRequestExecutor(
+            defaultHttpClient = httpClient,
+            trustAllCertificatesHttpClient = httpClient,
+            connectionSessions = ConnectionSessions(connectionDao, authApi, TestDispatcherProvider())
+        )
     }
 
     @After
     fun tearDown() {
         Timber.uprootAll()
         server.close()
+        inMemoryDatabase.driver.close()
     }
 
     @Test
@@ -95,14 +104,14 @@ class LogPrivacyTest {
     @Test
     fun `renewing an expired session is logged without either session id`() = runBlocking {
         plantDebugLog()
-        server.enqueue(errorResponse(code = 401))
+        server.enqueue(FakePiHole.unauthorized())
         server.enqueue(sessionResponse())
         server.enqueue(jsonResponse("""{"blocking":"enabled","timer":null,"took":0.1}"""))
 
-        StatusApiServiceImpl(apiClient(), apiClient()).fetchStatus(connection)
+        StatusApiServiceImpl(requestExecutor).fetchStatus(connection)
 
         assertThat(server.requestCount).isEqualTo(3)
-        assertThat(connectionRepository.fetchActive().getOrThrow().sid).isEqualTo("marker-session")
+        assertThat(connectionDao.fetchById(connection.id).Sid).isEqualTo("marker-session")
         assertLogIsPrivate()
         assertThat(log()).contains("GET /api/dns/blocking returned 200")
     }
@@ -110,14 +119,13 @@ class LogPrivacyTest {
     @Test
     fun `rules, DNS records and log filters are left out of logged addresses`() = runBlocking {
         plantDebugLog()
-        val client = apiClient()
         repeat(3) { server.enqueue(errorResponse(code = 400)) }
 
-        FilterRulesApiServiceImpl(client, client)
+        FilterRulesApiServiceImpl(requestExecutor)
             .removeFilterRule(connection, "marker-domain.example", PiHoleFilterRuleType.DENY).logFailure()
-        LocalDnsApiServiceImpl(client, client)
+        LocalDnsApiServiceImpl(requestExecutor)
             .addLocalDnsRecord(connection, "192.0.2.1 marker-host.example").logFailure()
-        LogsApiServiceImpl(client, client).fetchLogs(
+        LogsApiServiceImpl(requestExecutor).fetchLogs(
             connection = connection,
             limit = 10,
             domain = "marker-domain.example",
@@ -142,7 +150,8 @@ class LogPrivacyTest {
 
         val session = authApi.generateSessionId(connection)
 
-        assertThat(session.exceptionOrNull()).hasMessageThat().contains("marker")
+        assertThat(session.exceptionOrNull()).hasMessageThat().doesNotContain("marker")
+        assertThat(session.exceptionOrNull()).hasCauseThat().hasMessageThat().contains("marker")
         session.logFailure()
         assertLogIsPrivate()
         assertThat(log()).contains("JsonDecodingException")
@@ -181,16 +190,6 @@ class LogPrivacyTest {
 
     private fun plantDebugLog() = Timber.plant(PrivateLogTree(Log.VERBOSE))
 
-    private fun apiClient() = NetworkModule.provideHttpClient(
-        NetworkModule.provideOkHttpClient(
-            NetworkModule.provideSessionIdAuthenticator(
-                AuthRepositoryImpl(authApi, TestDispatcherProvider()),
-                connectionRepository
-            )
-        ),
-        context
-    )
-
     private fun Result<*>.logFailure() {
         Timber.e(checkNotNull(exceptionOrNull()), "Request failed")
     }
@@ -210,7 +209,6 @@ class LogPrivacyTest {
     private fun assertRequestReachedServerWithSecrets() {
         val request = server.takeRequest()
         assertThat(request.body?.utf8()).contains("marker-password")
-        assertThat(request.headers["sid"]).isEqualTo("marker-old-session")
         assertThat(request.headers["Authorization"]).isNotNull()
     }
 

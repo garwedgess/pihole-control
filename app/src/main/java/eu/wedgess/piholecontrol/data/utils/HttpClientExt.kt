@@ -3,73 +3,47 @@ package eu.wedgess.piholecontrol.data.utils
 import eu.wedgess.piholecontrol.data.model.responses.ApiErrorResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleErrorResponseData
 import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
-import eu.wedgess.piholecontrol.utils.extensions.resultOf
-import io.ktor.client.HttpClient
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import io.ktor.client.call.body
-import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.ResponseException
-import io.ktor.client.plugins.ServerResponseException
-import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.request.request
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
-import kotlinx.serialization.SerializationException
 
-internal suspend inline fun <reified T> HttpClient.requestResult(
-    block: HttpRequestBuilder.() -> Unit
-): Result<T> {
-    return resultOf {
-        val response = request { block() }
-        response.handleResponse<T>()
-    }.recoverCatching { e ->
-        throw handleRecovery(e)
-    }
+/** Turns the answer into [T], or every failure into an exception whose message can be shown. */
+internal suspend inline fun <reified T> apiResult(sendRequest: () -> HttpResponse): Result<T> = try {
+    Result.success(sendRequest().handleResponse<T>())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Result.failure(e.toShowableException())
 }
 
-private suspend fun handleRecovery(e: Throwable): Throwable {
-    return when (e) {
-        is ClientRequestException -> handleClientError(e)
-        is ServerResponseException -> handleServerError(e)
-        is IOException -> Exception("Network error occurred: ${e.message}", e)
-        is SerializationException -> Exception("Serialization error: ${e.message}", e)
-        else -> Exception("Unknown error occurred: ${e.message}", e)
-    }
+@PublishedApi
+internal suspend fun Exception.toShowableException(): Throwable = when (this) {
+    is PiHoleRequestException, is ApiErrorThrowable -> this
+    is ResponseException -> toApiError()
+    is IOException -> PiHoleRequestException.Unreachable(this)
+    else -> PiHoleRequestException.UnexpectedAnswer("The Pi-hole sent an answer the app cannot read.", this)
 }
 
-private suspend fun handleClientError(e: ClientRequestException): Throwable {
-    val errorBody = e.errorBody<PiHoleErrorResponseData>()
-    return errorBody?.let { error -> ApiErrorThrowable(ApiErrorResponse(error)) } ?: e
+private suspend fun ResponseException.toApiError(): Throwable =
+    response.errorBodyOrNull()?.let { ApiErrorThrowable(ApiErrorResponse(it)) }
+        ?: PiHoleRequestException.UnexpectedAnswer("The server answered with HTTP ${response.status.value}.", this)
+
+@PublishedApi
+internal suspend inline fun <reified T> HttpResponse.handleResponse(): T = when (status) {
+    HttpStatusCode.NoContent -> Unit as T
+    HttpStatusCode.OK, HttpStatusCode.Created -> body()
+    else -> throw ResponseException(this, cachedResponseText = "")
 }
 
-private suspend fun handleServerError(e: ServerResponseException): Throwable {
-    val errorBody = e.errorBody<PiHoleErrorResponseData>()
-    return errorBody?.let { error -> ApiErrorThrowable(ApiErrorResponse(error)) } ?: e
-}
-
-private suspend inline fun <reified T> HttpResponse.handleResponse(): T {
-    return when (this.status.value) {
-        in HttpStatusCode.BadRequest.value..HttpStatusCode.TooManyRequests.value -> {
-            throw ClientRequestException(this, this.bodyAsText())
-        }
-
-        in HttpStatusCode.InternalServerError.value..HttpStatusCode.InsufficientStorage.value -> {
-            throw ServerResponseException(this, this.bodyAsText())
-        }
-
-        HttpStatusCode.NoContent.value -> Unit as T
-        HttpStatusCode.OK.value, HttpStatusCode.Created.value -> this.body()
-        else -> throw ResponseException(this, this.bodyAsText())
-    }
-}
-
-private suspend inline fun <reified E> ResponseException.errorBody(): E? {
-    return try {
-        response.body<E>()
-    } catch (e: SerializationException) {
-        null // If deserialization fails, return null or handle appropriately
-    } catch (e: Exception) {
-        null // Any other errors while deserializing error body should return null
-    }
+/** The error in Pi-hole's own format, or null when this is not from a Pi-hole. */
+internal suspend fun HttpResponse.errorBodyOrNull(): PiHoleErrorResponseData? = try {
+    body<PiHoleErrorResponseData>()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
 }

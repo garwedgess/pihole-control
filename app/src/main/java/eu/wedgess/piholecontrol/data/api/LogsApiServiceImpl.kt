@@ -1,19 +1,14 @@
 package eu.wedgess.piholecontrol.data.api
 
-import eu.wedgess.piholecontrol.data.extensions.fetchBaseRequestInfo
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogSuggestionsResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogsResponseData
-import eu.wedgess.piholecontrol.data.utils.requestResult
-import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
-import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
+import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import io.ktor.client.HttpClient
 import javax.inject.Inject
 
 class LogsApiServiceImpl @Inject constructor(
-    @DefaultHttpClient private val defaultHttpClient: HttpClient,
-    @TrustAllCertificatesHttpClient private val trustAllCertsHttpClient: HttpClient
+    private val requestExecutor: PiHoleRequestExecutor
 ) : LogsApiService {
 
     override suspend fun fetchLogs(
@@ -27,19 +22,16 @@ class LogsApiServiceImpl @Inject constructor(
         from: Long?,
         until: Long?
     ): PiHoleApiResult<PiHoleLogsResponseData> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(connection, path = QUERIES_ENDPOINT) {
-                url {
-                    parameters.append(PARAM_LENGTH, limit.toString())
-                    domain?.let { parameters.append(PARAM_DOMAIN, "*$it*") }
-                    clientIp?.let { parameters.append(PARAM_CLIENT_IP, it) }
-                    clientName?.let { parameters.append(PARAM_CLIENT_NAME, it) }
-                    advancedStatus?.let { parameters.append(PARAM_STATUS, it) }
-                    queryType?.let { parameters.append(PARAM_TYPE, it) }
-                    from?.let { parameters.append(PARAM_FROM, it.toString()) }
-                    until?.let { parameters.append(PARAM_UNTIL, it.toString()) }
-                }
+        return requestExecutor.execute(connection, QUERIES_ENDPOINT) {
+            url {
+                parameters.append(PARAM_LENGTH, limit.toString())
+                domain?.let { parameters.append(PARAM_DOMAIN, "*$it*") }
+                clientIp?.let { parameters.append(PARAM_CLIENT_IP, it) }
+                clientName?.let { parameters.append(PARAM_CLIENT_NAME, it) }
+                advancedStatus?.let { parameters.append(PARAM_STATUS, it) }
+                queryType?.let { parameters.append(PARAM_TYPE, it) }
+                from?.let { parameters.append(PARAM_FROM, it.toString()) }
+                until?.let { parameters.append(PARAM_UNTIL, it.toString()) }
             }
         }
     }
@@ -47,10 +39,7 @@ class LogsApiServiceImpl @Inject constructor(
     override suspend fun fetchLogFilterSuggestions(
         connection: ConnectionEntity
     ): PiHoleApiResult<PiHoleLogSuggestionsResponseData> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(connection, path = QUERIE_SUGGESTIONS_ENDPOINT)
-        }
+        return requestExecutor.execute(connection, QUERIE_SUGGESTIONS_ENDPOINT)
     }
 
     companion object {

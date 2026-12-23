@@ -27,14 +27,13 @@ interface ModifyConnectionsContract {
         val inputErrors: List<ConnectionInputError>
     ) {
 
-        fun toPiHoleConnectionEntity(id: UUID? = null, sid: String? = null): ConnectionEntity =
+        fun toPiHoleConnectionEntity(id: UUID? = null): ConnectionEntity =
             ConnectionEntity(
                 id = id ?: UUID.randomUUID(),
                 name = this.name,
                 host = this.host,
                 port = this.port.toInt(),
                 protocol = this.protocol,
-                sid = sid ?: "",
                 password = this.password,
                 apiPath = this.apiPath,
                 authUsername = this.authUsername,

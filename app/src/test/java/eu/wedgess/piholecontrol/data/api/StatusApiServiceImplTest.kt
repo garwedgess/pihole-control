@@ -32,7 +32,7 @@ class StatusApiServiceImplTest {
     fun setup() {
         defaultHttpClient = StatusMockHttpClient.mockSuccessHttpClient()
         trustAllCertsHttpClient = StatusMockHttpClient.mockErrorHttpClient()
-        target = StatusApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        target = StatusApiServiceImpl(requestExecutor(defaultHttpClient, trustAllCertsHttpClient))
     }
 
     @Test
@@ -124,7 +124,7 @@ class StatusApiServiceImplTest {
             }
         ) { install(ContentNegotiation) { json() } }
 
-        StatusApiServiceImpl(client, client).disableAdBlocking(ConnectionEntity.default, duration)
+        StatusApiServiceImpl(requestExecutor(client, client)).disableAdBlocking(ConnectionEntity.default, duration)
 
         val sentRequest = Json.decodeFromString<PiHoleStatusRequestData>(sentBody)
         assertThat(sentRequest.blocking).isFalse()

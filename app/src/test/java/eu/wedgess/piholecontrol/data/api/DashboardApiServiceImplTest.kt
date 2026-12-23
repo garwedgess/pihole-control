@@ -21,7 +21,7 @@ class DashboardApiServiceImplTest {
     fun setup() {
         defaultHttpClient = DashboardMockHttpClient.mockSuccessHttpClient()
         trustAllCertsHttpClient = DashboardMockHttpClient.mockErrorHttpClient()
-        target = DashboardApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        target = DashboardApiServiceImpl(requestExecutor(defaultHttpClient, trustAllCertsHttpClient))
     }
 
     @Test

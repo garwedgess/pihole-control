@@ -21,7 +21,7 @@ class StatisticsApiServiceImplTest {
     fun setup() {
         defaultHttpClient = StatisticsMockHttpClient.mockSuccessHttpClient()
         trustAllCertsHttpClient = StatisticsMockHttpClient.mockErrorHttpClient()
-        target = StatisticsApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        target = StatisticsApiServiceImpl(requestExecutor(defaultHttpClient, trustAllCertsHttpClient))
     }
 
     @Test

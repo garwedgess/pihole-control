@@ -130,7 +130,7 @@ class ModifyConnectionViewModelTest {
                 every { this@apply.sid } returns "test_session_id"
             }
             coEvery { generateSessionIdUseCase(any()) } returns Result.success(sessionResponse)
-            coEvery { addConnectionUseCase(any()) } returns Result.success(Unit)
+            coEvery { addConnectionUseCase(any(), any()) } returns Result.success(Unit)
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 addConnectionUseCase,
@@ -143,7 +143,7 @@ class ModifyConnectionViewModelTest {
             viewModel.onEvent(ModifyConnectionsContract.Event.SaveConnection)
 
             // Then
-            coVerify { addConnectionUseCase(any()) }
+            coVerify { addConnectionUseCase(any(), any()) }
             viewModel.sideEffect.test {
                 assertThat(awaitItem())
                     .isInstanceOf(ModifyConnectionsContract.Effect.Navigation.Back::class.java)
@@ -651,7 +651,7 @@ class ModifyConnectionViewModelTest {
                 every { this@apply.sid } returns "test_session_id"
             }
             coEvery { generateSessionIdUseCase(any()) } returns Result.success(sessionResponse)
-            coEvery { addConnectionUseCase(any()) } returns Result.success(Unit)
+            coEvery { addConnectionUseCase(any(), any()) } returns Result.success(Unit)
 
             // When
             viewModel.onEvent(ModifyConnectionsContract.Event.SaveConnection)
@@ -659,7 +659,7 @@ class ModifyConnectionViewModelTest {
             // Then
             coVerify {
                 generateSessionIdUseCase(any())
-                addConnectionUseCase(match { it is ConnectionEntity && it.sid == "test_session_id" })
+                addConnectionUseCase(any(), "test_session_id")
             }
             viewModel.sideEffect.test {
                 assertThat(awaitItem()).isInstanceOf(ModifyConnectionsContract.Effect.Navigation.Back::class.java)

@@ -11,7 +11,6 @@ fun Connection.toEntity() = ConnectionEntity(
     port = Port,
     password = Password,
     apiPath = ApiPath,
-    sid = Sid,
     authUsername = AuthUserName,
     authPassword = AuthPassword,
     authRealm = AuthRealm,
@@ -20,7 +19,7 @@ fun Connection.toEntity() = ConnectionEntity(
     isActive = Active
 )
 
-fun ConnectionEntity.toData() = Connection(
+fun ConnectionEntity.toData(sessionId: String = "") = Connection(
     Id = id,
     Name = name,
     Protocol = protocol,
@@ -28,7 +27,7 @@ fun ConnectionEntity.toData() = Connection(
     Port = port,
     Password = password,
     ApiPath = apiPath,
-    Sid = sid,
+    Sid = sessionId,
     AuthUserName = authUsername,
     AuthPassword = authPassword,
     AuthRealm = authRealm,

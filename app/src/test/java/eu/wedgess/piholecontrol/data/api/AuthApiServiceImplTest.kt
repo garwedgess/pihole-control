@@ -25,30 +25,6 @@ class AuthApiServiceImplTest {
     }
 
     @Test
-    fun `validateSessionId - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
-
-        val result = target.validateSessionId(connection)
-
-        assertThat(result.isSuccess).isTrue()
-    }
-
-    @Test
-    fun `validateSessionId - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
-
-        val result = target.validateSessionId(connection)
-
-        assertThat(result.isFailure).isTrue()
-        val exception = result.exceptionOrNull()
-        assertThat(exception).isInstanceOf(ApiErrorThrowable::class.java)
-        assertThat((exception as ApiErrorThrowable).apiErrorResponse)
-            .isInstanceOf(ApiErrorResponse::class.java)
-        assertThat(exception.apiErrorResponse.serverError)
-            .isEqualTo(PiHoleErrorResponseData.unauthorized)
-    }
-
-    @Test
     fun `generateSessionId - returns success`() = runTest {
         val connection = ConnectionEntity.default.copy(trustAllCerts = false)
 

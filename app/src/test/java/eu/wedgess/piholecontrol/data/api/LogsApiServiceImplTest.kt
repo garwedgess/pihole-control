@@ -21,7 +21,7 @@ class LogsApiServiceImplTest {
     fun setup() {
         defaultHttpClient = LogsMockHttpClient.mockSuccessHttpClient()
         trustAllCertsHttpClient = LogsMockHttpClient.mockErrorHttpClient()
-        target = LogsApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        target = LogsApiServiceImpl(requestExecutor(defaultHttpClient, trustAllCertsHttpClient))
     }
 
     @Test

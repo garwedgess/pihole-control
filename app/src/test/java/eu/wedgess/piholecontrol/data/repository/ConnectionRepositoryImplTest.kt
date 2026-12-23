@@ -7,6 +7,7 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.api.toConnection
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.mappers.toData
+import eu.wedgess.piholecontrol.data.network.ConnectionSessions
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import io.mockk.MockKAnnotations
@@ -14,9 +15,12 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
+import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.spyk
 import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -26,6 +30,9 @@ class ConnectionRepositoryImplTest {
 
     @MockK
     private lateinit var connectionVersion6Dao: ConnectionDao
+
+    @RelaxedMockK
+    private lateinit var connectionSessions: ConnectionSessions
 
     private lateinit var dispatcherProvider: TestDispatcherProvider
     private lateinit var target: ConnectionRepository
@@ -37,6 +44,7 @@ class ConnectionRepositoryImplTest {
         target = spyk(
             ConnectionRepositoryImpl(
                 connectionDao = connectionVersion6Dao,
+                connectionSessions = connectionSessions,
                 dispatcherProvider = dispatcherProvider
             )
         )
@@ -45,10 +53,10 @@ class ConnectionRepositoryImplTest {
     @Test
     fun `insert connection should succeed when dao operation is successful`() = runTest {
         val connectionEntity = ConnectionEntity.default
-        val connectionData = ConnectionEntity.default.toData()
+        val connectionData = ConnectionEntity.default.toData(sessionId = "session-id")
         coEvery { connectionVersion6Dao.insert(connectionData) } returns QueryResult.Value(1L)
 
-        val result = target.insert(connectionEntity)
+        val result = target.insert(connectionEntity, "session-id")
 
         assertThat(result.isSuccess).isTrue()
         verify { connectionVersion6Dao.insert(connectionData) }
@@ -58,12 +66,12 @@ class ConnectionRepositoryImplTest {
     fun `insert connection should return failure when dao operation throws exception`() =
         runTest {
             val connectionEntity = ConnectionEntity.default
-            val connectionData = connectionEntity.toData()
+            val connectionData = connectionEntity.toData(sessionId = "session-id")
             coEvery { connectionVersion6Dao.insert(connectionData) } throws RuntimeException(
                 "Insertion failed"
             )
 
-            val result = target.insert(connectionEntity)
+            val result = target.insert(connectionEntity, "session-id")
 
             assertThat(result.isFailure).isTrue()
             assertThat(result.exceptionOrNull()).isInstanceOf(RuntimeException::class.java)
@@ -152,7 +160,7 @@ class ConnectionRepositoryImplTest {
     @Test
     fun `update - success`() = runTest {
         val connection = ConnectionEntity.default
-        coEvery { connectionVersion6Dao.update(any()) } returns QueryResult.Value(1L)
+        coEvery { connectionVersion6Dao.update(any()) } returns Unit
 
         val result = target.update(connection)
 
@@ -197,6 +205,7 @@ class ConnectionRepositoryImplTest {
 
     @Test
     fun `deleteAllMarkedForDeletion - success`() = runTest {
+        coEvery { connectionVersion6Dao.fetchAll() } returns emptyList()
         coEvery { connectionVersion6Dao.deleteMarkedForDeletion() } returns QueryResult.Value(1L)
 
         val result = target.deleteAllMarkedForDeletion()
@@ -207,6 +216,7 @@ class ConnectionRepositoryImplTest {
 
     @Test
     fun `deleteAllMarkedForDeletion - failure`() = runTest {
+        coEvery { connectionVersion6Dao.fetchAll() } returns emptyList()
         coEvery { connectionVersion6Dao.deleteMarkedForDeletion() } throws RuntimeException("Deletion failed")
 
         val result = target.deleteAllMarkedForDeletion()
@@ -316,5 +326,35 @@ class ConnectionRepositoryImplTest {
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isInstanceOf(RuntimeException::class.java)
         verify { connectionVersion6Dao.unmarkAsDeleted(id) }
+    }
+
+    @Test
+    fun `a renewed session does not look like a changed connection`() = runTest {
+        val row = ConnectionEntity.default.toConnection()
+        val rowsWithRenewedSession = flowOf(row.copy(Sid = "old"), row.copy(Sid = "new"))
+        every { connectionVersion6Dao.fetchActiveFlow() } returns rowsWithRenewedSession
+        every { connectionVersion6Dao.fetchAllAsFlow() } returns rowsWithRenewedSession.map { listOf(it) }
+
+        assertThat(target.fetchActiveFlow().toList()).hasSize(1)
+        assertThat(target.fetchAll().toList()).hasSize(1)
+    }
+
+    @Test
+    fun `editing or removing a connection forgets its refused sign-in`() = runTest {
+        val edited = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val removed = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val markedForDeletion = ConnectionEntity.default.copy(id = UUID.randomUUID(), isDeleted = true)
+        every { connectionVersion6Dao.update(any()) } returns Unit
+        every { connectionVersion6Dao.delete(any()) } returns QueryResult.Value(1L)
+        every { connectionVersion6Dao.fetchAll() } returns listOf(edited, markedForDeletion).map { it.toConnection() }
+        every { connectionVersion6Dao.deleteMarkedForDeletion() } returns QueryResult.Value(1L)
+
+        target.update(edited)
+        target.deleteById(removed.id)
+        target.deleteAllMarkedForDeletion()
+
+        listOf(edited, removed, markedForDeletion).forEach {
+            verify(exactly = 1) { connectionSessions.forgetRefusedSignIn(it.id) }
+        }
     }
 }

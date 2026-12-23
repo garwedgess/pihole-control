@@ -10,16 +10,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import eu.wedgess.piholecontrol.data.network.RequestLogInterceptor
-import eu.wedgess.piholecontrol.data.network.SessionIdAuthenticator
-import eu.wedgess.piholecontrol.data.repository.TokenRefresher
+import eu.wedgess.piholecontrol.data.network.RequestSafetyInterceptor
 import eu.wedgess.piholecontrol.data.utils.AllCertsTrustManager
-import eu.wedgess.piholecontrol.di.annotations.AuthHttpClient
-import eu.wedgess.piholecontrol.di.annotations.AuthOkHttpClient
-import eu.wedgess.piholecontrol.di.annotations.AuthTrustAllCertificatesHttpClient
 import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
-import eu.wedgess.piholecontrol.di.annotations.TokenRefreshOkHttpClient
 import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
-import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngineConfig
@@ -50,89 +44,19 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideSessionIdAuthenticator(
-        tokenRefresher: TokenRefresher,
-        connectionRepository: ConnectionRepository
-    ): SessionIdAuthenticator = SessionIdAuthenticator(tokenRefresher, connectionRepository)
-
-    @Provides
-    @AuthOkHttpClient
-    @Singleton
-    fun provideAuthOkHttpClient(): OkHttpClient = OkHttpClient
+    fun provideOkHttpClient(): OkHttpClient = OkHttpClient
         .Builder()
         .addInterceptor(RequestLogInterceptor)
-        .dns(ip4PreferredDns)
-        .protocols(listOf(Protocol.HTTP_1_1))
-        .build()
-
-    @Provides
-    @TokenRefreshOkHttpClient
-    @Singleton
-    fun provideOkHttpClient(
-        sessionIdAuthenticator: SessionIdAuthenticator
-    ): OkHttpClient = OkHttpClient
-        .Builder()
-        .authenticator(sessionIdAuthenticator)
-        .addInterceptor(RequestLogInterceptor)
+        .addInterceptor(RequestSafetyInterceptor)
         .protocols(listOf(Protocol.HTTP_1_1))
         .dns(ip4PreferredDns)
         .build()
-
-    @Provides
-    @AuthHttpClient
-    @Singleton
-    fun provideAuthHttpClient(
-        @AuthOkHttpClient okHttpClient: OkHttpClient,
-        @ApplicationContext context: Context
-    ): HttpClient {
-        return HttpClient(OkHttp) {
-            engine {
-                config {
-                    cache(Cache(File(context.cacheDir, "ktor"), 10 * 1024 * 1024))
-                }
-                preconfigured = okHttpClient
-            }
-            installContentNegotiation()
-            installRedirect()
-        }
-    }
-
-    @SuppressLint("AllowAllHostnameVerifier")
-    @Provides
-    @AuthTrustAllCertificatesHttpClient
-    @Singleton
-    fun provideAuthAllowSelfSignedCertsHttpClient(
-        @AuthOkHttpClient okHttpClient: OkHttpClient,
-        @ApplicationContext context: Context
-    ): HttpClient {
-        val trustManager = AllCertsTrustManager()
-        val sslContext = SSLContext.getInstance("TLS").apply {
-            init(null, arrayOf(trustManager), null)
-        }
-
-        return HttpClient(OkHttp) {
-            engine {
-                config {
-                    cache(Cache(File(context.cacheDir, "ktor"), 10 * 1024 * 1024))
-                }
-                preconfigured = okHttpClient.newBuilder()
-                    .sslSocketFactory(
-                        sslSocketFactory = sslContext.socketFactory,
-                        trustManager = trustManager
-                    )
-                    .hostnameVerifier(AllowAllHostnameVerifier())
-                    .build()
-            }
-            installContentNegotiation()
-            installRedirect()
-        }
-    }
 
     @Provides
     @DefaultHttpClient
     @Singleton
     fun provideHttpClient(
-        @TokenRefreshOkHttpClient okHttpClient: OkHttpClient,
+        okHttpClient: OkHttpClient,
         @ApplicationContext context: Context
     ): HttpClient {
         return HttpClient(OkHttp) {
@@ -152,7 +76,7 @@ object NetworkModule {
     @TrustAllCertificatesHttpClient
     @Singleton
     fun provideAllowSelfSignedCertsHttpClient(
-        @TokenRefreshOkHttpClient okHttpClient: OkHttpClient,
+        okHttpClient: OkHttpClient,
         @ApplicationContext context: Context
     ): HttpClient {
         val trustManager = AllCertsTrustManager()
@@ -164,7 +88,6 @@ object NetworkModule {
             engine {
                 config {
                     cache(Cache(File(context.cacheDir, "ktor"), 10 * 1024 * 1024))
-                    retryOnConnectionFailure(true)
                 }
                 preconfigured = okHttpClient.newBuilder()
                     .sslSocketFactory(

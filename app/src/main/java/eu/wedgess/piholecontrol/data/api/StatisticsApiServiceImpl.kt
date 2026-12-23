@@ -1,6 +1,5 @@
 package eu.wedgess.piholecontrol.data.api
 
-import eu.wedgess.piholecontrol.data.extensions.fetchBaseRequestInfo
 import eu.wedgess.piholecontrol.data.model.enums.TopQueriesType
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleQueryTypesResponseData
@@ -9,37 +8,27 @@ import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopClientsResponseDat
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopQueriesCombinedResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopQueriesResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleUpstreamsResponseData
-import eu.wedgess.piholecontrol.data.utils.requestResult
-import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
-import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
+import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import io.ktor.client.HttpClient
 import io.ktor.client.request.parameter
 import kotlinx.coroutines.async
 import kotlinx.coroutines.supervisorScope
 import javax.inject.Inject
 
 class StatisticsApiServiceImpl @Inject constructor(
-    @DefaultHttpClient private val defaultHttpClient: HttpClient,
-    @TrustAllCertificatesHttpClient private val trustAllCertsHttpClient: HttpClient
+    private val requestExecutor: PiHoleRequestExecutor
 ) : StatisticsApiService {
 
     override suspend fun fetchQueryTypes(
         connection: ConnectionEntity
     ): PiHoleApiResult<PiHoleQueryTypesResponseData> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(connection, path = QUERY_TYPES_ENDPOINT)
-        }
+        return requestExecutor.execute(connection, QUERY_TYPES_ENDPOINT)
     }
 
     override suspend fun fetchUpstreams(
         connection: ConnectionEntity
     ): PiHoleApiResult<PiHoleUpstreamsResponseData> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(connection, path = UPSTREAM_ENDPOINT)
-        }
+        return requestExecutor.execute(connection, UPSTREAM_ENDPOINT)
     }
 
     override suspend fun fetchTopCombinedQueries(
@@ -80,9 +69,7 @@ class StatisticsApiServiceImpl @Inject constructor(
         connection: ConnectionEntity,
         type: TopQueriesType
     ): PiHoleApiResult<PiHoleTopQueriesResponseData> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(connection, path = TOP_DOMAINS_ENDPOINT)
+        return requestExecutor.execute(connection, TOP_DOMAINS_ENDPOINT) {
             if (type == TopQueriesType.Blocked) {
                 parameter("blocked", true)
             }
@@ -127,9 +114,7 @@ class StatisticsApiServiceImpl @Inject constructor(
         connection: ConnectionEntity,
         type: TopQueriesType
     ): PiHoleApiResult<PiHoleTopClientsResponseData> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(connection, path = TOP_CLIENTS_ENDPOINT)
+        return requestExecutor.execute(connection, TOP_CLIENTS_ENDPOINT) {
             if (type == TopQueriesType.Blocked) {
                 parameter("blocked", true)
             }

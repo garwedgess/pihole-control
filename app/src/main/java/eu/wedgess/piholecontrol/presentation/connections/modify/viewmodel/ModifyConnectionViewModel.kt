@@ -260,7 +260,7 @@ class ModifyConnectionViewModel @Inject constructor(
         viewModelScope.launch {
             generateSessionIdUseCase.invoke(newConnection)
                 .onSuccess { response ->
-                    insertConnection(newConnection.copy(sid = response.sid))
+                    insertConnection(newConnection, sessionId = response.sid)
                 }
                 .onFailure {
                     val errorMessage = it.message ?: "unknown error"
@@ -289,7 +289,7 @@ class ModifyConnectionViewModel @Inject constructor(
         }
     }
 
-    private suspend fun insertConnection(connectionEntity: ConnectionEntity) {
+    private suspend fun insertConnection(connectionEntity: ConnectionEntity, sessionId: String) {
         updateUiState {
             copy(
                 dialogType = ModifyConnectionDialogType.LoadingDialog(
@@ -299,7 +299,7 @@ class ModifyConnectionViewModel @Inject constructor(
                 )
             )
         }
-        addConnectionUseCase(connectionEntity)
+        addConnectionUseCase(connectionEntity, sessionId)
             .onFailure {
                 updateUiState {
                     copy(
