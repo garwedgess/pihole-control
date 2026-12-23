@@ -1,0 +1,63 @@
+=== login
+install final-release amed Install
+Success
+wrong password -> ['Error', 'Failed to save connection: password incorrect', 'Ok']
+right password -> ['mCurrentFocus=Window{401deb8 u0 eu.wedgess.piholecontrol/eu.wedgess.piholecontrol.presentation.splash.SplashActivity}'] ['<Total Queries>', 'Total Queries', '(Clients: 2)', '203', '<Blocked Queries>', 'Blocked Queries', '29', '<Percent Blocked>']
+=== navigation
+Statistics/Clients (short) after swipes {'Home': [2193], 'Filters': [2193], 'Tools': [2193]}
+Filters after scrolling {'Home': [2193], 'Filters': [2193], 'Tools': [2193]}
+PASS bar visible after scrolling Filters
+PASS bar visible on Tools after swipes
+PASS Local DNS lists records
+  local dns bar {'Home': [], 'Filters': [], 'Tools': []}
+PASS bar back after Local DNS
+PASS bar visible in landscape
+PASS bar visible back in portrait
+PASS bar on Home
+PASS bar on Statistics
+PASS bar on Filters
+PASS bar on Logs
+PASS bar on Tools
+=== rules
+['Allow List', '<Allow List>', 'Deny List', '<Deny List>', '<empty>', 'No rules found', 'marker-name', '172.23.0.2', '<More options>', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+PASS bar visible after scrolling the deny list
+  details ['<Comment>', 'Comment', 'seed', 'Close', 'Edit', 'Delete rule']
+PASS details has no Confirm
+PASS closing deletes nothing
+  confirm ['Delete rule', 'Delete the rule for marker-a-rule5.example from your Pi-hole? This cannot be undone.', 'Cancel', 'Delete rule']
+PASS confirmation names the rule
+PASS asking deletes nothing
+PASS cancel keeps the rule
+PASS exactly marker-a-rule5.example deleted
+PASS other Pi-hole unchanged
+   ['Statistics', 'Filters', 'Logs', 'Tools']
+=== disable
+  status ('enabled', None)
+  dialog ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Cancel', 'Confirm']
+PASS Confirm off without a choice
+PASS nothing sent
+PASS Confirm off with an empty custom time
+   ['Blocking turns back on after 3 hours.']
+PASS custom 3 h can be confirmed
+   ['Blocking turns back on after 30 seconds.']
+  -> disabled 28.199999999999974
+PASS 30 seconds applied after a custom time
+PASS other Pi-hole unchanged
+PASS cancel changes nothing
+PASS reopened dialog is empty
+PASS 75 minutes refused
+   ['Minutes', '75', 'Enter at least 1 minute, and at most 99 hours and 59 minutes.', 'Cancel', 'Confirm']
+   ['Blocking stays off until you turn it on again.']
+  -> ('disabled', None)
+PASS indefinite only when chosen
+=== refresh interval
+  menu ['Settings']
+   ['Refresh Interval', 'Seconds', '5', 'Enter a number from 1 to 60.', 'Cancel', 'Confirm']
+PASS interval "" cannot be confirmed
+PASS interval "0" cannot be confirmed
+PASS interval "61" cannot be confirmed
+PASS cancel keeps 5 seconds
+PASS 60 seconds saved
+   ['User Interface', '<Theme>', 'Theme', 'Dark', '<Dynamic Colors>', 'Dynamic Colors', 'App Settings', '<Connections>', 'Connections', 'marker-name', '<Data Refresh Interval>', 'Data Refresh Interval', '60 seconds', '<Multi-status Change>', 'Multi-status Change', 'Apply status changes to all connections', '<Back>', 'Settings']
+PASS app still running
+crash buffer: ''

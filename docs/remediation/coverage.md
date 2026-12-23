@@ -48,6 +48,22 @@ Audited revision `b801acf`, 483 unit tests, measured on 23 December 2026 after t
 
 The audit quoted 69.9% with the original exclusions. Those exclusions hid 1,388 lines of hand-written code, of which 119 were covered. The lower eligible figure comes from counting that code, not from losing tests. The audit's raw figure (31.6%) used a class set without some generated code.
 
+## After PA-1 Batch A
+
+545 unit tests at `8f7e669`.
+
+| Scope | Line | Branch | Change (points) |
+|---|---|---|---|
+| Raw | 38.7% (4,862 of 12,576) | 33.3% (952 of 2,861) | +10.3 / +8.8 |
+| **Eligible** | **59.7%** (3,618 of 6,058) | **50.8%** (783 of 1,540) | +4.4 / +4.5 |
+| Domain | 82.8% (506 of 611) | 68.9% (91 of 132) | 0.0 / +4.3 |
+| ViewModels | 69.4% (1,040 of 1,498) | 57.1% (354 of 620) | +3.2 / +3.0 |
+| Networking and sessions | 80.3% (380 of 473) | 78.8% (93 of 118) | +14.7 / +12.1 |
+| Repositories and data | 75.2% (944 of 1,255) | 65.1% (157 of 241) | +1.3 / +1.3 |
+| Everything else | 33.7% (748 of 2,221) | 20.5% (88 of 429) | +5.5 / +6.6 |
+
+Raw coverage rises more because the new Compose tests also run drawing code, which the eligible figure leaves out. The exclusions did not change. The minimums were raised to these figures less 0.2.
+
 ## Cross-check against the source
 
 Eight files were read line by line next to the XML report. Line numbers matched the source in all of them.

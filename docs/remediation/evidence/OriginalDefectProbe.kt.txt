@@ -1,0 +1,139 @@
+package eu.wedgess.piholecontrol.probe
+
+import android.app.Application
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.data.api.AuthApiServiceImpl
+import eu.wedgess.piholecontrol.di.NetworkModule
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
+import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.DisableStatusDialog
+import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
+import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
+import eu.wedgess.piholecontrol.presentation.filters.view.components.FilterDialogs
+import eu.wedgess.piholecontrol.presentation.settings.view.components.dialogs.RefreshIntervalDialog
+import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+import io.ktor.http.URLProtocol
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.shadows.ShadowLog
+import timber.log.Timber
+
+/** Runs against the audited revision. Every test states the intended behaviour, so every test should fail there. */
+@RunWith(AndroidJUnit4::class)
+class OriginalDefectProbe {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun `PHC-001 the affirmative button of the details view deletes nothing`() {
+        var deletions = 0
+        composeRule.setContent {
+            PiHoleControlTheme {
+                FilterDialogs(
+                    dialogType = FilterDialogType.ShowFilterRuleInfo(
+                        FilterRuleInfo(1, true, null, "", "", "ads.example", emptyList(), FilterRuleTypeEntity.DENY)
+                    ),
+                    onAddRuleClick = {}, onUpdateRuleClick = {}, onEditRuleClick = {}, onDomainChange = {},
+                    onGroupsChange = {}, onCommentChange = {}, onEnabledChange = {}, onRegexChange = {},
+                    onDeleteRuleClick = { deletions++ }, onDeleteSelectedRulesClick = {}, onDismissDialogClick = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Confirm").performClick()
+        assertThat(deletions).isEqualTo(0)
+    }
+
+    @Test
+    fun `PHC-005 a preset wins over a custom time entered before it`() {
+        val durations = disableDialog {
+            composeRule.onNodeWithText("Custom").performClick()
+            composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("2")
+            composeRule.onNodeWithText("30 seconds").performClick()
+            composeRule.onNodeWithText("Confirm").performClick()
+        }
+        assertThat(durations).containsExactly(30_000L)
+    }
+
+    @Test
+    fun `PHC-005 confirm without a choice sends nothing`() {
+        assertThat(disableDialog { composeRule.onNodeWithText("Confirm").performClick() }).isEmpty()
+    }
+
+    @Test
+    fun `PHC-005 confirm with an empty custom time sends nothing`() {
+        val durations = disableDialog {
+            composeRule.onNodeWithText("Custom").performClick()
+            composeRule.onNodeWithText("Confirm").performClick()
+        }
+        assertThat(durations).isEmpty()
+    }
+
+    @Test
+    fun `PHC-012 confirm with an empty interval does not crash`() {
+        assertThat(refreshDialog("")).isEmpty()
+    }
+
+    @Test
+    fun `PHC-012 an interval of zero is refused`() {
+        assertThat(refreshDialog("0")).isEmpty()
+    }
+
+    @Test
+    fun `PHC-003 a login leaves no password or session id in the log`() {
+        Timber.plant(Timber.DebugTree())
+        val server = MockWebServer().apply {
+            start()
+            enqueue(
+                MockResponse.Builder()
+                    .addHeader("Content-Type", "application/json")
+                    .addHeader("Set-Cookie", "sid=probe-session-id")
+                    .body("""{"session":{"valid":true,"totp":false,"sid":"probe-session-id","csrf":"probe-csrf","validity":300}}""")
+                    .build()
+            )
+        }
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val client = NetworkModule.provideAuthHttpClient(NetworkModule.provideAuthOkHttpClient(), context)
+        val connection = ConnectionEntity.default.copy(
+            protocol = URLProtocol.HTTP, host = server.hostName, port = server.port, password = "probe-password"
+        )
+        runBlocking { AuthApiServiceImpl(client, client).generateSessionId(connection) }
+        val log = ShadowLog.getLogs().joinToString("\n") { it.msg.orEmpty() }
+        server.close()
+        assertThat(log.contains("probe-password")).isFalse()
+        assertThat(log.contains("probe-session-id")).isFalse()
+    }
+
+    private fun disableDialog(steps: () -> Unit): List<Long> {
+        val durations = mutableListOf<Long>()
+        composeRule.setContent {
+            PiHoleControlTheme { DisableStatusDialog(onDisableStatus = { durations += it }, onDismissDialog = {}) }
+        }
+        steps()
+        return durations
+    }
+
+    private fun refreshDialog(input: String): List<Long> {
+        val intervals = mutableListOf<Long>()
+        composeRule.setContent {
+            PiHoleControlTheme {
+                RefreshIntervalDialog(currentRefreshTime = 5_000, onConfirmRefreshInterval = { intervals += it }, onDismiss = {})
+            }
+        }
+        composeRule.onNode(hasSetTextAction()).performTextReplacement(input)
+        composeRule.onNodeWithText("Confirm").performClick()
+        return intervals
+    }
+}
