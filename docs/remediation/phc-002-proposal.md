@@ -1,6 +1,6 @@
 # Proposal for PHC-002: sessions belong to one Pi-hole
 
-**Status: proposal only. Nothing here is implemented and PHC-002 is open.** Statements about today's code come from reading it at `8f7e669` and from the audit's tests. Points marked *to check* are not proven yet.
+**Status: implemented in Batch B** with small differences, described in the [Batch B report](batch-b-report.md#architecture). The text below is the proposal as it was. Statements about today's code come from reading it at `8f7e669` and from the audit's tests. Points marked *to check* are not proven yet.
 
 ## Problem
 

@@ -23,7 +23,7 @@ JaCoCo itself was fine, so it stays. The report now takes classes from AGP's pub
 
 `coverageVerification` fails when:
 
-- the report holds fewer than 1,100 classes, which is what losing the application classes looks like;
+- the report holds fewer classes than `classes` in the file below. It is kept just under the real number (1,215 of 1,228), so that losing one package is noticed. Until Batch B it was 1,100, which was too low;
 - the total or any layer falls below `config/coverage/minimums.properties`.
 
 Both checks were tried with values that cannot be met (5,000 classes, 95% domain lines). The build failed and named each value.
@@ -64,6 +64,22 @@ The audit quoted 69.9% with the original exclusions. Those exclusions hid 1,388 
 
 Raw coverage rises more because the new Compose tests also run drawing code, which the eligible figure leaves out. The exclusions did not change. The minimums were raised to these figures less 0.2.
 
+## After PA-1 Batch B
+
+585 unit tests at `ad12c81`.
+
+| Scope | Line | Branch | Change (points) |
+|---|---|---|---|
+| Raw | 40.2% (5,105 of 12,687) | 36.9% (1,108 of 3,001) | +1.6 / +3.6 |
+| **Eligible** | **61.4%** (3,726 of 6,071) | **54.5%** (891 of 1,636) | +1.6 / +3.6 |
+| Domain | 87.3% (543 of 622) | 78.4% (127 of 162) | +4.5 / +9.5 |
+| ViewModels | 69.6% (1,053 of 1,512) | 57.1% (362 of 634) | +0.2 / 0.0 |
+| Networking and sessions | 87.4% (367 of 420) | 82.9% (121 of 146) | +7.0 / +4.1 |
+| Repositories and data | 78.0% (991 of 1,270) | 70.7% (183 of 259) | +2.8 / +5.5 |
+| Everything else | 34.4% (772 of 2,247) | 22.5% (98 of 435) | +0.7 / +2.0 |
+
+The exclusions did not change. Figures by class are in the [Batch B report](batch-b-report.md#coverage).
+
 ## Cross-check against the source
 
 Eight files were read line by line next to the XML report. Line numbers matched the source in all of them.
@@ -71,7 +87,7 @@ Eight files were read line by line next to the XML report. Line numbers matched 
 | File | Reported lines | What the source and tests show |
 |---|---|---|
 | `RemoveFilterRuleUseCase` | 10/10 | Success and failure are both tested |
-| `SessionIdAuthenticator` | 23/27 | The wait for another renewal never runs in a test |
+| `SessionIdAuthenticator` (removed in Batch B) | 23/27 | The wait for another renewal never runs in a test |
 | `PeriodicRefreshUseCase` | 47/51 | `setRefreshMode` and recovery after a failure never run |
 | `SettingsRepositoryImpl` | 41/41 | All reads and writes are tested |
 | `StringExt` | 6/6 | Both functions are tested |
@@ -90,7 +106,6 @@ They stay until their finding is fixed, then change in the same commit.
 | `QueriesOverTimeMapperTest` | Timestamps in milliseconds where the chart reads seconds | PHC-010 |
 | `FiltersViewModelTest`, groups cannot be loaded | The form opens with an empty group list | PHC-014 |
 | `PeriodicRefreshUseCaseTest` | Refresh stops after a failure, with no check that it resumes | PHC-007 |
-| `SessionIdAuthenticatorTest` | Renewal always uses the active connection; "in progress" is tested one call at a time | PHC-002 |
 | `StringExtTest` | Does not cover single-label names, IPv6 or addresses the pattern rejects | PHC-013 |
 
 ## Long-term targets

@@ -9,42 +9,44 @@ The audit in [docs/audit](../audit/13-findings-register.md) does not change. Thi
 | Work branch | `feature/audit-remediation` |
 | Release verdict | **HOLD** |
 
-Statuses: **Open** → **In progress** → **Implemented** (code and tests are in) → **Verified** (also seen in the running app or build) → **Accepted** (by the owner). **Deferred** means postponed on purpose.
+For tools: [register.json](register.json). Reviews: [acceptance-review.md](acceptance-review.md).
+
+Statuses: **Open** → **Partially resolved** (part of the finding remains) → **Implemented** (code and tests are in) → **Verified** (also seen in the running app or build) → **Accepted** (by the owner). **Deferred** means postponed on purpose.
 
 ## Findings
 
 | ID | Severity | Finding | Status | Commit | Review |
 |---|---|---|---|---|---|
-| [PHC-001](../audit/13-findings-register.md#phc-001) | P0 | "Confirm" on the rule details dialog deletes the rule immediately | Verified | `386ad2a` | Awaiting review |
-| [PHC-002](../audit/13-findings-register.md#phc-002) | P0 | Expired sessions are renewed against the active instance, not the instance that returned 401 | Open | – | – |
-| [PHC-003](../audit/13-findings-register.md#phc-003) | P0 | Release builds write the Pi-hole password and session ids to the system log | Verified | `2ee1e44` | Awaiting review |
+| [PHC-001](../audit/13-findings-register.md#phc-001) | P0 | "Confirm" on the rule details dialog deletes the rule immediately | Verified | `386ad2a` | Accepted with documented limitations; owner to decide |
+| [PHC-002](../audit/13-findings-register.md#phc-002) | P0 | Expired sessions are renewed against the active instance, not the instance that returned 401 | Verified | `72f01a0`, `5e50b14` | Awaiting review |
+| [PHC-003](../audit/13-findings-register.md#phc-003) | P0 | Release builds write the Pi-hole password and session ids to the system log | Verified | `2ee1e44` | Accepted with documented limitations; owner to decide |
 | [PHC-004](../audit/13-findings-register.md#phc-004) | P1 | Regex rules containing "+" are edited or deleted under the wrong name | Open | – | – |
-| [PHC-005](../audit/13-findings-register.md#phc-005) | P1 | The Disable dialog can disable blocking indefinitely or for the wrong time | Verified | `654bb44` | Awaiting review |
+| [PHC-005](../audit/13-findings-register.md#phc-005) | P1 | The Disable dialog can disable blocking indefinitely or for the wrong time | Verified | `654bb44` | Accepted; owner to decide |
 | [PHC-006](../audit/13-findings-register.md#phc-006) | P1 | One unusual DNS query makes the whole query log unusable | Open | – | – |
 | [PHC-007](../audit/13-findings-register.md#phc-007) | P1 | Automatic refresh stops for good after a single failure | Open | – | – |
 | [PHC-008](../audit/13-findings-register.md#phc-008) | P1 | An unreachable Pi-hole is shown as "blocking disabled" | Open | – | – |
-| [PHC-009](../audit/13-findings-register.md#phc-009) | P1 | "All connections" enable/disable stops at the first failure and reports nothing | Open | – | – |
+| [PHC-009](../audit/13-findings-register.md#phc-009) | P1 | "All connections" enable/disable stops at the first failure and reports nothing | Verified | `ad12c81` | Awaiting review |
 | [PHC-010](../audit/13-findings-register.md#phc-010) | P1 | Time labels on the "Queries over the last 24 hours" chart are wrong | Open | – | – |
-| [PHC-011](../audit/13-findings-register.md#phc-011) | P1 | Bottom navigation hides on screens that do not scroll, and can disappear completely | Verified | `2ceea32` | Awaiting review |
-| [PHC-012](../audit/13-findings-register.md#phc-012) | P1 | The refresh interval dialog crashes on empty input and accepts 0 | Verified | `58058ec` | Awaiting review |
+| [PHC-011](../audit/13-findings-register.md#phc-011) | P1 | Bottom navigation hides on screens that do not scroll, and can disappear completely | Verified | `2ceea32` | Accepted; owner to decide |
+| [PHC-012](../audit/13-findings-register.md#phc-012) | P1 | The refresh interval dialog crashes on empty input and accepts 0 | Verified | `58058ec` | Accepted; owner to decide |
 | [PHC-013](../audit/13-findings-register.md#phc-013) | P1 | The connection form crashes on an empty port and rejects valid hosts | Open | – | – |
 | [PHC-014](../audit/13-findings-register.md#phc-014) | P1 | A rule can be saved with no group, so it applies to nobody | Open | – | – |
-| [PHC-015](../audit/13-findings-register.md#phc-015) | P1 | Offline, a newly selected instance shows the previous instance's data | Open | – | – |
+| [PHC-015](../audit/13-findings-register.md#phc-015) | P1 | Offline, a newly selected instance shows the previous instance's data | Partially resolved | `5e50b14` | Awaiting review |
 | [PHC-016](../audit/13-findings-register.md#phc-016) | P1 | Pi-hole and proxy passwords are stored in clear text | Open | – | – |
 | [PHC-017](../audit/13-findings-register.md#phc-017) | P1 | "Trust all certificates" removes all protection from HTTPS | Open | – | – |
-| [PHC-018](../audit/13-findings-register.md#phc-018) | P1 | The coverage report measures 135 lines, so coverage is unknown to CI | Verified | `6be73e9` | Awaiting review |
+| [PHC-018](../audit/13-findings-register.md#phc-018) | P1 | The coverage report measures 135 lines, so coverage is unknown to CI | Verified | `6be73e9`, `76e2fa2` | Accepted with documented limitations; owner to decide |
 | [PHC-019](../audit/13-findings-register.md#phc-019) | P2 | Back does not go back: Settings and tabs intercept it, and tabs stack up | Open | – | – |
 | [PHC-020](../audit/13-findings-register.md#phc-020) | P2 | Rotation discards unsaved connection edits; process death loses all form and filter state | Open | – | – |
 | [PHC-021](../audit/13-findings-register.md#phc-021) | P2 | The Basic Auth realm field edits the username | Open | – | – |
-| [PHC-022](../audit/13-findings-register.md#phc-022) | P2 | Error handling exposes raw exceptions and replaces good data | Open | – | – |
-| [PHC-023](../audit/13-findings-register.md#phc-023) | P2 | Editing a connection is unchecked, clears the session and can be overwritten | Open | – | – |
+| [PHC-022](../audit/13-findings-register.md#phc-022) | P2 | Error handling exposes raw exceptions and replaces good data | Partially resolved | `72f01a0`, `4fb8bd3` | Awaiting review |
+| [PHC-023](../audit/13-findings-register.md#phc-023) | P2 | Editing a connection is unchecked, clears the session and can be overwritten | Partially resolved | `72f01a0` | Awaiting review |
 | [PHC-024](../audit/13-findings-register.md#phc-024) | P2 | Logs re-query on every keystroke and on unrelated sheet changes | Open | – | – |
 | [PHC-025](../audit/13-findings-register.md#phc-025) | P2 | Logs load only the newest rows and filter status after the limit | Open | – | – |
 | [PHC-026](../audit/13-findings-register.md#phc-026) | P2 | Filter, search and date controls depend on the log having loaded | Open | – | – |
 | [PHC-027](../audit/13-findings-register.md#phc-027) | P2 | Top-list percentages are shares of the list, not of all queries | Open | – | – |
 | [PHC-028](../audit/13-findings-register.md#phc-028) | P2 | Edits and bulk deletes can half-finish | Open | – | – |
-| [PHC-029](../audit/13-findings-register.md#phc-029) | P2 | Changes are not tied to the instance they were chosen on | Open | – | – |
-| [PHC-030](../audit/13-findings-register.md#phc-030) | P2 | Group requests cannot renew an expired session | Open | – | – |
+| [PHC-029](../audit/13-findings-register.md#phc-029) | P2 | Changes are not tied to the instance they were chosen on | Partially resolved | `386ad2a`, `c37e707` | Awaiting review |
+| [PHC-030](../audit/13-findings-register.md#phc-030) | P2 | Group requests cannot renew an expired session | Partially resolved | `72f01a0` | Awaiting review |
 | [PHC-031](../audit/13-findings-register.md#phc-031) | P2 | Charts are hard to tell apart and silent to TalkBack | Open | – | – |
 | [PHC-032](../audit/13-findings-register.md#phc-032) | P2 | Key controls have no name for screen readers | Open | – | – |
 | [PHC-033](../audit/13-findings-register.md#phc-033) | P2 | Text on the summary cards and coloured labels is too faint | Open | – | – |
@@ -52,14 +54,14 @@ Statuses: **Open** → **In progress** → **Implemented** (code and tests are i
 | [PHC-035](../audit/13-findings-register.md#phc-035) | P2 | No layout for tablets or foldables | Open | – | – |
 | [PHC-036](../audit/13-findings-register.md#phc-036) | P2 | Dark mode is misdetected with dynamic colours | Open | – | – |
 | [PHC-037](../audit/13-findings-register.md#phc-037) | P2 | The log date filter can be a day off | Open | – | – |
-| [PHC-038](../audit/13-findings-register.md#phc-038) | P2 | Unused camera and barcode libraries make up about half the app | Verified | `8f7e669` | Awaiting review |
+| [PHC-038](../audit/13-findings-register.md#phc-038) | P2 | Unused camera and barcode libraries make up about half the app | Verified | `8f7e669` | Accepted; owner to decide |
 | [PHC-039](../audit/13-findings-register.md#phc-039) | P2 | Release build is not shrunk or optimised | Open | – | – |
 | [PHC-040](../audit/13-findings-register.md#phc-040) | P2 | Sessions are never closed; two-factor login is not supported | Open | – | – |
 | [PHC-041](../audit/13-findings-register.md#phc-041) | P2 | Local DNS, Diagnosis and the permission screen have no tests | Open | – | – |
 | [PHC-042](../audit/13-findings-register.md#phc-042) | P2 | No end-to-end, contract or screen tests | Open | – | – |
 | [PHC-043](../audit/13-findings-register.md#phc-043) | P2 | The domain layer depends on the presentation and data layers | Open | – | – |
 | [PHC-044](../audit/13-findings-register.md#phc-044) | P2 | Repeated code for trust selection, dialogs, selection and log enums | Open | – | – |
-| [PHC-045](../audit/13-findings-register.md#phc-045) | P2 | CI does not run on pull requests or check formatting | Implemented | `93171b2`, `973acf5` | Awaiting review |
+| [PHC-045](../audit/13-findings-register.md#phc-045) | P2 | CI does not run on pull requests or check formatting | Implemented | `93171b2`, `973acf5` | Accepted with documented limitations; owner to decide |
 | [PHC-046](../audit/13-findings-register.md#phc-046) | P2 | Connection status wording and delayed deletion mislead | Open | – | – |
 | [PHC-047](../audit/13-findings-register.md#phc-047) | P2 | The password field allows keyboard suggestions | Open | – | – |
 | [PHC-048](../audit/13-findings-register.md#phc-048) | P2 | Clear-text HTTP is allowed for every host without a warning | Open | – | – |
@@ -79,7 +81,7 @@ Statuses: **Open** → **In progress** → **Implemented** (code and tests are i
 | Change | Rule details offers Close, Edit and Delete rule. Deleting asks first and names the rule. The rule carries its connection id, so it is deleted on the Pi-hole it was shown for. |
 | Regression tests | `FilterRuleDeletionTest` (12) and changed use case, mapper and ViewModel tests. |
 | Evidence | [failing before the fix](evidence/failing-before-the-fix.txt). Release APK: closing, asking and cancelling delete nothing, a double tap deletes one rule, the other Pi-hole is unchanged ([emulator journey](evidence/emulator-journey-release.txt)). |
-| Limitations | Rules containing `+` can still address another rule (PHC-004). Adding and editing still use the active connection (PHC-029). |
+| Limitations | Rules containing `+` can still address another rule (PHC-004). Adding still uses the active connection (PHC-029). A bulk deletion can run twice (PHC-062). |
 
 ## PHC-003
 
@@ -88,7 +90,7 @@ Statuses: **Open** → **In progress** → **Implemented** (code and tests are i
 | Change | HTTP traffic logging is replaced by method, known path words, status and time. Exception messages are never logged. See [log-privacy.md](log-privacy.md). |
 | Regression tests | `LogPrivacyTest` (8), `PrivateLogTreeTest` (4). |
 | Evidence | [failing before the fix](evidence/failing-before-the-fix.txt). Release and debug APKs: no password, session id or domain in the log during good and bad logins, all main screens and an outage ([result](evidence/log-check.txt)). |
-| Limitations | Android prints exception messages itself when an app crashes. Old logs are not removed. Session renewal and Basic Auth were checked in unit tests only. |
+| Limitations | Android prints exception messages itself when an app crashes. Old logs are not removed. Session renewal and Basic Auth were checked on the release APK in Batch B. |
 
 ## PHC-005
 
@@ -97,7 +99,7 @@ Statuses: **Open** → **In progress** → **Implemented** (code and tests are i
 | Change | One value holds the chosen time. Confirm works only when it is valid, and the dialog says what will happen. Indefinite must be chosen. |
 | Regression tests | `DisableDurationChoiceTest` (5), `DisableBlockingTest` (12), and use case and request tests. |
 | Evidence | [failing before the fix](evidence/failing-before-the-fix.txt). Release APK against the server timer ([emulator journey](evidence/emulator-journey-release.txt)). |
-| Limitations | A failed request is still only logged, not shown (PHC-009). |
+| Limitations | None known. A failed request is shown since `ad12c81`. |
 
 ## PHC-011
 
@@ -144,13 +146,49 @@ Statuses: **Open** → **In progress** → **Implemented** (code and tests are i
 | Evidence | The same Gradle commands pass locally. |
 | Limitations | The hosted workflow has not run, because nothing was pushed. Instrumented tests are still not part of CI (PHC-042). |
 
+## PHC-002
+
+| | |
+|---|---|
+| Change | Every request belongs to one connection and renews its session there, once. See the [Batch B report](batch-b-report.md#architecture). |
+| Regression tests | `SessionRenewalTest` (28), `AuthRepositoryImplTest` (3), `ConnectionDaoTest`, `PeriodicRefreshUseCaseTest`. |
+| Evidence | [failing before the fix](evidence/batch-b-failing-before-the-fix.txt), [journeys on both versions](evidence/emulator-journeys-batch-b.txt). |
+| Limitations | Sessions are not closed on edit or removal (PHC-040). Two-factor sign-in is not supported. |
+
+## PHC-009
+
+| | |
+|---|---|
+| Change | Each Pi-hole is changed on its own. The dialog names the targets and each result, and retries only those that did not succeed. |
+| Regression tests | `ChangeBlockingUseCaseTest` (8), `BlockingChangeTest` (10), `FetchBlockingTargetsUseCaseTest` (3). |
+| Evidence | Probe P4; journeys C2, E and E2; [screenshot](evidence/partial-result.png). |
+| Limitations | TalkBack was not tried; a test checks that results are announced. |
+
+## Partially resolved
+
+| ID | Done | Remaining |
+|---|---|---|
+| PHC-015 | Offline, saved data is shown only for its own Pi-hole | Screens keep the old data until the first answer; data has no age |
+| PHC-022 | Network errors have plain texts; the dashboard shows no class names | Other messages, good data replaced by errors; the offline message names the host |
+| PHC-023 | Renewal writes only the session; an edit survives it and clears the session only when access details change | An edit is not tested before it is saved |
+| PHC-029 | A rule is deleted and edited where it was read | Adding a rule, Local DNS and Diagnosis use the selected Pi-hole |
+| PHC-030 | Group requests renew their session | Unused group update and delete have the wrong method and no encoding |
+
 ## Found during remediation
 
-Not in the audit. Not fixed unless a commit is named.
+Not in the audit. Not fixed unless a commit is named. Severities are proposals.
 
-| ID | Severity (proposed) | Finding | Status |
+| ID | Severity | Finding | Status |
 |---|---|---|---|
 | PHC-057 | P3 | `ktor-client-android` is packaged but never used | Open |
 | PHC-058 | P3 | The manifest overrides a library, `co.yml.charts.components`, that is no longer a dependency | Open |
-| PHC-059 | P3 | Four HTTP clients open the same cache folder. OkHttp expects one owner. No response was found in it, so the cache seems to do nothing | Open |
-| PHC-060 | P3 | One existing `LogsViewModelTest` case timed out once while the build machine was overloaded. It passed in every later run | Open |
+| PHC-059 | P3 | Several HTTP clients open the same cache folder. OkHttp expects one owner. No response was found in it | Open |
+| PHC-060 | P3 | One `LogsViewModelTest` case can time out on an overloaded machine. Ten runs in a row passed; the app is not at fault | Open |
+| PHC-061 | P2 | Two identical Local DNS records crash the screen, and Android logs the record | Verified (`2e0b09e`) |
+| PHC-062 | P3 | A bulk deletion can be started again while the first is running | Open |
+| PHC-063 | P3 | Retrying a bulk deletion that partly failed always reports failure | Open |
+| PHC-064 | P3 | Any 200 answer to a deletion counts as removed | Open |
+| PHC-065 | P3 | Classes could vanish from the coverage report without failing the build | Implemented (`76e2fa2`) |
+| PHC-066 | P3 | The coverage exclusions still hide a little logic | Open |
+| PHC-067 | P2 | A change can be sent up to three times when its answer is lost | Verified (`72f01a0`) |
+| PHC-068 | P2 | A redirect hands the session and request to another server | Implemented (`72f01a0`) |

@@ -32,7 +32,7 @@ The update does not remove anything already logged. The live log is small and is
 | Refused or failed request | The same, or the exception type | Yes | Yes |
 | Other failures | Exception types and stack frames, never their messages | Yes | Yes |
 
-Unknown path parts become `*`, so a rule's domain never appears: `DELETE /api/domains/deny/exact/*`. Hosts, queries, headers and bodies are never logged. `ConnectionEntity.toString()` shows only the id.
+Unknown path parts become `*`, so a rule's domain never appears: `DELETE /api/domains/deny/exact/*`. The app never logs hosts, queries, headers or bodies. A crash is different: see Limits. `ConnectionEntity.toString()` shows only the id.
 
 Exception messages are left out because they contain hosts, addresses and response text. The HTTP logging libraries are gone, so they cannot be switched back on by accident.
 
@@ -57,8 +57,10 @@ In the debug build's private storage, no response was in the HTTP cache. The dat
 
 Automated: `LogPrivacyTest` sends real requests through the production clients and searches the log. `PrivateLogTreeTest` covers messages, nested exceptions and levels.
 
+## Checked again in Batch B
+
+The release APK was used with forced session expiry, shared renewal, a wrong password, two Pi-holes, outages, malformed answers, duplicate records and a proxy with Basic Auth: 1,929 lines from the app, **0** with a marker ([journeys](evidence/emulator-journeys-batch-b.txt)). The debug APK was not run through these.
+
 ## Limits
 
-- If the app crashes, Android itself prints the exception message. The app cannot filter that.
-- Basic Auth was checked in unit tests, not with a real proxy.
-- Automatic renewal was checked in unit tests; the emulator run did not force a session to expire.
+- If the app crashes, Android itself prints the exception message. The app cannot filter that. One such crash printed the address and name of a Local DNS record. It is fixed (PHC-061), but another crash could print other data.
