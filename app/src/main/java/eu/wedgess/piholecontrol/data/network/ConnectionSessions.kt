@@ -47,7 +47,7 @@ class ConnectionSessions @Inject constructor(
     /** @throws ConnectionChanged when [connection] is not what is stored any more. */
     suspend fun currentSessionId(connection: ConnectionEntity): String = withContext(dispatcherProvider.io) {
         throwIfSignInWasRefused(connection.toData())
-        storedConnection(connection.toData()).Sid
+        storedSessionId(connection.toData())
     }
 
     /**
@@ -80,28 +80,32 @@ class ConnectionSessions @Inject constructor(
 
     private suspend fun signInUnlessRenewed(renewal: Renewal): String {
         val connection = renewal.connection
-        val storedSessionId = storedConnection(connection).Sid
+        val storedSessionId = storedSessionId(connection)
         if (storedSessionId != renewal.rejectedSessionId) return storedSessionId
 
         throwIfSignInWasRefused(connection)
-        val newSessionId = signIn(connection)
+        val newSessionId = authApiService.generateSessionId(connection.toEntity())
+            .getOrElse { throw rememberIfRefused(connection, it) }
+            .session.sid.orEmpty()
         if (!connectionDao.storeSession(connection, newSessionId)) throw ConnectionChanged()
         return newSessionId
     }
 
-    private suspend fun signIn(connection: Connection): String =
-        authApiService.generateSessionId(connection.toEntity())
-            .getOrElse { throw rememberIfRefused(connection, it) }
-            .session.sid.orEmpty()
+    private fun storedSessionId(connection: Connection): String =
+        (storedConnectionOrNull(connection) ?: throw ConnectionChanged()).Sid
 
-    private fun storedConnection(connection: Connection): Connection =
-        connectionDao.fetchByIdOrNull(connection.Id)?.takeIf { it.hasSameAccessAs(connection) }
-            ?: throw ConnectionChanged()
+    /** A connection that the user removed is not used any more, although it stays stored until Undo is gone. */
+    private fun storedConnectionOrNull(connection: Connection): Connection? =
+        connectionDao.fetchByIdOrNull(connection.Id)?.takeIf { it.hasSameAccessAs(connection) && !it.IsDeleted }
 
     private fun rememberIfRefused(connection: Connection, error: Throwable): Throwable {
         val refusal = (error as? ApiErrorThrowable)?.apiErrorResponse?.serverError?.signInRefusal() ?: return error
-        storedConnection(connection) // Nothing is remembered for a connection that was edited or removed since.
         synchronized(lock) { refusedSignIns[connection.Id] = RefusedSignIn(connection, refusal) }
+        // Looked up afterwards: whoever edits or removes the connection from now on forgets the refusal as well.
+        if (storedConnectionOrNull(connection) == null) {
+            forgetRefusedSignIn(connection.Id)
+            throw ConnectionChanged()
+        }
         return SignInRefused(refusal)
     }
 

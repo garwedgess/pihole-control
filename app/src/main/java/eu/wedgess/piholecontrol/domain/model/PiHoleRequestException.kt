@@ -7,7 +7,9 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
     class SignInRefused(message: String) : PiHoleRequestException(message)
 
     /** The connection was edited or removed after the request was made. Nothing was sent to the new address. */
-    class ConnectionChanged : PiHoleRequestException("This connection was changed or removed. Try again.")
+    class ConnectionChanged : PiHoleRequestException(
+        "This connection was changed or removed, so nothing was sent. Go back and try again."
+    )
 
     /** Nothing was changed: the request never arrived, or it only asked for data. */
     class Unreachable(cause: Throwable) : PiHoleRequestException("The Pi-hole cannot be reached.", cause)

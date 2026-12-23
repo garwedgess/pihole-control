@@ -24,8 +24,9 @@ import javax.inject.Inject
  * Emits the results so far, one for each target, whenever one of them is decided. Several run at once, so that a
  * Pi-hole that is switched off does not delay the others until it times out.
  *
- * An earlier attempt on the `unconfirmed` Pi-holes may have worked. Repeating it there could restart a running timer or
- * undo what someone did since, so it is only repeated where it turns out not to be in effect.
+ * An earlier attempt on the `unconfirmed` Pi-holes may have worked. Repeating it there could restart a running timer,
+ * so it is only repeated where it turns out not to be in effect. The app cannot tell whether it never was, or whether
+ * it ended or was undone since. The user asked for it again, so it is made then.
  */
 class ChangeBlockingUseCase @Inject constructor(
     private val statusRepository: StatusRepository,

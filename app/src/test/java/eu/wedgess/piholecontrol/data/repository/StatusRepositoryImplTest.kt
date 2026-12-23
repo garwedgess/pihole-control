@@ -133,7 +133,6 @@ class StatusRepositoryImplTest {
         listOf(
             Triple(BlockingChange.Enable, PiHoleStatusResponseData(PiHoleStatus.ENABLED, timer = null), true),
             Triple(BlockingChange.Enable, PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = null), false),
-            Triple(BlockingChange.Enable, PiHoleStatusResponseData(PiHoleStatus.UNKNOWN, timer = null), false),
             Triple(fiveMinutes, PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = 280.5), true),
             Triple(fiveMinutes, PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = 900.0), false),
             Triple(fiveMinutes, PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = null), false),
@@ -144,6 +143,17 @@ class StatusRepositoryImplTest {
             coEvery { apiServiceV6.fetchStatus(connection) } returns Result.success(status)
 
             assertThat(target.isInEffect(connection, change)).isEqualTo(Result.success(isInEffect))
+        }
+    }
+
+    /** With `false` the change would be sent again, although nothing is known. */
+    @Test
+    fun `isInEffect - fails when the Pi-hole does not know whether it blocks`() = runTest {
+        for (status in listOf(PiHoleStatus.UNKNOWN, PiHoleStatus.FAILED)) {
+            coEvery { apiServiceV6.fetchStatus(any()) } returns
+                Result.success(PiHoleStatusResponseData(status, timer = null))
+
+            assertThat(target.isInEffect(ConnectionEntity.default, BlockingChange.Enable).isFailure).isTrue()
         }
     }
 }

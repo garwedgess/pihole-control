@@ -13,6 +13,9 @@ interface StatusRepository {
         duration: Duration
     ): Result<StatusEntity>
 
-    /** Whether the Pi-hole is in the state that [change] asks for, as if it had been made. Changes nothing. */
+    /**
+     * Whether the Pi-hole is in the state that [change] asks for, as if it had been made. Changes nothing. Fails when
+     * the Pi-hole does not say whether it blocks.
+     */
     suspend fun isInEffect(connection: ConnectionEntity, change: BlockingChange): Result<Boolean>
 }
