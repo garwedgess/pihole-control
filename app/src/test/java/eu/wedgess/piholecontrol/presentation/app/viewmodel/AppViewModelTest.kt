@@ -403,7 +403,7 @@ class AppViewModelTest {
         }
 
     @Test
-    fun `GIVEN network is available WHEN observeNetworkStatus is called THEN uiState should update networkConnectionState`() =
+    fun `GIVEN network is available WHEN observing network status THEN uiState updates networkConnectionState`() =
         runTest {
             // Given
             coEvery { fetchAppInfoUseCase() } returns flowOf(mockk(relaxed = true))
@@ -427,7 +427,7 @@ class AppViewModelTest {
         }
 
     @Test
-    fun `GIVEN network is unavailable WHEN observeNetworkStatus is called THEN uiState should update networkConnectionState`() =
+    fun `GIVEN network is unavailable WHEN observing network status THEN uiState updates networkConnectionState`() =
         runTest {
             // Given
             coEvery { fetchAppInfoUseCase() } returns flowOf(mockk(relaxed = true))
@@ -451,7 +451,7 @@ class AppViewModelTest {
         }
 
     @Test
-    fun `GIVEN network is available WHEN listenToConnectionChanges is called THEN handleNetworkStatusChange should be called with Available`() =
+    fun `GIVEN network is available WHEN listening to connections THEN network status changes to Available`() =
         runTest {
             // Given
             coEvery { fetchAppInfoUseCase() } returns flowOf(mockk(relaxed = true))
@@ -476,7 +476,7 @@ class AppViewModelTest {
         }
 
     @Test
-    fun `GIVEN network is unavailable WHEN listenToConnectionChanges is called THEN handleNetworkStatusChange should be called with Unavailable`() =
+    fun `GIVEN network is unavailable WHEN listening to connections THEN network status changes to Unavailable`() =
         runTest {
             // Given
             coEvery { fetchAppInfoUseCase() } returns flowOf(mockk(relaxed = true))

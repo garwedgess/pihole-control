@@ -97,7 +97,7 @@ class FiltersViewModelTest {
     }
 
     @Test
-    fun `WHEN OnClearSearchQuery event is received with empty query THEN uiState should update showSearchView to false`() =
+    fun `WHEN OnClearSearchQuery with empty query THEN uiState should update showSearchView to false`() =
         runTest {
             // Given
             viewModel = FiltersViewModel(
@@ -119,7 +119,7 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `WHEN OnClearSearchQuery event is received with non-empty query THEN uiState should update searchQuery to empty`() =
+    fun `WHEN OnClearSearchQuery with non-empty query THEN uiState should update searchQuery to empty`() =
         runTest {
             // Given
             viewModel = FiltersViewModel(
@@ -262,7 +262,7 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns success WHEN OnAddFilterRule event is received THEN RuleAdded side effect should be emitted`() =
+    fun `GIVEN usecase returns success WHEN OnAddFilterRule THEN RuleAdded side effect should be emitted`() =
         runTest {
             // Given
             val rule = FilterRuleEntity(
@@ -309,7 +309,7 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN OnAddFilterRule event is received THEN RuleAddFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN OnAddFilterRule THEN RuleAddFailed side effect should be emitted`() =
         runTest {
             // Given
             val rule = FilterRuleEntity(
@@ -395,7 +395,7 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns success WHEN OnDeleteFilterRuleConfirmed event is received THEN RuleRemoved side effect should be emitted`() =
+    fun `GIVEN usecase returns success WHEN OnDeleteFilterRuleConfirmed THEN RuleRemoved is emitted`() =
         runTest {
             // Given
             val rule = FilterRuleEntity(
@@ -437,7 +437,7 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN OnDeleteFilterRuleConfirmed event is received THEN RuleRemovalFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN OnDeleteFilterRuleConfirmed THEN RuleRemovalFailed is emitted`() =
         runTest {
             // Given
             val rule = FilterRuleEntity(
@@ -537,7 +537,7 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `WHEN AddFilterRuleClick event is received THEN fetchGroupsUseCase should be called and groups stored in dialog`() =
+    fun `WHEN AddFilterRuleClick THEN fetchGroupsUseCase should be called and groups stored in dialog`() =
         runTest {
             // Given
             viewModel = FiltersViewModel(
@@ -564,7 +564,7 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `GIVEN fetchAllGroupsUseCase fails WHEN AddFilterRuleClick event is received THEN empty groups list should be used`() =
+    fun `GIVEN fetchAllGroupsUseCase fails WHEN AddFilterRuleClick THEN empty groups list should be used`() =
         runTest {
             // Given
             coEvery { fetchAllGroupsUseCase() } returns Result.failure(Exception("Failed to fetch groups"))
@@ -617,7 +617,7 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `WHEN OnDeleteFilterRuleClick event is received THEN uiState should update dialogType to OnConfirmFilterDelete`() =
+    fun `WHEN OnDeleteFilterRuleClick THEN uiState should update dialogType to OnConfirmFilterDelete`() =
         runTest {
             // Given
             val rule = FilterRuleEntity(
@@ -720,7 +720,7 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `GIVEN only one filter option selected WHEN that option is deselected THEN other option should be automatically selected`() =
+    fun `GIVEN only one filter option selected WHEN that option is deselected THEN other option is selected`() =
         runTest {
             // Given
             viewModel = FiltersViewModel(

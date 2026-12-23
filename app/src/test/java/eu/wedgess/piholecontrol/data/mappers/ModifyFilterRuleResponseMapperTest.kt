@@ -2,6 +2,7 @@ package eu.wedgess.piholecontrol.data.mappers
 
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleAddFilterRuleResponseData
+import eu.wedgess.piholecontrol.data.model.responses.PiHoleAddFilterRuleResponseData.PiHoleAddFilterRuleProcessedResponseData
 import org.junit.Test
 
 class ModifyFilterRuleResponseMapperTest {
@@ -10,12 +11,12 @@ class ModifyFilterRuleResponseMapperTest {
     fun `GIVEN successful response WHEN mapping to entity THEN returns success and joined success messages`() {
         val response = PiHoleAddFilterRuleResponseData(
             domains = emptyList(),
-            processed = PiHoleAddFilterRuleResponseData.PiHoleAddFilterRuleProcessedResponseData(
+            processed = PiHoleAddFilterRuleProcessedResponseData(
                 success = listOf(
-                    PiHoleAddFilterRuleResponseData.PiHoleAddFilterRuleProcessedResponseData.PiHoleAddFilterRuleProcessedItemResponseData(
+                    PiHoleAddFilterRuleProcessedResponseData.PiHoleAddFilterRuleProcessedItemResponseData(
                         "Success 1"
                     ),
-                    PiHoleAddFilterRuleResponseData.PiHoleAddFilterRuleProcessedResponseData.PiHoleAddFilterRuleProcessedItemResponseData(
+                    PiHoleAddFilterRuleProcessedResponseData.PiHoleAddFilterRuleProcessedItemResponseData(
                         "Success 2"
                     )
                 ),
@@ -33,14 +34,14 @@ class ModifyFilterRuleResponseMapperTest {
     fun `GIVEN unsuccessful response WHEN mapping to entity THEN returns failure and joined error messages`() {
         val response = PiHoleAddFilterRuleResponseData(
             domains = emptyList(),
-            processed = PiHoleAddFilterRuleResponseData.PiHoleAddFilterRuleProcessedResponseData(
+            processed = PiHoleAddFilterRuleProcessedResponseData(
                 success = emptyList(),
                 errors = listOf(
-                    PiHoleAddFilterRuleResponseData.PiHoleAddFilterRuleProcessedResponseData.PiHoleAddFilterRuleProcessedErrorResponseData(
+                    PiHoleAddFilterRuleProcessedResponseData.PiHoleAddFilterRuleProcessedErrorResponseData(
                         "Error item 1",
                         "Error 1"
                     ),
-                    PiHoleAddFilterRuleResponseData.PiHoleAddFilterRuleProcessedResponseData.PiHoleAddFilterRuleProcessedErrorResponseData(
+                    PiHoleAddFilterRuleProcessedResponseData.PiHoleAddFilterRuleProcessedErrorResponseData(
                         "Error item 2",
                         "Error 2"
                     )

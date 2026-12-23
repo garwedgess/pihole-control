@@ -10,7 +10,7 @@ import org.junit.Test
 class UpstreamDestinationsWithPercentagesMapperTest {
 
     @Test
-    fun `GIVEN List of UpstreamDestinationsWithPercentagesV6 WHEN toEntityList THEN maps to list of UpstreamDestinationEntity correctly`() {
+    fun `GIVEN UpstreamDestinationsWithPercentagesV6 list WHEN toEntityList THEN maps to entity list`() {
         val upstreamDestinationsV6List: List<UpstreamDestinationsWithPercentages> = listOf(
             PiHoleUpstreamData(
                 ip = "1.1.1.1",

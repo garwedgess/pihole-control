@@ -157,7 +157,7 @@ class DashboardViewModelTest {
         }
 
     @Test
-    fun `WHEN at least one result is successful THEN result is Loaded AND emitSideEffect should emit ShowErrorSnackbar with 2 messages`() =
+    fun `WHEN at least one result is successful THEN result is Loaded AND ShowErrorSnackbar has 2 messages`() =
         runTest {
             // Given
             val queriesOverTimeException = Exception("Queries Over Time Error")
@@ -205,7 +205,7 @@ class DashboardViewModelTest {
         }
 
     @Test
-    fun `WHEN one result is failure THEN result is Loaded AND emitSideEffect should emit ShowErrorSnackbar with 1 message`() =
+    fun `WHEN one result is failure THEN result is Loaded AND ShowErrorSnackbar has 1 message`() =
         runTest {
             // Given
             val summaryException = Exception("Summary Error")

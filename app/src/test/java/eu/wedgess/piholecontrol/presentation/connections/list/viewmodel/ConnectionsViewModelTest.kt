@@ -108,7 +108,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns success with empty list WHEN viewmodel is initialized THEN uiResult should emit Empty state`() =
+    fun `GIVEN usecase returns success with empty list WHEN created THEN uiResult should emit Empty state`() =
         runTest {
             // Given
             coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyList()))
@@ -246,7 +246,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `WHEN CompleteDeleteConnection event is received THEN deleteConnectionMarkedForDeletionUseCase should be called`() =
+    fun `WHEN CompleteDeleteConnection THEN deleteConnectionMarkedForDeletionUseCase should be called`() =
         runTest {
             // Given
             val connectionName = "Test Connection"
@@ -300,7 +300,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN SetActive event is received THEN SetActiveConnectionFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN SetActive THEN SetActiveConnectionFailed side effect should be emitted`() =
         runTest {
             // Given
             val connectionId = UUID.randomUUID()
@@ -339,7 +339,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN DeleteConnection event is received THEN DeleteConnectionFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN DeleteConnection THEN DeleteConnectionFailed is emitted`() =
         runTest {
             // Given
             val connectionId = UUID.randomUUID()
@@ -379,7 +379,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns success WHEN DeleteConnection event is received THEN DeleteConnection side effect should be emitted`() =
+    fun `GIVEN usecase returns success WHEN DeleteConnection THEN DeleteConnection side effect should be emitted`() =
         runTest {
             // Given
             val connectionId = UUID.randomUUID()
@@ -416,7 +416,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN CompleteDeleteConnection event is received THEN DeleteConnectionFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN CompleteDeleteConnection THEN DeleteConnectionFailed is emitted`() =
         runTest {
             // Given
             val connectionName = "Test Connection"
@@ -453,7 +453,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN UndoDeleteConnection event is received THEN RestoreConnectionFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN UndoDeleteConnection THEN RestoreConnectionFailed is emitted`() =
         runTest {
             // Given
             val connectionId = UUID.randomUUID()

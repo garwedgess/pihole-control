@@ -14,6 +14,7 @@ import eu.wedgess.piholecontrol.domain.usecases.connections.UpdateConnectionUseC
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ConnectionInputError
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
+import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType.FailedToSaveConnection
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import io.ktor.http.URLProtocol
 import io.mockk.MockKAnnotations
@@ -121,7 +122,7 @@ class ModifyConnectionViewModelTest {
         }
 
     @Test
-    fun `WHEN SaveConnection event is received for adding THEN addConnectionUseCase should be called and Navigation Back side effect should be emitted`() =
+    fun `WHEN SaveConnection for adding THEN addConnectionUseCase should be called and Navigation Back is emitted`() =
         runTest {
             // Given
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
@@ -151,7 +152,7 @@ class ModifyConnectionViewModelTest {
         }
 
     @Test
-    fun `WHEN SaveConnection event is received for updating THEN updateConnectionUseCase should be called and Navigation Back side effect should be emitted`() =
+    fun `WHEN SaveConnection for updating THEN updateConnectionUseCase is called and Navigation Back is emitted`() =
         runTest {
             // Given
             savedStateHandleRule.setRoute(Screens.ModifyConnection(UUID.randomUUID().toString()))
@@ -491,7 +492,7 @@ class ModifyConnectionViewModelTest {
         }
 
     @Test
-    fun `WHEN OnBasicPasswordFieldVisibilityChanged event is received THEN uiState should update basicAuthPasswordVisible`() =
+    fun `WHEN OnBasicPasswordFieldVisibilityChanged THEN uiState should update basicAuthPasswordVisible`() =
         runTest {
             // Given
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
@@ -520,7 +521,7 @@ class ModifyConnectionViewModelTest {
         }
 
     @Test
-    fun `WHEN OnPasswordChanged event is received with valid password THEN uiState should update password without error`() =
+    fun `WHEN OnPasswordChanged with valid password THEN uiState should update password without error`() =
         runTest {
             // Given
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
@@ -596,14 +597,14 @@ class ModifyConnectionViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.dialogType).isInstanceOf(ModifyConnectionDialogType.FailedToSaveConnection::class.java)
+                assertThat(result.dialogType).isInstanceOf(FailedToSaveConnection::class.java)
                 assertThat(result.inputErrors.first()).isInstanceOf(ConnectionInputError.Password::class.java)
                 cancelAndConsumeRemainingEvents()
             }
         }
 
     @Test
-    fun `WHEN saving Version6 connection fails with other error THEN uiState should show error dialog without password error`() =
+    fun `WHEN saving Version6 connection fails with other error THEN error dialog is shown without password error`() =
         runTest {
             // Given
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
@@ -626,7 +627,7 @@ class ModifyConnectionViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.dialogType).isInstanceOf(ModifyConnectionDialogType.FailedToSaveConnection::class.java)
+                assertThat(result.dialogType).isInstanceOf(FailedToSaveConnection::class.java)
                 assertThat(result.inputErrors).isEmpty()
                 cancelAndConsumeRemainingEvents()
             }

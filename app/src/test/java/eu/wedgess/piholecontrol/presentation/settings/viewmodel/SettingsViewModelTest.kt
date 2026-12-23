@@ -311,7 +311,7 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `WHEN OnChangeStatusOnAllConnectionsChanged event is received THEN updateStatusChangeOnAllConnectionsUseCase should be called`() =
+    fun `WHEN OnChangeStatusOnAllConnectionsChanged THEN updateStatusChangeOnAllConnectionsUseCase should be called`() =
         runTest {
             // Given
             viewModel = SettingsViewModel(

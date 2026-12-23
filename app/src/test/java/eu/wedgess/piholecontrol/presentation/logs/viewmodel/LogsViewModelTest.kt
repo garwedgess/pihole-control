@@ -445,7 +445,7 @@ class LogsViewModelTest {
         }
 
     @Test
-    fun `WHEN OnTimeConfirmed event is received THEN uiState should be updated and bottomSheetUiState should be updated`() =
+    fun `WHEN OnTimeConfirmed THEN uiState should be updated and bottomSheetUiState should be updated`() =
         runTest {
             // Given
             coEvery {
