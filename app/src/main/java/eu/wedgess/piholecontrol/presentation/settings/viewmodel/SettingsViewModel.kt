@@ -103,7 +103,7 @@ class SettingsViewModel @Inject constructor(
         val refreshInterval = dialog.intervalMillis ?: return
         viewModelScope.launch {
             updateRefreshIntervalUseCase(refreshInterval).onFailure {
-                Timber.e("Failed to refresh interval", it)
+                Timber.e(it, "Failed to save the refresh interval")
                 return@launch
             }.onSuccess {
                 _uiState.update { it.copy(dialogType = SettingsDialogType.None) }
@@ -114,7 +114,7 @@ class SettingsViewModel @Inject constructor(
     private fun updateStatusChangeOnAllConnections(applyOnAll: Boolean) {
         viewModelScope.launch {
             updateStatusChangeOnAllConnectionsUseCase(applyOnAll).onFailure {
-                Timber.e(it, "Failed to refresh interval")
+                Timber.e(it, "Failed to save the setting for all connections")
                 return@launch
             }
         }
@@ -133,7 +133,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             updateDynamicThemeUseCase(useDynamicTheme).onFailure {
                 Timber.e(it, "Failed to set dynamic theme to $useDynamicTheme")
-                it.printStackTrace()
                 return@launch
             }
         }

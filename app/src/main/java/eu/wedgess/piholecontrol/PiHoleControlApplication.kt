@@ -1,8 +1,11 @@
 package eu.wedgess.piholecontrol
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
+import android.util.Log
 import com.jakewharton.threetenabp.AndroidThreeTen
 import dagger.hilt.android.HiltAndroidApp
+import eu.wedgess.piholecontrol.utils.PrivateLogTree
 import timber.log.Timber
 
 @HiltAndroidApp
@@ -11,6 +14,7 @@ class PiHoleControlApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AndroidThreeTen.init(this)
-        Timber.plant(Timber.DebugTree())
+        val isDebuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        Timber.plant(PrivateLogTree(minimumPriority = if (isDebuggable) Log.VERBOSE else Log.WARN))
     }
 }

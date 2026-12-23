@@ -137,7 +137,7 @@ class AppViewModel @Inject constructor(
     private fun setConnectionActive(mihHole: ConnectionEntity) {
         viewModelScope.launch {
             setConnectionAsActiveUseCase(mihHole.id)
-                .onFailure { Timber.e("Failed to change active connection", it) }
+                .onFailure { Timber.e(it, "Failed to change active connection") }
         }
     }
 

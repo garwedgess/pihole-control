@@ -14,7 +14,7 @@ class FetchStatusUseCase @Inject constructor(
     operator fun invoke(): Flow<Result<StatusEntity>> {
         return periodicRefreshUseCase { connection ->
             repository.fetchStatus(connection).onFailure {
-                Timber.e(it, "Failed to fetch status: ${it.message}")
+                Timber.e(it, "Failed to fetch status")
             }
         }
     }

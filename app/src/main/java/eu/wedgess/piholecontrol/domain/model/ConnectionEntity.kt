@@ -22,6 +22,9 @@ data class ConnectionEntity(
 
     val hasAuthCredentials: Boolean get() = authUsername.isNotBlank() && authPassword.isNotBlank()
 
+    /** Leaves out the passwords and the session id, which the generated version would print. */
+    override fun toString(): String = "ConnectionEntity(id=$id)"
+
     companion object {
         val default = ConnectionEntity(
             id = UUID.randomUUID(),

@@ -278,7 +278,7 @@ class LogsViewModel @Inject constructor(
                 comment = null,
                 FilterRuleTypeEntity.ALLOW
             ).onFailure {
-                Timber.e(it, "Failed to add domain to allow list: $domain")
+                Timber.e(it, "Failed to add domain to allow list")
                 emitSideEffect(
                     LogsContract.Effect.Snackbar.AddDomainToAllowListFailed(
                         domain = domain,
@@ -306,7 +306,7 @@ class LogsViewModel @Inject constructor(
                 comment = null,
                 FilterRuleTypeEntity.DENY
             ).onFailure {
-                Timber.e(it, "Failed to add domain to block list: $domain")
+                Timber.e(it, "Failed to add domain to block list")
                 emitSideEffect(
                     LogsContract.Effect.Snackbar.AddDomainToDenyListFailed(
                         domain = domain,

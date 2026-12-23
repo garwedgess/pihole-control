@@ -117,6 +117,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.truth)
     testImplementation(libs.turbine)
@@ -140,7 +141,7 @@ dependencies {
     implementation(libs.bundles.vico)
     implementation(libs.bundles.ktor)
     implementation(libs.bundles.camera)
-    implementation(libs.logging.interceptor)
+    implementation(libs.okhttp)
 }
 
 protobuf {

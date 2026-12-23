@@ -9,6 +9,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import eu.wedgess.piholecontrol.data.network.RequestLogInterceptor
 import eu.wedgess.piholecontrol.data.network.SessionIdAuthenticator
 import eu.wedgess.piholecontrol.data.repository.TokenRefresher
 import eu.wedgess.piholecontrol.data.utils.AllCertsTrustManager
@@ -25,18 +26,13 @@ import io.ktor.client.engine.HttpClientEngineConfig
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpRedirect
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.logging.LogLevel
-import io.ktor.client.plugins.logging.Logger
-import io.ktor.client.plugins.logging.Logging
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import okhttp3.Cache
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
-import okhttp3.logging.HttpLoggingInterceptor
 import org.apache.http.conn.ssl.AllowAllHostnameVerifier
-import timber.log.Timber
 import java.io.File
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -64,6 +60,7 @@ object NetworkModule {
     @Singleton
     fun provideAuthOkHttpClient(): OkHttpClient = OkHttpClient
         .Builder()
+        .addInterceptor(RequestLogInterceptor)
         .dns(ip4PreferredDns)
         .protocols(listOf(Protocol.HTTP_1_1))
         .build()
@@ -76,16 +73,7 @@ object NetworkModule {
     ): OkHttpClient = OkHttpClient
         .Builder()
         .authenticator(sessionIdAuthenticator)
-        .addInterceptor(
-            HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.HEADERS
-            }
-        )
-        .addNetworkInterceptor(
-            HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.HEADERS
-            }
-        )
+        .addInterceptor(RequestLogInterceptor)
         .protocols(listOf(Protocol.HTTP_1_1))
         .dns(ip4PreferredDns)
         .build()
@@ -105,7 +93,6 @@ object NetworkModule {
                 preconfigured = okHttpClient
             }
             installContentNegotiation()
-            installLogging()
             installRedirect()
         }
     }
@@ -137,7 +124,6 @@ object NetworkModule {
                     .build()
             }
             installContentNegotiation()
-            installLogging()
             installRedirect()
         }
     }
@@ -157,7 +143,6 @@ object NetworkModule {
                 preconfigured = okHttpClient
             }
             installContentNegotiation()
-            installLogging()
             installRedirect()
         }
     }
@@ -190,7 +175,6 @@ object NetworkModule {
                     .build()
             }
             installContentNegotiation()
-            installLogging()
             installRedirect()
         }
     }
@@ -204,16 +188,6 @@ object NetworkModule {
                     ignoreUnknownKeys = true
                 }
             )
-        }
-
-    private fun <T : HttpClientEngineConfig> HttpClientConfig<T>.installLogging() =
-        install(Logging) {
-            logger = object : Logger {
-                override fun log(message: String) {
-                    Timber.d(message)
-                }
-            }
-            level = LogLevel.ALL
         }
 
     private fun <T : HttpClientEngineConfig> HttpClientConfig<T>.installRedirect() =

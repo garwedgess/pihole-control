@@ -28,10 +28,10 @@ data class DashboardInfo(
 
             else -> {
                 val summary = summaryResult.onFailure {
-                    Timber.e(it, "Failed to fetch summary: ${it.message}")
+                    Timber.e(it, "Failed to fetch summary")
                 }.getOrNull()
                 val queriesOverTime = queriesOverTimeResult.onFailure {
-                    Timber.e(it, "Failed to fetch queries over time: ${it.message}")
+                    Timber.e(it, "Failed to fetch queries over time")
                 }.getOrNull()?.run {
                     OverTimeLineChartInfo(
                         permittedChartInfo = LineChartInfo.PermittedQueriesOverLineChart(this.permitted),
@@ -39,7 +39,7 @@ data class DashboardInfo(
                     )
                 }
                 val clientQueriesOverTime = clientQueriesOverTimeResult.onFailure {
-                    Timber.e(it, "Failed to fetch client queries over time: ${it.message}")
+                    Timber.e(it, "Failed to fetch client queries over time")
                 }.getOrNull()?.run {
                     map {
                         LineChartInfo.ClientsOverLineChart(it)

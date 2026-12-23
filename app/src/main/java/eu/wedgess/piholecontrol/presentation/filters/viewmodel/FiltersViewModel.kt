@@ -240,7 +240,7 @@ class FiltersViewModel @Inject constructor(
         viewModelScope.launch {
             addFilterRuleUseCase(rule, groups = groups, comment, type)
                 .onFailure {
-                    Timber.e(it, "Failed to insert filter rule $rule for type: $type")
+                    Timber.e(it, "Failed to add filter rule")
                     emitSideEffect(FiltersContract.Effect.Toast.RuleAddFailed).also {
                         updateUiState { copy(dialogType = FilterDialogType.None) }
                     }
@@ -313,7 +313,7 @@ class FiltersViewModel @Inject constructor(
                 update = rule.toFilterRuleUpdateEntity()
             )
                 .onFailure {
-                    Timber.e(it, "Failed to update filter rule ${rule.originalDomain} for type: ${rule.originalType}")
+                    Timber.e(it, "Failed to update filter rule")
                     emitSideEffect(FiltersContract.Effect.Toast.RuleUpdateFailed).also {
                         updateUiState { copy(dialogType = FilterDialogType.None) }
                     }
