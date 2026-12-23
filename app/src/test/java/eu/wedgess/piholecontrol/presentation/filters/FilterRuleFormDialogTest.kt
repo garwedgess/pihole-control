@@ -137,8 +137,11 @@ class FilterRuleFormDialogTest {
             .assertIsDisplayed()
     }
 
-    private fun show(form: FilterDialogType.RuleForm) = composeRule.setContent {
-        PiHoleControlTheme { FilterRuleForm(form, domainFocus = FocusRequester(), onEvent = events::add) }
+    private fun show(form: FilterDialogType.RuleForm) {
+        val domainFocus = FocusRequester()
+        composeRule.setContent {
+            PiHoleControlTheme { FilterRuleForm(form, domainFocus = domainFocus, onEvent = events::add) }
+        }
     }
 
     private fun showDialog(dialog: FilterDialogType) = composeRule.setContent {
