@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ClientOverTimeEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import eu.wedgess.piholecontrol.domain.model.QueriesOverTimeEntity
 import eu.wedgess.piholecontrol.domain.model.SummaryEntity
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
@@ -127,6 +128,26 @@ class FetchDashboardInfoUseCaseTest {
         target().test {
             val result = awaitItem()
             assertThat(result.isSuccess).isTrue()
+            awaitComplete()
+        }
+    }
+
+    @Test
+    fun `when everything fails the message of the failure is kept, without the name of its class`() = runTest {
+        val connection = ConnectionEntity.default
+        coEvery { fetchStatusSummaryUseCase(connection) } returns
+            Result.failure(PiHoleRequestException.SignInRefused("The Pi-hole refused the password."))
+        coEvery { fetchOverallTimeDataUseCase(connection) } returns Result.failure(Exception("other"))
+        coEvery { fetchClientsOverallTimeDataUseCase(connection) } returns Result.failure(Exception("other"))
+        coEvery { periodicRefreshUseCase<DashboardInfo>(any()) } answers {
+            flow {
+                val fetchBlock = arg<suspend (ConnectionEntity) -> Result<DashboardInfo>>(0)
+                emit(fetchBlock(connection))
+            }
+        }
+
+        target().test {
+            assertThat(awaitItem().exceptionOrNull()).hasMessageThat().isEqualTo("The Pi-hole refused the password.")
             awaitComplete()
         }
     }

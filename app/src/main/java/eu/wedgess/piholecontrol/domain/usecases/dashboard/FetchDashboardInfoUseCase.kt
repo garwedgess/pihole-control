@@ -28,12 +28,13 @@ class FetchDashboardInfoUseCase @Inject constructor(
                 val overTimeDataResult = deferredOverTimeData.await()
                 val clientsOverTimeDataResult = deferredClientsOverTimeData.await()
 
+                val summaryFailure = summaryResult.exceptionOrNull()
                 if (
-                    summaryResult.isFailure &&
+                    summaryFailure != null &&
                     overTimeDataResult.isFailure &&
                     clientsOverTimeDataResult.isFailure
                 ) {
-                    Result.failure(Throwable(summaryResult.exceptionOrNull()))
+                    Result.failure(summaryFailure)
                 } else {
                     Result.success(
                         DashboardInfoEntity(
