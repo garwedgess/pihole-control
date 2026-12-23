@@ -1,5 +1,7 @@
 # PA-1 Batch C report
 
+> Reviewed on 23 December 2026: [acceptance review](batch-c-acceptance.md). Statements that turned out wrong are marked in place.
+
 **Verdict: HOLD.** Rules with special characters are now changed and deleted exactly, and the defects the independent
 review found in Batch B are corrected. Eight P1 findings are open and one is partly resolved.
 
@@ -38,7 +40,7 @@ threads, 6 GiB for Gradle and 5 GiB for the emulator, no swap, watched every fiv
 | Stops during real work | None |
 
 **Further disruption: none seen.** No container of another service restarted or became unhealthy while this work ran.
-At 18:22 containers of another project were created again, together with a migration job, which is what a deployment looks like.
+At 18:22 containers of another project were created again, together with a migration job, which looks like a deployment. That is an inference.
 There is no evidence that it is related. They were not touched.
 
 ## Batch B acceptance
@@ -116,9 +118,10 @@ Measured on FTL 6.9 without the app ([full output](evidence/batch-c-pihole-seman
 - **Results:** a change counts only when the Pi-hole confirms it. Refusals inside a successful answer (PHC-076), a rule
   that is gone and a web page from something in between are failures with a reason (PHC-064).
 - **New text or type:** add the new rule, then delete the original. If adding fails, the original stays. If deleting fails, the message
-  says that both exist.
+  says that both exist. *(Too strong when the deletion has no confirmation; corrected in Batch D.)*
 - **Double tap:** the dialog closes first, so one change is sent.
 - `.` and `..` as a whole rule are refused before sending, because the HTTP library drops such segments.
+  *(Not true for replacing one until Batch D.)*
 
 | Alternative | Why not |
 |---|---|
@@ -133,9 +136,9 @@ Measured on FTL 6.9 without the app ([full output](evidence/batch-c-pihole-seman
 |---|---|
 | `FilterRuleIdentityTest` (20 rules, 3 tests each) | The request, what the server makes of it, and that no other rule changes |
 | `FilterRuleOutcomeTest` (13) | Refusals, missing rules, replacing, renewal, lost answers |
-| `FilterRuleManagementTest` (15) | Real screens, ViewModel and HTTP with two Pi-holes holding the same rules |
+| `FilterRuleManagementTest` (15) | Dialogs, ViewModel and HTTP (not the list, and not the edit form) with two Pi-holes holding the same rules |
 
-**Without the correction 37 of 83 fail** ([output](evidence/batch-c-failing-before-the-fix.txt)). In that run some screen
+**Without the correction 37 fail** ([output](evidence/batch-c-failing-before-the-fix.txt), of an earlier version of the tests with 88 cases; about 28 of them show the defect). In that run some screen
 tests failed because of the test itself, and the file says which lines prove the defect. The edit form never settles in the test
 environment, so those tests send its events directly. The form itself was used in the emulator, where it does not redraw all the time.
 
@@ -145,7 +148,7 @@ covers what it did.
 ### Severity
 
 **P1 is right.** An existing rule nobody chose could be deleted, and that was reproduced. But it has to contain a space
-exactly where the chosen rule has `+`. Domain names contain no spaces, so such a rule blocks nothing. In practice only this
+exactly where the chosen rule has `+`. ~~Domain names contain no spaces, so such a rule blocks nothing.~~ *(Wrong: `^(ads?|track )` contains one and blocks `ads`.)* In practice only this
 defect creates one. The usual harm is a change that seems to work and does not.
 
 ### What remains
@@ -234,7 +237,7 @@ Reliability stays at 4.5. The score of Batch B was a little too kind: it did not
 Proposals only. Nothing below was started.
 
 **Recommended order: E, D, F.** Polling that stops after a short Wi-Fi drop affects everyone who uses the app, and the wrong shield follows
-from it. No ordinary way to change the wrong Pi-hole is known (batch D). E also shortens the time in which
+from it. ~~No ordinary way to change the wrong Pi-hole is known (batch D).~~ *(Wrong, see [Batch D](batch-d-report.md#phc-029).)* E also shortens the time in which
 old data of another Pi-hole stays on the screen, which is the one path in D that looks reachable.
 
 ### Batch D: changes belong to one Pi-hole (PHC-029)

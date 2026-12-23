@@ -41,8 +41,8 @@ and **was not reported with Batch B**. The statement made then that later load d
 
 Another project on the same machine was in an observation period. One of its containers restarted at 13:09. Its
 records between about 12:47 and 13:46 may have gaps or show delays that were caused here. Its database and records
-were not read or changed. Containers of that project were created again at 15:31 and 15:51 with new images. That was a
-deployment and there is no evidence that it is related.
+were not read or changed. Containers of that project were created again at 15:31 and 15:51 with new images. That
+looks like a deployment; who or what did it was not looked into. There is no evidence that it is related.
 
 ## Recovery
 
