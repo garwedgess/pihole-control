@@ -1,0 +1,71 @@
+package eu.wedgess.piholecontrol.data.network
+
+import TestDispatcherProvider
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.data.api.*
+import eu.wedgess.piholecontrol.data.repository.AuthRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.StatusRepositoryImpl
+import eu.wedgess.piholecontrol.di.NetworkModule
+import eu.wedgess.piholecontrol.domain.usecases.app.*
+import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
+import eu.wedgess.piholecontrol.fakes.*
+import io.mockk.*
+import kotlinx.coroutines.*
+import mockwebserver3.MockResponse
+import org.junit.*
+import org.junit.runner.RunWith
+import kotlin.time.Duration.Companion.seconds
+
+@RunWith(AndroidJUnit4::class)
+class OldBehaviourProbe {
+    private val a = FakePiHole("a"); private val b = FakePiHole("b")
+    private val ca = a.connection().copy(sid = "expired"); private val cb = b.connection().copy(sid = "expired")
+    private val ctx = ApplicationProvider.getApplicationContext<Application>()
+    private val authClient = NetworkModule.provideAuthHttpClient(NetworkModule.provideAuthOkHttpClient(), ctx)
+    private val auth = AuthApiServiceImpl(authClient, authClient)
+    private fun status(repo: FakeConnectionRepository): StatusApiServiceImpl {
+        val c = NetworkModule.provideHttpClient(NetworkModule.provideOkHttpClient(
+            NetworkModule.provideSessionIdAuthenticator(AuthRepositoryImpl(auth, TestDispatcherProvider()), repo)), ctx)
+        return StatusApiServiceImpl(c, c)
+    }
+    @After fun t() { a.close(); b.close() }
+    private fun rt(f: suspend CoroutineScope.() -> Unit) = runBlocking(Dispatchers.IO) { withTimeout(60.seconds, f) }
+
+    @Test fun `P1 renews on the request's Pi-hole`() = rt {
+        val repo = FakeConnectionRepository(cb, ca) // b is selected
+        val r = status(repo).fetchStatus(ca)
+        println("P1 success=${r.isSuccess} signInsA=${a.signIns} signInsB=${b.signIns} A got: ${a.requests}")
+        assertThat(b.requestCount).isEqualTo(0); assertThat(r.isSuccess).isTrue()
+    }
+    @Test fun `P2 wrong password is sent once in five polls`() = rt {
+        a.password = "x"; val s = status(FakeConnectionRepository(ca)); repeat(5) { s.fetchStatus(ca) }
+        println("P2 signIns=${a.signIns} requests=${a.requests.size}"); assertThat(a.signIns.get()).isEqualTo(1)
+    }
+    @Test fun `P3 twenty requests sign in once`() = rt {
+        val s = status(FakeConnectionRepository(ca)); val rs = List(20) { async { s.fetchStatus(ca) } }.awaitAll()
+        println("P3 signIns=${a.signIns} ok=${rs.count { it.isSuccess }} of 20")
+        assertThat(a.signIns.get()).isEqualTo(1); assertThat(rs.all { it.isSuccess }).isTrue()
+    }
+    @Test fun `P4 a dead first Pi-hole does not stop the others`() = rt {
+        val repo = FakeConnectionRepository(cb, ca); val s = status(repo); b.close()
+        val all = mockk<FetchShouldChangeStatusOnAllConnectionsUseCase>(); coEvery { all() } returns true
+        EnableAdBlockingConditionalUseCase(all, FetchAllConnectionsUseCase(repo), mockk(),
+            EnableAdBlockingUseCase(StatusRepositoryImpl(s, TestDispatcherProvider())))()
+        println("P4 requests to the healthy one: ${a.requests}"); assertThat(a.requests).isNotEmpty()
+    }
+    @Test fun `P5 redirect elsewhere gets nothing`() = rt {
+        a.answerInstead = { MockResponse.Builder().code(307).addHeader("Location", b.url + "api/dns/blocking").build() }
+        status(FakeConnectionRepository(ca)).fetchStatus(ca)
+        println("P5 other server got: ${b.requests}"); assertThat(b.requestCount).isEqualTo(0)
+    }
+    @Test fun `P6 lost connection does not resend a change`() = rt {
+        val ok = a.connection(); val s = status(FakeConnectionRepository(ca))
+        s.fetchStatus(ca) // leaves an open connection in the pool
+        a.requests.clear(); a.answerInstead = { FakePiHole.lostConnection() }
+        s.disableAdBlocking(ca, 30.seconds)
+        println("P6 POSTs=${a.requests}"); assertThat(a.requests.count { it.startsWith("POST") }).isEqualTo(1)
+    }
+}

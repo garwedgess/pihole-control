@@ -1,0 +1,18 @@
+Batch B: the original defects, shown on the code before the change
+==================================================================
+Code: c7f319b. Its session renewal, sign-in and "enable all" code is unchanged since the audited revision b801acf.
+Test: BatchBDefectProbe.kt.txt, with the server from app/src/test/.../fakes/FakePiHole.kt.
+6 tests, 6 failed, as they must. The same expectations pass in SessionRenewalTest and ChangeBlockingUseCaseTest.
+
+P1  One status request to a, while b is selected and the session of a has expired
+    Expected: b gets nothing. Seen: 21 sign-ins on b, and 20 session ids of b sent to a. The request failed.
+P2  Five polls with a wrong password
+    Expected: 1 sign-in. Seen: 5.
+P3  Twenty requests at once with one expired session
+    Expected: 1 sign-in, 20 successes. Seen: 14 sign-ins, 14 successes.
+P4  "All connections" with the first Pi-hole switched off
+    Expected: the other one gets the change. Seen: it got no request.
+P5  The Pi-hole answers with a redirect to another server
+    Expected: the other server gets nothing. Seen: 2 requests, both with the session id.
+P6  The connection breaks after a change was sent
+    Expected: 1 POST. Seen: 3.
