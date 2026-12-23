@@ -90,7 +90,7 @@ class AppViewModelTest {
         viewModel.uiState.test {
             val result = awaitItem()
             val expected = AppContract.UiState.initial().copy(
-                appBarState = AppBarState(
+                appBarState = AppBarState.Normal(
                     currentConnection = ConnectionEntity.default,
                     connections = emptyList(),
                     adBlockingEnabled = false
@@ -236,7 +236,7 @@ class AppViewModelTest {
                 setConnectionAsActiveUseCase,
                 observeNetworkConnectivityUseCase
             )
-            val newAppBarState = AppBarState(
+            val newAppBarState = AppBarState.Normal(
                 adBlockingEnabled = true,
                 currentConnection = ConnectionEntity.default,
                 connections = listOf(ConnectionEntity.default)

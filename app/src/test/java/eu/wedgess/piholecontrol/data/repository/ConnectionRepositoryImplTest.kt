@@ -1,6 +1,7 @@
 package eu.wedgess.piholecontrol.data.repository
 
 import TestDispatcherProvider
+import app.cash.sqldelight.db.QueryResult
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.api.toConnection
@@ -45,7 +46,7 @@ class ConnectionRepositoryImplTest {
     fun `insert connection should succeed when dao operation is successful`() = runTest {
         val connectionEntity = ConnectionEntity.default
         val connectionData = ConnectionEntity.default.toData()
-        coEvery { connectionVersion6Dao.insert(connectionData) } returns Unit
+        coEvery { connectionVersion6Dao.insert(connectionData) } returns QueryResult.Value(1L)
 
         val result = target.insert(connectionEntity)
 
@@ -151,7 +152,7 @@ class ConnectionRepositoryImplTest {
     @Test
     fun `update - success`() = runTest {
         val connection = ConnectionEntity.default
-        coEvery { connectionVersion6Dao.update(any()) } returns Unit
+        coEvery { connectionVersion6Dao.update(any()) } returns QueryResult.Value(1L)
 
         val result = target.update(connection)
 
@@ -174,7 +175,7 @@ class ConnectionRepositoryImplTest {
     @Test
     fun `deleteById - success`() = runTest {
         coEvery { connectionVersion6Dao.exists(any()) } returns true
-        coEvery { connectionVersion6Dao.delete(any()) } returns Unit
+        coEvery { connectionVersion6Dao.delete(any()) } returns QueryResult.Value(1L)
 
         val result = target.deleteById(UUID.randomUUID())
 
@@ -196,7 +197,7 @@ class ConnectionRepositoryImplTest {
 
     @Test
     fun `deleteAllMarkedForDeletion - success`() = runTest {
-        coEvery { connectionVersion6Dao.deleteMarkedForDeletion() } returns Unit
+        coEvery { connectionVersion6Dao.deleteMarkedForDeletion() } returns QueryResult.Value(1L)
 
         val result = target.deleteAllMarkedForDeletion()
 
@@ -242,7 +243,7 @@ class ConnectionRepositoryImplTest {
     fun `setActiveById - success`() = runTest {
         val id = UUID.randomUUID()
         coEvery { connectionVersion6Dao.exists(any()) } returns true
-        coEvery { connectionVersion6Dao.setActive(id) } returns Unit
+        coEvery { connectionVersion6Dao.setActive(id) } returns QueryResult.Value(1L)
 
         val result = target.setActiveById(id)
 
@@ -267,7 +268,7 @@ class ConnectionRepositoryImplTest {
     fun `markForDeletion - success`() = runTest {
         val id = UUID.randomUUID()
         coEvery { connectionVersion6Dao.exists(id) } returns true
-        coEvery { connectionVersion6Dao.markAsDeleted(id) } returns Unit
+        coEvery { connectionVersion6Dao.markAsDeleted(id) } returns QueryResult.Value(1L)
 
         val result = target.markForDeletion(id)
 
@@ -294,7 +295,7 @@ class ConnectionRepositoryImplTest {
     fun `unmarkAsDeleted - success`() = runTest {
         val id = UUID.randomUUID()
         coEvery { connectionVersion6Dao.exists(any()) } returns true
-        coEvery { connectionVersion6Dao.unmarkAsDeleted(id) } returns Unit
+        coEvery { connectionVersion6Dao.unmarkAsDeleted(id) } returns QueryResult.Value(1L)
 
         val result = target.unmarkForDeletion(id)
 

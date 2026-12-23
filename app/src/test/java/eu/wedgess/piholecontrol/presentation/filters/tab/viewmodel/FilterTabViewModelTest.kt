@@ -128,10 +128,10 @@ class FilterTabViewModelTest {
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).title).isEqualTo(
                     UiText.StringResource(R.string.filter_rules_fetch_error)
                 )
-                assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).subTitle)
-                    .isEqualTo(
-                        UiText.DynamicString(exception.message ?: "Unknown error")
-                    )
+                val subTitle = (result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry)
+                    .subTitle as UiText.StringResourceWithArgs
+                assertThat(subTitle.id).isEqualTo(R.string.filter_rules_fetch_error_message)
+                assertThat(subTitle.formatArgs).asList().containsExactly(exception.message)
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -274,7 +274,7 @@ class FilterTabViewModelTest {
                 assertThat((result as UIResult.Empty).emptyType)
                     .isInstanceOf(ResultType.Empty.WithTitle::class.java)
                 assertThat((result.emptyType as ResultType.Empty.WithTitle).title)
-                    .isEqualTo(UiText.DynamicString("No rules found"))
+                    .isEqualTo(UiText.StringResource(R.string.filters_empty_rules_title))
                 cancelAndConsumeRemainingEvents()
             }
         }

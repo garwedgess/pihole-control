@@ -521,7 +521,6 @@ class LogsViewModelTest {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat((loadedResult as UIResult.Loaded).data.sorting).isEqualTo(sorting)
-                assertThat(loadedResult.data.showSortingDropdownMenu).isFalse()
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -801,118 +800,6 @@ class LogsViewModelTest {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat(viewModel.searchUiState.value.searchQuery).isEqualTo(query)
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `WHEN OnSortingDismissed event is received THEN uiState should be updated`() =
-        runTest {
-            // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
-            viewModel = LogsViewModel(
-                fetchLogsUseCase,
-                fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
-            )
-            viewModel.onEvent(LogsContract.Event.OnShowSortingMenu)
-            advanceUntilIdle()
-
-            // When
-            viewModel.onEvent(LogsContract.Event.OnSortingDismissed)
-            advanceUntilIdle()
-
-            // Then
-            viewModel.uiResult.test {
-                val loadedResult = awaitItem()
-                assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
-                assertThat((loadedResult as UIResult.Loaded).data.showSortingDropdownMenu).isFalse()
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `WHEN OnShowSortingMenu event is received THEN uiState should be updated`() =
-        runTest {
-            // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
-            viewModel = LogsViewModel(
-                fetchLogsUseCase,
-                fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
-            )
-
-            // When
-            viewModel.onEvent(LogsContract.Event.OnShowSortingMenu)
-            advanceUntilIdle()
-
-            // Then
-            viewModel.uiResult.test {
-                val loadedResult = awaitItem()
-                assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
-                assertThat((loadedResult as UIResult.Loaded).data.showSortingDropdownMenu).isTrue()
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `WHEN OnHideSortingMenu event is received THEN uiState should be updated`() =
-        runTest {
-            // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
-            viewModel = LogsViewModel(
-                fetchLogsUseCase,
-                fetchLogFilterSuggestionsUseCase,
-                addFilterRuleUseCase
-            )
-            viewModel.onEvent(LogsContract.Event.OnShowSortingMenu)
-            advanceUntilIdle()
-
-            // When
-            viewModel.onEvent(LogsContract.Event.OnHideSortingMenu)
-            advanceUntilIdle()
-
-            // Then
-            viewModel.uiResult.test {
-                val loadedResult = awaitItem()
-                assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
-                assertThat((loadedResult as UIResult.Loaded).data.showSortingDropdownMenu).isFalse()
                 cancelAndConsumeRemainingEvents()
             }
         }
