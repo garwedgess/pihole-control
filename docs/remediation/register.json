@@ -2,7 +2,7 @@
   "description": "State of every finding. The audit in docs/audit does not change.",
   "auditedRevision": "b801acf3d399fcbca0d361cd8f165f559b95af21",
   "auditCommit": "e042473c7ad52bcdc339047884d131ff2ae723aa",
-  "codeRevision": "57d420e",
+  "codeRevision": "9e0354d",
   "updated": "2026-12-23",
   "releaseVerdict": "HOLD",
   "statuses": [
@@ -18,21 +18,22 @@
       "Accepted": 3
     },
     "P1": {
-      "Verified": 1,
+      "Verified": 2,
       "Accepted": 5,
-      "Open": 8,
+      "Open": 7,
       "Partially resolved": 1
     },
     "P2": {
-      "Open": 25,
-      "Partially resolved": 4,
+      "Open": 23,
+      "Partially resolved": 5,
+      "Verified": 7,
       "Accepted": 2,
-      "Verified": 5,
-      "Implemented": 2
+      "Implemented": 3
     },
     "P3": {
       "Open": 14,
-      "Implemented": 6
+      "Implemented": 11,
+      "Partially resolved": 1
     }
   },
   "findings": [
@@ -85,10 +86,11 @@
       "status": "Verified",
       "commits": [
         "8e76a07",
-        "57d420e"
+        "57d420e",
+        "7a02571"
       ],
-      "remaining": null,
-      "acceptanceReview": null,
+      "remaining": "A proxy that rewrites paths can redirect a deletion unnoticed (PHC-083)",
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Provisionally accepted, subject to the Batch C review. Severity stays P1."
     },
     {
@@ -145,9 +147,10 @@
       "status": "Accepted",
       "commits": [
         "ad12c81",
-        "b1520d4"
+        "b1520d4",
+        "7c13db6"
       ],
-      "remaining": "If the list of Pi-holes cannot be read, only the selected one is changed. To be corrected in Batch D.",
+      "remaining": "TalkBack was not tried",
       "acceptanceReview": "Accepted with documented limitations, after the correction of PHC-070",
       "ownerDecision": "Accepted with documented limitations"
     },
@@ -204,11 +207,13 @@
       "severity": "P1",
       "title": "A rule can be saved with no group, so it applies to nobody",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Verified",
+      "commits": [
+        "7a02571"
+      ],
+      "remaining": "Pi-hole saves a rule and its groups in two steps. The app reports a rule saved without a group and cannot prevent it.",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-015",
@@ -217,9 +222,10 @@
       "origin": "audit",
       "status": "Partially resolved",
       "commits": [
-        "5e50b14"
+        "5e50b14",
+        "05b3595"
       ],
-      "remaining": "Screens keep the old data until the first answer; data has no age; after editing a host offline, the data of the old server is still shown",
+      "remaining": "Saved data shown offline has no age. Part of the state work in Batch E.",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -368,25 +374,31 @@
       "severity": "P2",
       "title": "Edits and bulk deletes can half-finish",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Partially resolved",
+      "commits": [
+        "8e76a07",
+        "7a02571"
+      ],
+      "remaining": "A replacement is two requests; if the second fails both rules exist. A bulk deletion says how many failed, not which",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-029",
       "severity": "P2",
       "title": "Changes are not tied to the instance they were chosen on",
       "origin": "audit",
-      "status": "Partially resolved",
+      "status": "Verified",
       "commits": [
         "386ad2a",
-        "c37e707"
+        "c37e707",
+        "05b3595",
+        "7a02571"
       ],
-      "remaining": "Adding rules, the groups offered in the edit form, Local DNS and Diagnosis still use the selected Pi-hole",
+      "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Awaiting review",
+      "remediationSeverity": "P1"
     },
     {
       "id": "PHC-030",
@@ -518,11 +530,14 @@
       "severity": "P2",
       "title": "Local DNS, Diagnosis and the permission screen have no tests",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Partially resolved",
+      "commits": [
+        "7a02571",
+        "9e86a14"
+      ],
+      "remaining": "The permission screen has no tests. The Local DNS and Diagnosis lists are not drawn in a test",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-042",
@@ -754,22 +769,26 @@
       "severity": "P3",
       "title": "A bulk deletion can be started again while the first is running",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "7a02571"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-063",
       "severity": "P3",
       "title": "Retrying a bulk deletion that partly failed always reports failure",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "7a02571"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-064",
@@ -781,7 +800,7 @@
         "8e76a07"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -844,7 +863,7 @@
         "cab8683"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -854,10 +873,11 @@
       "origin": "remediation",
       "status": "Verified",
       "commits": [
-        "b1520d4"
+        "b1520d4",
+        "6e11654"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -870,7 +890,7 @@
         "cab8683"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -883,7 +903,7 @@
         "cab8683"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -896,7 +916,7 @@
         "cab8683"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -909,7 +929,7 @@
         "cab8683"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -919,10 +939,11 @@
       "origin": "remediation",
       "status": "Verified",
       "commits": [
-        "8e76a07"
+        "8e76a07",
+        "7a02571"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -932,9 +953,110 @@
       "origin": "remediation",
       "status": "Implemented",
       "commits": [
-        "8e76a07"
+        "8e76a07",
+        "7a02571"
       ],
       "remaining": null,
+      "acceptanceReview": "Accepted with documented limitations",
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-077",
+      "severity": "P2",
+      "title": "A confirmation that names another rule counts as success",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "7a02571"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-078",
+      "severity": "P2",
+      "title": "A rule saved without its groups is reported as refused",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "7a02571"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-079",
+      "severity": "P3",
+      "title": "Changing a rule that was deleted elsewhere creates it again",
+      "origin": "remediation",
+      "status": "Partially resolved",
+      "commits": [
+        "7a02571"
+      ],
+      "remaining": "The app reads the rule first and reports it when it came back. Between the two requests it can still happen",
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-080",
+      "severity": "P3",
+      "title": "Replacing the rule \".\" or \"..\" adds the new rule and cannot remove the old one",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "7a02571"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-081",
+      "severity": "P3",
+      "title": "A replacement can stop half way, and claims more than is known about the old rule",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "7a02571"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-082",
+      "severity": "P3",
+      "title": "A removed connection still takes requests until Undo is gone, and a refused sign-in can stick to an edited one",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "6e11654"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-083",
+      "severity": "P3",
+      "title": "A proxy that rewrites paths can turn a deletion into the deletion of another rule, unnoticed",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": "Cannot be seen by the app: Pi-hole confirms a deletion without naming the rule",
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-084",
+      "severity": "P3",
+      "title": "Pi-hole renumbers diagnosis messages, so the number in an old list can be out of date when a message is dismissed",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": "Seen once during a journey, not examined. Proposed: read the message again and compare its text before dismissing",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     }

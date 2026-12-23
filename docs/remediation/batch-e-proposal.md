@@ -1,7 +1,7 @@
 # Proposal for PA-1 Batch E: polling that recovers and a truthful blocking state
 
 **Status: proposal. Nothing here is implemented.** Covers PHC-007 and PHC-008 (both P1), and what is left of PHC-015.
-Read from the code of `bf904e5` unless a source is given.
+Read from the code of `7a02571` unless a source is given.
 
 ## What is wrong now
 

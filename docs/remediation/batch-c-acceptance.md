@@ -2,7 +2,7 @@
 
 Reviewed: `a8e8381` (code of `57d420e`), against the Batch B result `1b1e6cd`. A reviewer with no part in the work read the
 code, the tests and the claims, and tried to break them. Every defect below was then reproduced with a test that fails on `a8e8381`, or is marked as read from the code.
-Corrections are in `6e11654` and `bf904e5`.
+Corrections are in `6e11654` and `7a02571`.
 
 ## Result
 
