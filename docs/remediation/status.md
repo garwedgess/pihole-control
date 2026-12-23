@@ -20,7 +20,7 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-001](../audit/13-findings-register.md#phc-001) | P0 | "Confirm" on the rule details dialog deletes the rule immediately | Accepted | `386ad2a` | Accepted by the owner with documented limitations |
 | [PHC-002](../audit/13-findings-register.md#phc-002) | P0 | Expired sessions are renewed against the active instance, not the instance that returned 401 | Accepted | `72f01a0`, `5e50b14`, `cab8683` | Accepted by the owner with documented limitations |
 | [PHC-003](../audit/13-findings-register.md#phc-003) | P0 | Release builds write the Pi-hole password and session ids to the system log | Accepted | `2ee1e44` | Accepted by the owner with documented limitations |
-| [PHC-004](../audit/13-findings-register.md#phc-004) | P1 | Regex rules containing "+" are edited or deleted under the wrong name | Verified | `8e76a07`, `57d420e`, `7a02571` | Review of Batch C: accepted with documented limitations; awaiting the owner |
+| [PHC-004](../audit/13-findings-register.md#phc-004) | P1 | Regex rules containing "+" are edited or deleted under the wrong name | Accepted | `8e76a07`, `57d420e`, `7a02571` | Accepted by the owner with documented limitations |
 | [PHC-005](../audit/13-findings-register.md#phc-005) | P1 | The Disable dialog can disable blocking indefinitely or for the wrong time | Accepted | `654bb44` | Accepted by the owner |
 | [PHC-006](../audit/13-findings-register.md#phc-006) | P1 | One unusual DNS query makes the whole query log unusable | Open | – | – |
 | [PHC-007](../audit/13-findings-register.md#phc-007) | P1 | Automatic refresh stops for good after a single failure | Open | – | – |
@@ -30,8 +30,8 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-011](../audit/13-findings-register.md#phc-011) | P1 | Bottom navigation hides on screens that do not scroll, and can disappear completely | Accepted | `2ceea32` | Accepted by the owner |
 | [PHC-012](../audit/13-findings-register.md#phc-012) | P1 | The refresh interval dialog crashes on empty input and accepts 0 | Accepted | `58058ec` | Accepted by the owner |
 | [PHC-013](../audit/13-findings-register.md#phc-013) | P1 | The connection form crashes on an empty port and rejects valid hosts | Open | – | – |
-| [PHC-014](../audit/13-findings-register.md#phc-014) | P1 | A rule can be saved with no group, so it applies to nobody | Verified | `7a02571` | Awaiting review |
-| [PHC-015](../audit/13-findings-register.md#phc-015) | P1 | Offline, a newly selected instance shows the previous instance's data | Partially resolved | `5e50b14`, `05b3595` | Awaiting review |
+| [PHC-014](../audit/13-findings-register.md#phc-014) | P1 | A rule can be saved with no group, so it applies to nobody | Verified | `7a02571` | Provisionally accepted; review of Batch D pending |
+| [PHC-015](../audit/13-findings-register.md#phc-015) | P1 | Offline, a newly selected instance shows the previous instance's data | Partially resolved | `5e50b14`, `05b3595` | Owner: open until data has an age and the offline presentation is done |
 | [PHC-016](../audit/13-findings-register.md#phc-016) | P1 | Pi-hole and proxy passwords are stored in clear text | Open | – | – |
 | [PHC-017](../audit/13-findings-register.md#phc-017) | P1 | "Trust all certificates" removes all protection from HTTPS | Open | – | – |
 | [PHC-018](../audit/13-findings-register.md#phc-018) | P1 | The coverage report measures 135 lines, so coverage is unknown to CI | Accepted | `6be73e9`, `76e2fa2` | Accepted by the owner with documented limitations |
@@ -45,7 +45,7 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-026](../audit/13-findings-register.md#phc-026) | P2 | Filter, search and date controls depend on the log having loaded | Open | – | – |
 | [PHC-027](../audit/13-findings-register.md#phc-027) | P2 | Top-list percentages are shares of the list, not of all queries | Open | – | – |
 | [PHC-028](../audit/13-findings-register.md#phc-028) | P2 | Edits and bulk deletes can half-finish | Partially resolved | `8e76a07`, `7a02571` | Awaiting review |
-| [PHC-029](../audit/13-findings-register.md#phc-029) | P2 | Changes are not tied to the instance they were chosen on | Verified | `386ad2a`, `c37e707`, `05b3595`, `7a02571` | P1 proposed after reproduction; awaiting review |
+| [PHC-029](../audit/13-findings-register.md#phc-029) | P2 | Changes are not tied to the instance they were chosen on | Verified | `386ad2a`, `c37e707`, `05b3595`, `7a02571` | Reassessed to **P1** by the owner; provisionally accepted, review of Batch D pending |
 | [PHC-030](../audit/13-findings-register.md#phc-030) | P2 | Group requests cannot renew an expired session | Partially resolved | `72f01a0` | Awaiting review |
 | [PHC-031](../audit/13-findings-register.md#phc-031) | P2 | Charts are hard to tell apart and silent to TalkBack | Open | – | – |
 | [PHC-032](../audit/13-findings-register.md#phc-032) | P2 | Key controls have no name for screen readers | Open | – | – |
@@ -180,7 +180,7 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | Change | Rules, Local DNS records, diagnosis messages and logged queries carry the connection they were read from. Every change takes it. Dialogs keep it and name it. |
 | Regression tests | `ManagementOwnershipTest` (22), `PeriodicRefreshUseCaseTest`, `LogsViewModelTest`. |
 | Evidence | [failing before the fix](evidence/batch-d-failing-before-the-fix.txt), [journeys on both versions](evidence/batch-d-journeys.txt), [on the final code](evidence/batch-d-journeys-final.txt). |
-| Severity | The audit said P2, and that stays in the register. After reproduction **P1** is proposed: a rule lost its groups, and a rule was created on another Pi-hole, with ordinary taps. |
+| Severity | The audit said P2, and that stays in the register. After reproduction the owner reassessed it to **P1**: a rule lost its groups, and a rule was created on another Pi-hole, with ordinary taps. |
 | Limitations | None known. See the [Batch D report](batch-d-report.md#phc-029). |
 
 ## PHC-014
@@ -216,19 +216,19 @@ Not in the audit. Not fixed unless a commit is named. Severities are proposals.
 | PHC-061 | P2 | Two identical Local DNS records crash the screen, and Android logs the record | Verified (`2e0b09e`) |
 | PHC-062 | P3 | A bulk deletion can be started again while the first is running | Implemented (`7a02571`) |
 | PHC-063 | P3 | Retrying a bulk deletion that partly failed always reports failure | Implemented (`7a02571`) |
-| PHC-064 | P3 | Any 200 answer to a deletion counts as removed | Implemented (`8e76a07`) |
+| PHC-064 | P3 | Any 200 answer to a deletion counts as removed | Accepted (`8e76a07`) |
 | PHC-065 | P3 | Classes could vanish from the coverage report without failing the build | Implemented (`76e2fa2`) |
 | PHC-066 | P3 | The coverage exclusions still hide a little logic | Open |
 | PHC-067 | P2 | A change can be sent up to three times when its answer is lost | Verified (`72f01a0`) |
 | PHC-068 | P2 | A redirect hands the session and request to another server | Implemented (`72f01a0`) |
-| PHC-069 | P2 | A change on a connection that the Pi-hole had closed while idle fails, although it never arrived | Verified (`cab8683`) |
-| PHC-070 | P2 | Retrying an unconfirmed change of blocking makes it again and restarts the timer | Verified (`b1520d4`, `6e11654`) |
-| PHC-071 | P3 | Local DNS and Diagnosis never sign in again after a refused password | Implemented (`cab8683`) |
-| PHC-072 | P3 | A change is repeated when a proxy answers 503 with Retry-After | Implemented (`cab8683`) |
-| PHC-073 | P3 | Adding a connection accepts a sign-in without a usable session | Implemented (`cab8683`) |
-| PHC-074 | P3 | A refused password stays in memory after its connection was removed | Implemented (`cab8683`) |
-| PHC-075 | P2 | Changing the text of a rule reports success and changes nothing | Verified (`8e76a07`, `7a02571`) |
-| PHC-076 | P2 | A change refused inside a successful answer counts as made; a replacement could then delete the original | Implemented (`8e76a07`, `7a02571`) |
+| PHC-069 | P2 | A change on a connection that the Pi-hole had closed while idle fails, although it never arrived | Accepted (`cab8683`) |
+| PHC-070 | P2 | Retrying an unconfirmed change of blocking makes it again and restarts the timer | Accepted (`b1520d4`, `6e11654`) |
+| PHC-071 | P3 | Local DNS and Diagnosis never sign in again after a refused password | Accepted (`cab8683`) |
+| PHC-072 | P3 | A change is repeated when a proxy answers 503 with Retry-After | Accepted (`cab8683`) |
+| PHC-073 | P3 | Adding a connection accepts a sign-in without a usable session | Accepted (`cab8683`) |
+| PHC-074 | P3 | A refused password stays in memory after its connection was removed | Accepted (`cab8683`) |
+| PHC-075 | P2 | Changing the text of a rule reports success and changes nothing | Accepted (`8e76a07`, `7a02571`) |
+| PHC-076 | P2 | A change refused inside a successful answer counts as made; a replacement could then delete the original | Accepted (`8e76a07`, `7a02571`) |
 | PHC-077 | P2 | A confirmation that names another rule counts as success | Implemented (`7a02571`) |
 | PHC-078 | P2 | A rule saved without its groups is reported as refused | Verified (`7a02571`) |
 | PHC-079 | P3 | Changing a rule that was deleted elsewhere creates it again | Partially resolved (`7a02571`) |

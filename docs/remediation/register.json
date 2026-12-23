@@ -18,21 +18,22 @@
       "Accepted": 3
     },
     "P1": {
-      "Verified": 2,
-      "Accepted": 5,
+      "Accepted": 6,
       "Open": 7,
+      "Verified": 1,
       "Partially resolved": 1
     },
     "P2": {
       "Open": 23,
       "Partially resolved": 5,
-      "Verified": 7,
-      "Accepted": 2,
-      "Implemented": 3
+      "Verified": 4,
+      "Accepted": 6,
+      "Implemented": 2
     },
     "P3": {
       "Open": 14,
-      "Implemented": 11,
+      "Implemented": 6,
+      "Accepted": 5,
       "Partially resolved": 1
     }
   },
@@ -83,7 +84,7 @@
       "severity": "P1",
       "title": "Regex rules containing \"+\" are edited or deleted under the wrong name",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "8e76a07",
         "57d420e",
@@ -91,7 +92,7 @@
       ],
       "remaining": "A proxy that rewrites paths can redirect a deletion unnoticed (PHC-083)",
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Provisionally accepted, subject to the Batch C review. Severity stays P1."
+      "ownerDecision": "Accepted with documented limitations"
     },
     {
       "id": "PHC-005",
@@ -213,7 +214,7 @@
       ],
       "remaining": "Pi-hole saves a rule and its groups in two steps. The app reports a rule saved without a group and cannot prevent it.",
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Provisionally accepted, subject to the Batch D review"
     },
     {
       "id": "PHC-015",
@@ -227,7 +228,7 @@
       ],
       "remaining": "Saved data shown offline has no age. Part of the state work in Batch E.",
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Stays partially resolved until data has an age and the offline presentation is done"
     },
     {
       "id": "PHC-016",
@@ -397,7 +398,7 @@
       ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review",
+      "ownerDecision": "Reassessed from P2 to P1. Provisionally accepted, subject to the Batch D review",
       "remediationSeverity": "P1"
     },
     {
@@ -795,13 +796,13 @@
       "severity": "P3",
       "title": "Any 200 answer to a deletion counts as removed",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "8e76a07"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-065",
@@ -858,107 +859,107 @@
       "severity": "P2",
       "title": "A change on a connection that the Pi-hole had closed while idle fails, although it never arrived",
       "origin": "remediation",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "cab8683"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-070",
       "severity": "P2",
       "title": "Retrying an unconfirmed change of blocking makes it again and restarts the timer",
       "origin": "remediation",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "b1520d4",
         "6e11654"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted with documented limitations"
     },
     {
       "id": "PHC-071",
       "severity": "P3",
       "title": "Local DNS and Diagnosis never sign in again after a refused password",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "cab8683"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-072",
       "severity": "P3",
       "title": "A change is repeated when a proxy answers 503 with Retry-After",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "cab8683"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-073",
       "severity": "P3",
       "title": "Adding a connection accepts a sign-in without a usable session",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "cab8683"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-074",
       "severity": "P3",
       "title": "A refused password stays in memory after its connection was removed",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "cab8683"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-075",
       "severity": "P2",
       "title": "Changing the text of a rule reports success and changes nothing",
       "origin": "remediation",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "8e76a07",
         "7a02571"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted with documented limitations"
     },
     {
       "id": "PHC-076",
       "severity": "P2",
       "title": "A change refused inside a successful answer counts as made; a replacement could then delete the original",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "8e76a07",
         "7a02571"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted with documented limitations"
     },
     {
       "id": "PHC-077",
@@ -1047,7 +1048,7 @@
       "commits": [],
       "remaining": "Cannot be seen by the app: Pi-hole confirms a deletion without naming the rule",
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Stays open as a known limitation"
     },
     {
       "id": "PHC-084",
