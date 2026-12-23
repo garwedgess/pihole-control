@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Domain
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Update
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -32,15 +33,15 @@ import androidx.compose.ui.window.Dialog
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreviewWithBackground
-import eu.wedgess.piholecontrol.presentation.filters.model.ModifyFilterRule
 import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+import java.util.UUID
 
 @Composable
 fun DisplayFilterRuleDetailsDialog(
     filterRule: FilterRuleInfo,
     onEdit: (FilterRuleInfo) -> Unit,
-    onDelete: (ModifyFilterRule.Delete) -> Unit,
+    onDelete: (FilterRuleInfo) -> Unit,
     onDismissRequest: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismissRequest) {
@@ -48,7 +49,7 @@ fun DisplayFilterRuleDetailsDialog(
             filterRule = filterRule,
             onEditClick = onEdit,
             onDeleteClick = onDelete,
-            onCancelClick = { onDismissRequest() }
+            onCloseClick = onDismissRequest
         )
     }
 }
@@ -57,8 +58,8 @@ fun DisplayFilterRuleDetailsDialog(
 private fun DisplayFilterRuleDetailsDialogContent(
     filterRule: FilterRuleInfo,
     onEditClick: (FilterRuleInfo) -> Unit,
-    onDeleteClick: (ModifyFilterRule.Delete) -> Unit,
-    onCancelClick: () -> Unit
+    onDeleteClick: (FilterRuleInfo) -> Unit,
+    onCloseClick: () -> Unit
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -123,18 +124,16 @@ private fun DisplayFilterRuleDetailsDialogContent(
                 ),
                 horizontalArrangement = Arrangement.End
             ) {
-                TextButton(onClick = onCancelClick) { Text(stringResource(id = R.string.all_btn_cancel)) }
+                TextButton(onClick = onCloseClick) { Text(stringResource(id = R.string.all_btn_close)) }
                 TextButton(onClick = { onEditClick(filterRule) }) {
                     Text(stringResource(id = R.string.filters_details_dialog_btn_edit))
                 }
-                TextButton(onClick = {
-                    onDeleteClick(
-                        ModifyFilterRule.Delete(
-                            filterRule.domain,
-                            filterRule.type
-                        )
-                    )
-                }) { Text(stringResource(id = R.string.delete_filter_dialog_confirm_btn)) }
+                TextButton(
+                    onClick = { onDeleteClick(filterRule) },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(id = R.string.delete_filter_dialog_confirm_btn))
+                }
             }
         }
     }
@@ -180,6 +179,7 @@ private fun DisplayFilterRuleDetailsDialogPreview() {
     PiHoleControlTheme {
         DisplayFilterRuleDetailsDialog(
             filterRule = FilterRuleInfo(
+                connectionId = UUID.randomUUID(),
                 id = 1,
                 enabled = true,
                 comment = "Some random comment",

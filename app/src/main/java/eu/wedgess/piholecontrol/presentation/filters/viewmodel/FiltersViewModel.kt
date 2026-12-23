@@ -62,10 +62,7 @@ class FiltersViewModel @Inject constructor(
 
             FiltersContract.Event.OnAddFilterRuleConfirmed -> handleAddFilterRuleConfirmed()
 
-            is FiltersContract.Event.OnDeleteFilterRuleConfirmed -> handleRemoveFilterRule(
-                rule = event.rule.domain,
-                type = event.rule.type
-            )
+            FiltersContract.Event.OnDeleteFilterRuleConfirmed -> removeRuleAwaitingConfirmation()
 
             FiltersContract.Event.OnDeleteSelectedFilterRulesClick -> updateUiState {
                 val selectedCount = selectionMode.selectedItems().size
@@ -94,14 +91,14 @@ class FiltersViewModel @Inject constructor(
 
             is FiltersContract.Event.OnFilterRuleItemClick -> updateUiState {
                 if (selectionMode is SelectionMode.Active) {
-                    copy(selectionMode = selectionMode.toggle(event.item.identity()))
+                    copy(selectionMode = selectionMode.toggle(event.item.identity))
                 } else {
                     copy(dialogType = FilterDialogType.ShowFilterRuleInfo(event.item))
                 }
             }
 
             is FiltersContract.Event.OnFilterRuleItemLongClick -> updateUiState {
-                copy(selectionMode = selectionMode.toggle(event.item.identity()))
+                copy(selectionMode = selectionMode.toggle(event.item.identity))
             }
 
             FiltersContract.Event.AddFilterRuleClick -> fetchGroupsAndShowDialog()
@@ -170,10 +167,7 @@ class FiltersViewModel @Inject constructor(
             updateUiState {
                 copy(
                     dialogType = FilterDialogType.EditFilterRule(
-                        original = FilterRuleIdentity(
-                            domain = filterRule.domain,
-                            type = filterRule.type
-                        ),
+                        original = filterRule.identity,
                         draft = filterRule,
                         groups = groups
                     )
@@ -259,53 +253,43 @@ class FiltersViewModel @Inject constructor(
         }
     }
 
-    private fun handleRemoveFilterRule(rule: String, type: FilterRuleTypeEntity) {
+    /**
+     * Deletes the rule named in the open confirmation dialog, and nothing else. Closing the dialog
+     * first means a second tap finds no confirmation and sends no request.
+     */
+    private fun removeRuleAwaitingConfirmation() {
+        val confirmation = uiState.value.dialogType as? FilterDialogType.OnConfirmFilterDelete ?: return
+        updateUiState { copy(dialogType = FilterDialogType.None) }
+        val rule = confirmation.filterRule
         viewModelScope.launch {
-            removeFilterRuleUseCase(rule, type)
+            removeFilterRuleUseCase(rule.connectionId, rule.domain, rule.type)
                 .onFailure {
-                    Timber.e(it, "Failed to remove filter rule $rule for type: $type")
-                    emitSideEffect(FiltersContract.Effect.Toast.RuleRemovalFailed).also {
-                        updateUiState { copy(dialogType = FilterDialogType.None) }
-                    }
+                    Timber.e(it, "Failed to remove filter rule")
+                    emitSideEffect(FiltersContract.Effect.Toast.RuleRemovalFailed)
                 }
-                .onSuccess {
-                    emitSideEffect(FiltersContract.Effect.Toast.RuleRemoved).also {
-                        updateUiState { copy(dialogType = FilterDialogType.None) }
-                    }
-                }
+                .onSuccess { emitSideEffect(FiltersContract.Effect.Toast.RuleRemoved) }
         }
     }
 
     private fun handleRemoveSelectedRules() {
+        if (uiState.value.dialogType !is FilterDialogType.OnConfirmSelectedFiltersDelete) return
+        updateUiState { copy(dialogType = FilterDialogType.None) }
         val selectedRules = uiState.value.selectionMode.selectedItems()
         if (selectedRules.isEmpty()) {
-            updateUiState {
-                copy(
-                    selectionMode = SelectionMode.Inactive,
-                    dialogType = FilterDialogType.None
-                )
-            }
+            updateUiState { copy(selectionMode = SelectionMode.Inactive) }
             return
         }
 
         viewModelScope.launch {
             val failedRules = selectedRules.filter { rule ->
-                removeFilterRuleUseCase(rule.domain, rule.type).isFailure
+                removeFilterRuleUseCase(rule.connectionId, rule.domain, rule.type).isFailure
             }
             if (failedRules.isEmpty()) {
-                emitSideEffect(FiltersContract.Effect.Toast.SelectedRulesRemoved).also {
-                    updateUiState {
-                        copy(
-                            selectionMode = SelectionMode.Inactive,
-                            dialogType = FilterDialogType.None
-                        )
-                    }
-                }
+                emitSideEffect(FiltersContract.Effect.Toast.SelectedRulesRemoved)
+                updateUiState { copy(selectionMode = SelectionMode.Inactive) }
             } else {
                 Timber.e("Failed to remove ${failedRules.size} selected filter rules")
-                emitSideEffect(FiltersContract.Effect.Toast.RuleRemovalFailed).also {
-                    updateUiState { copy(dialogType = FilterDialogType.None) }
-                }
+                emitSideEffect(FiltersContract.Effect.Toast.RuleRemovalFailed)
             }
         }
     }
@@ -403,11 +387,6 @@ class FiltersViewModel @Inject constructor(
             )
         }
     }
-
-    private fun FilterRuleInfo.identity() = FilterRuleIdentity(
-        domain = domain,
-        type = type
-    )
 
     private fun SelectionMode<FilterRuleIdentity>.toggle(
         item: FilterRuleIdentity

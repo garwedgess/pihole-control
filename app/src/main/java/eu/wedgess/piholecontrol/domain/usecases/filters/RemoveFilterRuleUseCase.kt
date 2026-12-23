@@ -4,6 +4,7 @@ import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
+import java.util.UUID
 import javax.inject.Inject
 
 class RemoveFilterRuleUseCase @Inject constructor(
@@ -11,13 +12,14 @@ class RemoveFilterRuleUseCase @Inject constructor(
     private val connectionRepository: ConnectionRepository
 ) {
     suspend operator fun invoke(
+        connectionId: UUID,
         rule: String,
         ruleType: FilterRuleTypeEntity
     ): Result<ModifyFilterRuleResponseEntity> {
-        return connectionRepository.fetchActive().fold(
-            onSuccess = { activeConnection ->
+        return connectionRepository.fetchById(connectionId).fold(
+            onSuccess = { connection ->
                 filterRuleRepository.removeFilterRule(
-                    activeConnection,
+                    connection,
                     rule,
                     ruleType
                 )

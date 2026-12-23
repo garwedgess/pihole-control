@@ -25,9 +25,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.util.UUID
 
 @ExperimentalCoroutinesApi
 class FilterTabViewModelTest {
+
+    private val connectionId = UUID.randomUUID()
 
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
@@ -70,6 +73,7 @@ class FilterTabViewModelTest {
             // Given
             val filterRules = listOf(
                 FilterRuleEntity(
+                    connectionId = connectionId,
                     id = 1,
                     enabled = true,
                     comment = null,
@@ -140,6 +144,7 @@ class FilterTabViewModelTest {
     fun `WHEN OnSearchQueryChanged event is received THEN searchQuery should be updated`() =
         runTest {
             val expectedResult = FilterRuleEntity(
+                connectionId = connectionId,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -201,6 +206,7 @@ class FilterTabViewModelTest {
         runTest {
             // Given
             val allowRule = FilterRuleEntity(
+                connectionId = connectionId,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -244,6 +250,7 @@ class FilterTabViewModelTest {
             // Given
             val rules = listOf(
                 FilterRuleEntity(
+                    connectionId = connectionId,
                     id = 1,
                     enabled = true,
                     comment = null,

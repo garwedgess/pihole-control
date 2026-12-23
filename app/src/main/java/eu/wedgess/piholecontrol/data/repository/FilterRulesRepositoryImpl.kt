@@ -30,7 +30,7 @@ class FilterRulesRepositoryImpl(
             .mapCatching { response ->
                 response.domains
                     .sortedBy { it.dateAdded }
-                    .map { it.toFilterRuleEntity() }
+                    .map { it.toFilterRuleEntity(activeConnection.id) }
             }
     }
 

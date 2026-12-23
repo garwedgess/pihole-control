@@ -25,6 +25,7 @@ import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+import java.util.UUID
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -119,6 +120,7 @@ private class FilterListItemPreviewParameterProvider :
     PreviewParameterProvider<FilterRuleInfo> {
     override val values = sequenceOf(
         FilterRuleInfo(
+            connectionId = UUID.randomUUID(),
             id = 0,
             dateAdded = "14-01-2022",
             dateModified = "14-01-2023",
@@ -129,6 +131,7 @@ private class FilterListItemPreviewParameterProvider :
             groups = emptyList()
         ),
         FilterRuleInfo(
+            connectionId = UUID.randomUUID(),
             id = 1,
             dateAdded = "14-01-2022",
             dateModified = "14-01-2023",

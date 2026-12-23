@@ -16,7 +16,6 @@ import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toInfo
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterByOption
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
-import eu.wedgess.piholecontrol.presentation.filters.model.ModifyFilterRule
 import eu.wedgess.piholecontrol.presentation.navigation.tabs.FilterTab
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
@@ -28,6 +27,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.util.UUID
 
 @ExperimentalCoroutinesApi
 class FiltersViewModelTest {
@@ -53,6 +53,7 @@ class FiltersViewModelTest {
     private lateinit var viewModel: FiltersViewModel
 
     // Test data
+    private val connectionId = UUID.randomUUID()
     private val testGroups = listOf(
         GroupEntity(
             id = 1,
@@ -222,6 +223,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connectionId = connectionId,
                 id = 1,
                 enabled = true,
                 comment = "Test comment",
@@ -266,6 +268,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connectionId = connectionId,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -313,6 +316,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connectionId = connectionId,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -360,6 +364,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connectionId = connectionId,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -369,7 +374,7 @@ class FiltersViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.REGEX_ALLOW
             )
-            coEvery { removeFilterRuleUseCase(rule.domain, rule.type) } returns Result.success(
+            coEvery { removeFilterRuleUseCase(connectionId, rule.domain, rule.type) } returns Result.success(
                 ModifyFilterRuleResponseEntity(success = true, message = null)
             )
             viewModel = FiltersViewModel(
@@ -380,18 +385,12 @@ class FiltersViewModelTest {
             )
 
             // When
-            viewModel.onEvent(
-                FiltersContract.Event.OnDeleteFilterRuleConfirmed(
-                    ModifyFilterRule.Delete(
-                        domain = rule.domain,
-                        type = rule.type
-                    )
-                )
-            )
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleClick(rule.toInfo()))
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleConfirmed)
             advanceUntilIdle()
 
             // Then
-            coVerify { removeFilterRuleUseCase(rule.domain, rule.type) }
+            coVerify { removeFilterRuleUseCase(connectionId, rule.domain, rule.type) }
         }
 
     @Test
@@ -399,6 +398,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connectionId = connectionId,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -408,7 +408,7 @@ class FiltersViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.DENY
             )
-            coEvery { removeFilterRuleUseCase(rule.domain, rule.type) } returns Result.success(
+            coEvery { removeFilterRuleUseCase(connectionId, rule.domain, rule.type) } returns Result.success(
                 ModifyFilterRuleResponseEntity(success = true, message = null)
             )
             viewModel = FiltersViewModel(
@@ -419,14 +419,8 @@ class FiltersViewModelTest {
             )
 
             // When
-            viewModel.onEvent(
-                FiltersContract.Event.OnDeleteFilterRuleConfirmed(
-                    ModifyFilterRule.Delete(
-                        domain = "test.com",
-                        type = FilterRuleTypeEntity.DENY
-                    )
-                )
-            )
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleClick(rule.toInfo()))
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleConfirmed)
             advanceUntilIdle()
 
             // Then
@@ -441,6 +435,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connectionId = connectionId,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -450,7 +445,7 @@ class FiltersViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.ALLOW
             )
-            coEvery { removeFilterRuleUseCase(rule.domain, rule.type) } returns Result.failure(
+            coEvery { removeFilterRuleUseCase(connectionId, rule.domain, rule.type) } returns Result.failure(
                 Exception("Test")
             )
             viewModel = FiltersViewModel(
@@ -461,14 +456,8 @@ class FiltersViewModelTest {
             )
 
             // When
-            viewModel.onEvent(
-                FiltersContract.Event.OnDeleteFilterRuleConfirmed(
-                    ModifyFilterRule.Delete(
-                        domain = rule.domain,
-                        type = rule.type
-                    )
-                )
-            )
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleClick(rule.toInfo()))
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleConfirmed)
             advanceUntilIdle()
 
             // Then
@@ -507,6 +496,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connectionId = connectionId,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -621,6 +611,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connectionId = connectionId,
                 id = 1,
                 enabled = true,
                 comment = null,

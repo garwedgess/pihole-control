@@ -6,12 +6,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
+import eu.wedgess.piholecontrol.presentation.filters.model.FilterRuleIdentity
 import eu.wedgess.piholecontrol.presentation.theme.domainsOnAdListBackground
 import eu.wedgess.piholecontrol.presentation.theme.percentageBlockedBackground
 import eu.wedgess.piholecontrol.presentation.theme.queriesBlockedBackground
 import eu.wedgess.piholecontrol.presentation.theme.totalQueriesBackground
+import java.util.UUID
 
 data class FilterRuleInfo(
+    val connectionId: UUID,
     val id: Int,
     val enabled: Boolean,
     val comment: String?,
@@ -21,6 +24,9 @@ data class FilterRuleInfo(
     val groups: List<Int>,
     val type: FilterRuleTypeEntity
 ) {
+
+    val identity: FilterRuleIdentity
+        get() = FilterRuleIdentity(connectionId = connectionId, domain = domain, type = type)
 
     val typeTitle: String
         @Composable get() = when (type) {

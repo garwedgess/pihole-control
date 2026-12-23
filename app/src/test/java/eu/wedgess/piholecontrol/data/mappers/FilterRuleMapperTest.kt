@@ -6,6 +6,7 @@ import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.initThreeTen
 import org.junit.Before
 import org.junit.Test
+import java.util.UUID
 
 class FilterRuleMapperTest {
 
@@ -28,8 +29,11 @@ class FilterRuleMapperTest {
             dateAdded = 1678886400, // Example timestamp (2023-03-15T00:00:00Z)
             dateModified = 1678886400
         )
-        val entity = data.toFilterRuleEntity()
+        val connectionId = UUID.randomUUID()
 
+        val entity = data.toFilterRuleEntity(connectionId)
+
+        assertThat(entity.connectionId).isEqualTo(connectionId)
         assertThat(entity.id).isEqualTo(data.id)
         assertThat(entity.domain).isEqualTo(data.domain)
         assertThat(entity.comment).isEqualTo(data.comment)
@@ -53,8 +57,11 @@ class FilterRuleMapperTest {
             dateModified = 1678886400
         )
 
-        val entity = data.toFilterRuleEntity()
+        val connectionId = UUID.randomUUID()
 
+        val entity = data.toFilterRuleEntity(connectionId)
+
+        assertThat(entity.connectionId).isEqualTo(connectionId)
         assertThat(entity.id).isEqualTo(data.id)
         assertThat(entity.domain).isEqualTo(data.domain)
         assertThat(entity.comment).isEqualTo(data.comment)

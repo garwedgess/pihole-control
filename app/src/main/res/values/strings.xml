@@ -270,12 +270,13 @@
     <string name="title_activity_initial_connection">InitialConnectionActivity</string>
     <string name="initial_setup_title">Setup Connection</string>
 
-    <string name="delete_filter_dialog_title">Delete Filter</string>
-    <string name="delete_filter_dialog_message">Are you sure you want to delete the filter for %s? This cannot be undone.</string>
-    <string name="delete_filter_dialog_confirm_btn">Confirm</string>
+    <string name="delete_filter_dialog_title">Delete rule</string>
+    <string name="delete_filter_dialog_message">Delete the rule for %s from your Pi-hole? This cannot be undone.</string>
+    <string name="delete_filter_dialog_confirm_btn">Delete rule</string>
     <string name="delete_filter_dialog_cancel_btn">Cancel</string>
-    <string name="delete_selected_filters_dialog_title">Delete selected filters</string>
-    <string name="delete_selected_filters_dialog_message">Are you sure you want to delete %d selected filters? This cannot be undone.</string>
+    <string name="delete_selected_filters_dialog_title">Delete selected rules</string>
+    <string name="delete_selected_filters_dialog_message">Delete the %d selected rules from your Pi-hole? This cannot be undone.</string>
+    <string name="delete_selected_filters_dialog_confirm_btn">Delete rules</string>
 
 
     <string name="connections_error_title">Failed to fetch connections</string>

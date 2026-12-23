@@ -6,7 +6,6 @@ import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterByOption
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterRuleIdentity
-import eu.wedgess.piholecontrol.presentation.filters.model.ModifyFilterRule
 import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
 import eu.wedgess.piholecontrol.presentation.navigation.tabs.FilterTab
 import eu.wedgess.piholecontrol.utils.UiText
@@ -87,7 +86,7 @@ interface FiltersContract {
         data object OnUpdateFilterRuleConfirmed : Event
         data class OnEditFilterRuleClick(val rule: FilterRuleInfo) : Event
         data class OnDeleteFilterRuleClick(val rule: FilterRuleInfo) : Event
-        data class OnDeleteFilterRuleConfirmed(val rule: ModifyFilterRule.Delete) : Event
+        data object OnDeleteFilterRuleConfirmed : Event
         data object OnDeleteSelectedFilterRulesClick : Event
         data object OnDeleteSelectedFilterRulesConfirmed : Event
         data object OnClearSelection : Event

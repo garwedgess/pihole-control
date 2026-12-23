@@ -5,9 +5,8 @@ import androidx.compose.ui.res.stringResource
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.GroupEntity
 import eu.wedgess.piholecontrol.presentation.common.components.AlertMessageDialog
+import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
-import eu.wedgess.piholecontrol.presentation.filters.model.ModifyFilterRule
-import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
 import eu.wedgess.piholecontrol.presentation.filters.view.components.dialogs.AddFilterRuleDialog
 import eu.wedgess.piholecontrol.presentation.filters.view.components.dialogs.DisplayFilterRuleDetailsDialog
 import eu.wedgess.piholecontrol.presentation.filters.view.components.dialogs.EditFilterRuleDialog
@@ -15,18 +14,16 @@ import eu.wedgess.piholecontrol.presentation.filters.view.components.dialogs.Edi
 @Composable
 fun FilterDialogs(
     dialogType: FilterDialogType,
-    onAddRuleClick: () -> Unit,
-    onUpdateRuleClick: () -> Unit,
-    onEditRuleClick: (FilterRuleInfo) -> Unit,
-    onDomainChange: (String) -> Unit,
-    onGroupsChange: (Set<GroupEntity>) -> Unit,
-    onCommentChange: (String) -> Unit,
-    onEnabledChange: (Boolean) -> Unit,
-    onRegexChange: (Boolean) -> Unit,
-    onDeleteRuleClick: (ModifyFilterRule.Delete) -> Unit,
-    onDeleteSelectedRulesClick: () -> Unit,
-    onDismissDialogClick: () -> Unit
+    onEvent: (FiltersContract.Event) -> Unit
 ) {
+    val onDomainChange = { domain: String -> onEvent(FiltersContract.Event.OnFilterRuleDomainChanged(domain)) }
+    val onGroupsChange = { groups: Set<GroupEntity> ->
+        onEvent(FiltersContract.Event.OnFilterRuleGroupsChanged(groups))
+    }
+    val onCommentChange = { comment: String -> onEvent(FiltersContract.Event.OnFilterRuleCommentChanged(comment)) }
+    val onRegexChange = { isRegex: Boolean -> onEvent(FiltersContract.Event.OnFilterRuleRegexChanged(isRegex)) }
+    val onDismiss = { onEvent(FiltersContract.Event.OnDismissDialog) }
+
     when (dialogType) {
         FilterDialogType.None -> Unit
         is FilterDialogType.AddFilterRule -> AddFilterRuleDialog(
@@ -36,8 +33,8 @@ fun FilterDialogs(
             onGroupsChange = onGroupsChange,
             onCommentChange = onCommentChange,
             onRegexChange = onRegexChange,
-            onDismissRequest = onDismissDialogClick,
-            onConfirmClick = onAddRuleClick
+            onDismissRequest = onDismiss,
+            onConfirmClick = { onEvent(FiltersContract.Event.OnAddFilterRuleConfirmed) }
         )
 
         is FilterDialogType.EditFilterRule -> EditFilterRuleDialog(
@@ -46,17 +43,17 @@ fun FilterDialogs(
             onDomainChange = onDomainChange,
             onGroupsChange = onGroupsChange,
             onCommentChange = onCommentChange,
-            onEnabledChange = onEnabledChange,
+            onEnabledChange = { onEvent(FiltersContract.Event.OnFilterRuleEnabledChanged(it)) },
             onRegexChange = onRegexChange,
-            onDismissRequest = onDismissDialogClick,
-            onConfirmClick = onUpdateRuleClick
+            onDismissRequest = onDismiss,
+            onConfirmClick = { onEvent(FiltersContract.Event.OnUpdateFilterRuleConfirmed) }
         )
 
         is FilterDialogType.ShowFilterRuleInfo -> DisplayFilterRuleDetailsDialog(
             filterRule = dialogType.filterRule,
-            onEdit = onEditRuleClick,
-            onDismissRequest = onDismissDialogClick,
-            onDelete = onDeleteRuleClick
+            onEdit = { onEvent(FiltersContract.Event.OnEditFilterRuleClick(it)) },
+            onDelete = { onEvent(FiltersContract.Event.OnDeleteFilterRuleClick(it)) },
+            onDismissRequest = onDismiss
         )
 
         is FilterDialogType.OnConfirmFilterDelete -> AlertMessageDialog(
@@ -67,15 +64,8 @@ fun FilterDialogs(
             ),
             confirmText = stringResource(id = R.string.delete_filter_dialog_confirm_btn),
             dismissText = stringResource(id = R.string.delete_filter_dialog_cancel_btn),
-            onConfirm = {
-                onDeleteRuleClick(
-                    ModifyFilterRule.Delete(
-                        domain = dialogType.filterRule.domain,
-                        type = dialogType.filterRule.type
-                    )
-                )
-            },
-            onDismiss = onDismissDialogClick
+            onConfirm = { onEvent(FiltersContract.Event.OnDeleteFilterRuleConfirmed) },
+            onDismiss = onDismiss
         )
 
         is FilterDialogType.OnConfirmSelectedFiltersDelete -> AlertMessageDialog(
@@ -84,10 +74,10 @@ fun FilterDialogs(
                 id = R.string.delete_selected_filters_dialog_message,
                 dialogType.count
             ),
-            confirmText = stringResource(id = R.string.delete_filter_dialog_confirm_btn),
+            confirmText = stringResource(id = R.string.delete_selected_filters_dialog_confirm_btn),
             dismissText = stringResource(id = R.string.delete_filter_dialog_cancel_btn),
-            onConfirm = onDeleteSelectedRulesClick,
-            onDismiss = onDismissDialogClick
+            onConfirm = { onEvent(FiltersContract.Event.OnDeleteSelectedFilterRulesConfirmed) },
+            onDismiss = onDismiss
         )
     }
 }
