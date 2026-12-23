@@ -169,7 +169,7 @@ class SettingsViewModelTest {
                     .isInstanceOf(SettingsDialogType.RefreshInterval::class.java)
                 assertThat(
                     (loadedResult.data.dialogType as SettingsDialogType.RefreshInterval)
-                        .currentRefreshTime
+                        .intervalMillis
                 ).isEqualTo(
                     expectedInterval
                 )
@@ -238,7 +238,7 @@ class SettingsViewModelTest {
             job.cancel()
 
             assertThat((emittedStates[0] as UIResult.Loaded).data.dialogType)
-                .isEqualTo(SettingsDialogType.RefreshInterval(expectedInterval))
+                .isEqualTo(SettingsDialogType.RefreshInterval(secondsText = "10"))
             assertThat((emittedStates[1] as UIResult.Loaded).data.dialogType)
                 .isEqualTo(SettingsDialogType.None)
         }
@@ -288,7 +288,7 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `WHEN OnRefreshIntervalChanged event is received THEN updateRefreshIntervalUseCase should be called`() =
+    fun `WHEN a valid refresh interval is confirmed THEN updateRefreshIntervalUseCase should be called`() =
         runTest {
             // Given
             viewModel = SettingsViewModel(
@@ -303,7 +303,9 @@ class SettingsViewModelTest {
             coEvery { updateRefreshIntervalUseCase(any()) } returns Result.success(Unit)
 
             // When
-            viewModel.onEvent(SettingsContract.Event.OnRefreshIntervalChanged(refreshInterval))
+            viewModel.onEvent(SettingsContract.Event.OnRefreshIntervalClicked(currentRefreshInterval = 10_000L))
+            viewModel.onEvent(SettingsContract.Event.OnRefreshIntervalTextChanged("5"))
+            viewModel.onEvent(SettingsContract.Event.OnRefreshIntervalConfirmed)
             advanceUntilIdle()
 
             // Then

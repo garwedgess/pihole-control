@@ -14,6 +14,8 @@ import io.mockk.coVerify
 import io.mockk.impl.annotations.MockK
 import io.mockk.slot
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -38,7 +40,7 @@ class SettingsRepositoryImplTest {
             UserPreferences.newBuilder()
                 .setTheme(UserPreferences.Theme.SYSTEM)
                 .setUseDynamicColors(false)
-                .setRefreshTime(30L)
+                .setRefreshTime(30_000L)
                 .setChangeStatusOnAllConnection(false)
                 .build()
         )
@@ -47,7 +49,7 @@ class SettingsRepositoryImplTest {
             val result = awaitItem()
             assertThat(result.theme).isEqualTo(AppThemeEntity.SYSTEM)
             assertThat(result.useDynamicColors).isFalse()
-            assertThat(result.refreshInterval).isEqualTo(30L)
+            assertThat(result.refreshInterval).isEqualTo(30_000L)
             assertThat(result.multiStatusChange).isFalse()
             cancelAndConsumeRemainingEvents()
         }
@@ -59,14 +61,14 @@ class SettingsRepositoryImplTest {
             UserPreferences.newBuilder()
                 .setTheme(UserPreferences.Theme.SYSTEM)
                 .setUseDynamicColors(false)
-                .setRefreshTime(30L)
+                .setRefreshTime(30_000L)
                 .setChangeStatusOnAllConnection(false)
                 .build()
         )
         coEvery { preferences.data } returns userPreferencesFlow
         target.getRefreshInterval().test {
             val interval = awaitItem()
-            assertThat(interval).isEqualTo(30L)
+            assertThat(interval).isEqualTo(30_000L)
             cancelAndConsumeRemainingEvents()
         }
     }
@@ -77,7 +79,7 @@ class SettingsRepositoryImplTest {
             UserPreferences.newBuilder()
                 .setTheme(UserPreferences.Theme.SYSTEM)
                 .setUseDynamicColors(false)
-                .setRefreshTime(30L)
+                .setRefreshTime(30_000L)
                 .setChangeStatusOnAllConnection(false)
                 .build()
         )
@@ -95,7 +97,7 @@ class SettingsRepositoryImplTest {
             UserPreferences.newBuilder()
                 .setTheme(UserPreferences.Theme.SYSTEM)
                 .setUseDynamicColors(false)
-                .setRefreshTime(30L)
+                .setRefreshTime(30_000L)
                 .setChangeStatusOnAllConnection(false)
                 .build()
         )
@@ -132,7 +134,7 @@ class SettingsRepositoryImplTest {
             UserPreferences.newBuilder()
                 .setTheme(UserPreferences.Theme.SYSTEM)
                 .setUseDynamicColors(false)
-                .setRefreshTime(30L)
+                .setRefreshTime(30_000L)
                 .setChangeStatusOnAllConnection(false)
                 .build()
         )
@@ -168,7 +170,7 @@ class SettingsRepositoryImplTest {
             UserPreferences.newBuilder()
                 .setTheme(UserPreferences.Theme.SYSTEM)
                 .setUseDynamicColors(false)
-                .setRefreshTime(30L)
+                .setRefreshTime(30_000L)
                 .setChangeStatusOnAllConnection(false)
                 .build()
         )
@@ -180,9 +182,10 @@ class SettingsRepositoryImplTest {
             userPreferencesFlow.value
         }
 
-        val result = target.updateRefreshInterval(60L)
+        val result = target.updateRefreshInterval(60_000L)
 
         assertThat(result.isSuccess).isTrue()
+        assertThat(userPreferencesFlow.value.refreshTime).isEqualTo(60_000L)
         coVerify { preferences.updateData(any()) }
     }
 
@@ -191,7 +194,7 @@ class SettingsRepositoryImplTest {
         val exception = RuntimeException("Update error")
         coEvery { preferences.updateData(any()) } throws exception
 
-        val result = target.updateRefreshInterval(60L)
+        val result = target.updateRefreshInterval(60_000L)
 
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isEqualTo(exception)
@@ -204,7 +207,7 @@ class SettingsRepositoryImplTest {
             UserPreferences.newBuilder()
                 .setTheme(UserPreferences.Theme.SYSTEM)
                 .setUseDynamicColors(false)
-                .setRefreshTime(30L)
+                .setRefreshTime(30_000L)
                 .setChangeStatusOnAllConnection(false)
                 .build()
         )
@@ -232,5 +235,27 @@ class SettingsRepositoryImplTest {
         assertThat(result.isFailure).isTrue()
         assertThat(result.exceptionOrNull()).isEqualTo(exception)
         coVerify { preferences.updateData(any()) }
+    }
+
+    @Test
+    fun `updateRefreshInterval - refuses values out of range and saves nothing`() = runTest {
+        listOf(Long.MIN_VALUE, -5_000L, 0L, 999L, 60_001L, Long.MAX_VALUE).forEach { interval ->
+            val result = target.updateRefreshInterval(interval)
+
+            assertThat(result.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
+        }
+        coVerify(exactly = 0) { preferences.updateData(any()) }
+    }
+
+    @Test
+    fun `a saved interval out of range is read as the default`() = runTest {
+        listOf(0L, -1L, 61_000L, Long.MAX_VALUE).forEach { savedInterval ->
+            coEvery { preferences.data } returns flowOf(
+                UserPreferences.newBuilder().setRefreshTime(savedInterval).build()
+            )
+
+            assertThat(target.getRefreshInterval().first()).isEqualTo(5_000L)
+            assertThat(target.fetchAllPreferences().first().refreshInterval).isEqualTo(5_000L)
+        }
     }
 }
