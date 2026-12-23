@@ -21,7 +21,8 @@ class LocalDnsRepositoryImpl(
     ): Result<List<LocalDnsRecordEntity>> = withContext(dispatcherProvider.io) {
         localDnsApiService.fetchLocalDnsRecords(activeConnection)
             .mapCatching { response ->
-                response.config.dns.hosts
+                // Pi-hole keeps a line that was entered twice, and deletes one at a time. It is one record here.
+                response.config.dns.hosts.distinct()
                     .mapNotNull { it.toLocalDnsRecordEntity() }
                     .sortedWith(compareBy({ it.domain.lowercase() }, { it.ipAddress }))
             }
