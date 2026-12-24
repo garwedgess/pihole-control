@@ -1,17 +1,18 @@
-@file:Suppress("DEPRECATION")
-
 package eu.wedgess.piholecontrol.di
 
-import android.annotation.SuppressLint
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import eu.wedgess.piholecontrol.data.network.RequestLogInterceptor
 import eu.wedgess.piholecontrol.data.network.RequestSafetyInterceptor
-import eu.wedgess.piholecontrol.data.utils.AllCertsTrustManager
-import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
-import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
+import eu.wedgess.piholecontrol.data.network.tls.AndroidUserCertificateAuthorities
+import eu.wedgess.piholecontrol.data.network.tls.CertificateCheckInterceptor
+import eu.wedgess.piholecontrol.data.network.tls.HttpClientProvider
+import eu.wedgess.piholecontrol.data.network.tls.PiHoleHttpClients
+import eu.wedgess.piholecontrol.data.network.tls.TlsInspector
+import eu.wedgess.piholecontrol.domain.repository.CertificateRepository
+import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngineConfig
@@ -25,11 +26,9 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
-import org.apache.http.conn.ssl.AllowAllHostnameVerifier
 import java.net.Inet4Address
 import java.net.InetAddress
 import javax.inject.Singleton
-import javax.net.ssl.SSLContext
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -54,46 +53,30 @@ object NetworkModule {
         .addInterceptor(RequestLogInterceptor)
         .addInterceptor(RequestSafetyInterceptor)
         .addNetworkInterceptor(::withoutInvitationToRepeat)
+        .addNetworkInterceptor(CertificateCheckInterceptor())
         .protocols(listOf(Protocol.HTTP_1_1))
         .dns(ip4PreferredDns)
         .build()
 
     @Provides
-    @DefaultHttpClient
     @Singleton
-    fun provideHttpClient(okHttpClient: OkHttpClient): HttpClient {
-        return HttpClient(OkHttp) {
-            engine {
-                preconfigured = okHttpClient
-            }
-            installContentNegotiation()
-            installRedirect()
-        }
-    }
+    fun provideHttpClients(okHttpClient: OkHttpClient): HttpClientProvider =
+        PiHoleHttpClients(okHttpClient, AndroidUserCertificateAuthorities, ::buildHttpClient)
 
-    @SuppressLint("AllowAllHostnameVerifier")
     @Provides
-    @TrustAllCertificatesHttpClient
     @Singleton
-    fun provideAllowSelfSignedCertsHttpClient(okHttpClient: OkHttpClient): HttpClient {
-        val trustManager = AllCertsTrustManager()
-        val sslContext = SSLContext.getInstance("TLS").apply {
-            init(null, arrayOf(trustManager), null)
-        }
+    fun provideTlsInspector(okHttpClient: OkHttpClient, dispatcherProvider: DispatcherProvider) =
+        TlsInspector(okHttpClient, dispatcherProvider)
 
-        return HttpClient(OkHttp) {
-            engine {
-                preconfigured = okHttpClient.newBuilder()
-                    .sslSocketFactory(
-                        sslSocketFactory = sslContext.socketFactory,
-                        trustManager = trustManager
-                    )
-                    .hostnameVerifier(AllowAllHostnameVerifier())
-                    .build()
-            }
-            installContentNegotiation()
-            installRedirect()
+    @Provides
+    fun provideCertificateRepository(tlsInspector: TlsInspector): CertificateRepository = tlsInspector
+
+    fun buildHttpClient(okHttpClient: OkHttpClient): HttpClient = HttpClient(OkHttp) {
+        engine {
+            preconfigured = okHttpClient
         }
+        installContentNegotiation()
+        installRedirect()
     }
 
     fun <T : HttpClientEngineConfig> HttpClientConfig<T>.installContentNegotiation() =

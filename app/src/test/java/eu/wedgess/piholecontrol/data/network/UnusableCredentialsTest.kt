@@ -11,6 +11,8 @@ import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionCh
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsUnavailable
 import eu.wedgess.piholecontrol.fakes.FakePiHole
 import eu.wedgess.piholecontrol.fakes.InMemoryDatabase
+import eu.wedgess.piholecontrol.fakes.SingleClient
+import eu.wedgess.piholecontrol.fakes.testTlsInspector
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -25,9 +27,15 @@ class UnusableCredentialsTest {
     private val connection = piHole.connection()
     private val inMemoryDatabase = InMemoryDatabase()
     private val dao = inMemoryDatabase.connectionDao(TestDispatcherProvider())
-    private val httpClient = NetworkModule.provideHttpClient(NetworkModule.provideOkHttpClient())
-    private val sessions = ConnectionSessions(dao, AuthApiServiceImpl(httpClient, httpClient), TestDispatcherProvider())
-    private val statusApi = StatusApiServiceImpl(PiHoleRequestExecutor(httpClient, httpClient, sessions))
+    private val httpClient = NetworkModule.buildHttpClient(NetworkModule.provideOkHttpClient())
+    private val sessions =
+        ConnectionSessions(
+            dao,
+            AuthApiServiceImpl(SingleClient(httpClient)),
+            testTlsInspector(),
+            TestDispatcherProvider()
+        )
+    private val statusApi = StatusApiServiceImpl(PiHoleRequestExecutor(SingleClient(httpClient), sessions))
 
     @Before
     fun setUp() = dao.insert(connection, sessionId = "expired").let { }

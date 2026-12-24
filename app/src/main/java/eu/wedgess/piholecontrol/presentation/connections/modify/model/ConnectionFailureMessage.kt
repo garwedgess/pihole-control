@@ -6,6 +6,7 @@ import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionCh
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsNotStored
 import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.model.toRefreshFailure
+import eu.wedgess.piholecontrol.presentation.compose.message
 
 /** Why the connection in the form was not saved, and what to check. Holds no address and nothing the server sent. */
 @StringRes
@@ -25,7 +26,14 @@ private fun Reason.connectionMessage(): Int =
         Reason.NameNotFound -> R.string.connection_failure_name_not_found
         Reason.Unreachable -> R.string.connection_failure_unreachable
         Reason.TimedOut -> R.string.connection_failure_timed_out
-        Reason.InsecureConnection -> R.string.connection_failure_insecure_connection
+        Reason.InsecureConnection,
+        Reason.CertificateUntrusted,
+        Reason.CertificateWrongName,
+        Reason.CertificateExpired,
+        Reason.CertificateNotYetValid,
+        Reason.CertificateChanged,
+        Reason.CertificateReviewRequired ->
+            certificateProblem?.message ?: R.string.connection_failure_insecure_connection
         Reason.NotSupported, Reason.UnreadableAnswer -> R.string.connection_failure_not_a_pi_hole
         Reason.RateLimited -> R.string.connection_failure_rate_limited
         Reason.ServerError -> R.string.connection_failure_server_error

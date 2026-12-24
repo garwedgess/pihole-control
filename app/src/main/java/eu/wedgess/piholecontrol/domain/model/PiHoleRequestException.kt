@@ -17,6 +17,10 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
     class CredentialsUnavailable(val problem: CredentialProblem) :
         PiHoleRequestException("The saved password of this connection cannot be used.")
 
+    /** The connection used to accept any certificate, and the server's does not pass the normal check. */
+    class CertificateReviewRequired(cause: Throwable) :
+        PiHoleRequestException("The certificate of this Pi-hole has to be looked at.", cause)
+
     /** The key store of the phone did not encrypt, and nothing is ever stored in clear text instead. */
     class CredentialsNotStored(cause: Throwable) :
         PiHoleRequestException("The password could not be stored safely, so nothing was saved.", cause)

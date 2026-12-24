@@ -15,6 +15,8 @@ import eu.wedgess.piholecontrol.di.NetworkModule
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.fakes.FakePiHole
 import eu.wedgess.piholecontrol.fakes.InMemoryDatabase
+import eu.wedgess.piholecontrol.fakes.SingleClient
+import eu.wedgess.piholecontrol.fakes.testTlsInspector
 import eu.wedgess.piholecontrol.utils.PrivateLogTree
 import io.ktor.http.URLProtocol
 import kotlinx.coroutines.runBlocking
@@ -39,8 +41,8 @@ class LogPrivacyTest {
     private lateinit var connection: ConnectionEntity
     private lateinit var requestExecutor: PiHoleRequestExecutor
 
-    private val httpClient = NetworkModule.provideHttpClient(NetworkModule.provideOkHttpClient())
-    private val authApi = AuthApiServiceImpl(httpClient, httpClient)
+    private val httpClient = NetworkModule.buildHttpClient(NetworkModule.provideOkHttpClient())
+    private val authApi = AuthApiServiceImpl(SingleClient(httpClient))
     private val inMemoryDatabase = InMemoryDatabase()
     private val connectionDao = inMemoryDatabase.connectionDao(TestDispatcherProvider())
 
@@ -58,9 +60,13 @@ class LogPrivacyTest {
         )
         connectionDao.insert(connection, sessionId = "marker-old-session")
         requestExecutor = PiHoleRequestExecutor(
-            defaultHttpClient = httpClient,
-            trustAllCertificatesHttpClient = httpClient,
-            connectionSessions = ConnectionSessions(connectionDao, authApi, TestDispatcherProvider())
+            httpClients = SingleClient(httpClient),
+            connectionSessions = ConnectionSessions(
+                connectionDao,
+                authApi,
+                testTlsInspector(),
+                TestDispatcherProvider()
+            )
         )
     }
 

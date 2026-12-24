@@ -1,14 +1,12 @@
 package eu.wedgess.piholecontrol.data.network
 
 import eu.wedgess.piholecontrol.data.extensions.fetchBaseRequestInfo
+import eu.wedgess.piholecontrol.data.network.tls.HttpClientProvider
 import eu.wedgess.piholecontrol.data.utils.apiResult
 import eu.wedgess.piholecontrol.data.utils.errorBodyOrNull
-import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
-import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OutcomeUnknown
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.Unreachable
-import io.ktor.client.HttpClient
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.request
@@ -22,12 +20,12 @@ import java.net.UnknownHostException
 import javax.inject.Inject
 import javax.inject.Singleton
 import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 
 /** Sends requests with the session of the connection they are for, and renews that session when it has expired. */
 @Singleton
 class PiHoleRequestExecutor @Inject constructor(
-    @DefaultHttpClient private val defaultHttpClient: HttpClient,
-    @TrustAllCertificatesHttpClient private val trustAllCertificatesHttpClient: HttpClient,
+    private val httpClients: HttpClientProvider,
     private val connectionSessions: ConnectionSessions
 ) {
 
@@ -65,9 +63,8 @@ class PiHoleRequestExecutor @Inject constructor(
             fetchBaseRequestInfo(connection, path, sessionId)
             configureRequest()
         }
-        val httpClient = if (connection.trustAllCerts) trustAllCertificatesHttpClient else defaultHttpClient
         return try {
-            httpClient.request(request)
+            httpClients.clientFor(connection).request(request)
         } catch (e: IOException) {
             val nothingWasChanged = request.method == HttpMethod.Get || e.happenedBeforeSending()
             throw if (nothingWasChanged) Unreachable(e) else OutcomeUnknown(e)
@@ -82,7 +79,8 @@ class PiHoleRequestExecutor @Inject constructor(
         this is ConnectTimeoutException ||
         this is UnknownHostException ||
         this is NoRouteToHostException ||
-        this is SSLHandshakeException
+        this is SSLHandshakeException ||
+        this is SSLPeerUnverifiedException
 
     private companion object {
         const val UNAUTHORIZED_KEY = "unauthorized"

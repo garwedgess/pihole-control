@@ -6,6 +6,7 @@ import eu.wedgess.piholecontrol.data.model.responses.ApiErrorResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleErrorResponseData
 import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.fakes.FAILING_CONNECTION
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -14,19 +15,19 @@ import org.junit.Test
 class GroupApiServiceImplTest {
 
     private lateinit var defaultHttpClient: HttpClient
-    private lateinit var trustAllCertsHttpClient: HttpClient
+    private lateinit var errorHttpClient: HttpClient
     private lateinit var target: GroupApiService
 
     @Before
     fun setup() {
         defaultHttpClient = GroupsMockHttpClient.mockSuccessHttpClient()
-        trustAllCertsHttpClient = GroupsMockHttpClient.mockErrorHttpClient()
-        target = GroupApiServiceImpl(requestExecutor(defaultHttpClient, trustAllCertsHttpClient))
+        errorHttpClient = GroupsMockHttpClient.mockErrorHttpClient()
+        target = GroupApiServiceImpl(requestExecutor(defaultHttpClient, errorHttpClient))
     }
 
     @Test
     fun `fetchAllGroups - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.fetchAllGroups(connection)
 
@@ -35,7 +36,7 @@ class GroupApiServiceImplTest {
 
     @Test
     fun `fetchAllGroups - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.fetchAllGroups(connection)
 

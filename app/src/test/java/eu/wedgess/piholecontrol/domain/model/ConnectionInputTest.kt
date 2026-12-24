@@ -156,7 +156,8 @@ class ConnectionInputTest {
             apiPath = "/api",
             authUsername = "admin",
             authPassword = " secret ",
-            trustAllCerts = true
+            trustUserAuthorities = true,
+            approval = null
         )
 
         val connection = input.connection()
@@ -172,7 +173,7 @@ class ConnectionInputTest {
                 apiPath = "/api",
                 authUsername = "admin",
                 authPassword = " secret ",
-                trustAllCerts = true,
+                certificateTrust = CertificateTrust.UserAuthorities,
                 isDeleted = false,
                 isActive = false
             )

@@ -8,6 +8,7 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlPreparedStatement
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.PiHoleControlDatabase
+import eu.wedgess.piholecontrol.domain.model.CertificateTrust
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsUnavailable
 import eu.wedgess.piholecontrol.fakes.InMemoryDatabase
@@ -240,7 +241,7 @@ class ConnectionDaoTest {
             { copy(password = "other-password") },
             { copy(apiPath = "/other") },
             { copy(authPassword = "other-proxy-password") },
-            { copy(trustAllCerts = !trustAllCerts) }
+            { copy(certificateTrust = CertificateTrust.UserAuthorities) }
         ).forEach { change ->
             val connection = ConnectionEntity.default.copy(id = UUID.randomUUID())
             dao.insert(connection, sessionId = "session-id")
@@ -314,7 +315,9 @@ class ConnectionDaoTest {
             port = 80,
             apiPath = "/api",
             authUsername = "",
-            trustAllCerts = false,
+            needsCertificateReview = false,
+            certificatePolicy = 0,
+            certificateFingerprint = null,
             encryptedPassword = null,
             encryptedAuthPassword = null,
             encryptedSid = null
@@ -378,5 +381,38 @@ class ConnectionDaoTest {
             check(!isCleanupUnreadable || "PendingCleanup" !in sql) { "synthetic failure" }
             return driver.executeQuery(identifier, sql, mapper, parameters, binders)
         }
+    }
+
+    @Test
+    fun `how certificates are trusted is stored as it is`() {
+        listOf(
+            CertificateTrust.Standard,
+            CertificateTrust.UserAuthorities,
+            CertificateTrust.Approved("synthetic-fingerprint")
+        ).forEach {
+            val connection = ConnectionEntity.default.copy(
+                id = UUID.randomUUID(),
+                protocol = URLProtocol.HTTPS,
+                certificateTrust = it
+            )
+            dao.insert(connection, sessionId = "")
+
+            assertThat(dao.fetchById(connection.id).certificateTrust).isEqualTo(it)
+        }
+    }
+
+    /** The result of a check belongs to the address that was checked. */
+    @Test
+    fun `a check does not count for a connection that was changed or removed meanwhile`() {
+        val checked = ConnectionEntity.default.copy(protocol = URLProtocol.HTTPS, needsCertificateReview = true)
+        dao.insert(checked, sessionId = "")
+        dao.replace(checked, checked.copy(host = "other.invalid"), sessionId = "")
+
+        dao.completeCertificateReview(checked)
+
+        assertThat(dao.fetchById(checked.id).needsCertificateReview).isTrue()
+        dao.delete(checked.id)
+        assertThat(dao.needsCertificateReview(checked)).isFalse()
+        dao.completeCertificateReview(checked)
     }
 }

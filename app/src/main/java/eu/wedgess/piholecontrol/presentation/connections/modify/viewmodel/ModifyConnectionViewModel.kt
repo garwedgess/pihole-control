@@ -9,8 +9,10 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionInput
 import eu.wedgess.piholecontrol.domain.model.ConnectionInputValidation
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
+import eu.wedgess.piholecontrol.domain.model.toCertificateProblem
 import eu.wedgess.piholecontrol.domain.usecases.connections.DeleteClearTextPasswordsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.InspectCertificateUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.SaveConnectionUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
@@ -22,6 +24,7 @@ import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConn
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.toConnectionFailureMessage
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.utils.UiText
+import io.ktor.http.URLProtocol
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -34,6 +37,7 @@ class ModifyConnectionViewModel @Inject constructor(
     private val fetchConnectionByIdUseCase: FetchConnectionByIdUseCase,
     private val saveConnectionUseCase: SaveConnectionUseCase,
     private val deleteClearTextPasswordsUseCase: DeleteClearTextPasswordsUseCase,
+    private val inspectCertificateUseCase: InspectCertificateUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel(),
     EventDrivenViewModel<ModifyConnectionsContract.Event>,
@@ -49,6 +53,7 @@ class ModifyConnectionViewModel @Inject constructor(
 
     private val newConnectionId = UUID.randomUUID()
     private var saving: Job? = null
+    private var inspecting: Job? = null
 
     /** A cancelled test goes on until its sign-in is answered. The next one waits, so that only one runs at a time. */
     private val oneTestAtATime = Mutex()
@@ -62,9 +67,10 @@ class ModifyConnectionViewModel @Inject constructor(
             ModifyConnectionsContract.Event.FetchCurrentConnection -> fetchConnection()
             ModifyConnectionsContract.Event.SaveConnection -> saveConnection()
             ModifyConnectionsContract.Event.DeleteClearTextPasswords -> deleteClearTextPasswords()
+            ModifyConnectionsContract.Event.InspectCertificate -> inspectCertificate()
 
             ModifyConnectionsContract.Event.OnDismissDialog -> {
-                cancelSaving()
+                cancelRunningChecks()
                 updateUiState { copy(dialogType = ModifyConnectionDialogType.None) }
             }
 
@@ -86,7 +92,7 @@ class ModifyConnectionViewModel @Inject constructor(
 
     /** Keeps what was typed as it is, also while it is wrong. */
     private fun changeInput(event: ModifyConnectionsContract.Event.InputChanged) {
-        cancelSaving()
+        cancelRunningChecks()
         updateUiState { withChangedInput(event) }
     }
 
@@ -102,7 +108,10 @@ class ModifyConnectionViewModel @Inject constructor(
             is ModifyConnectionsContract.Event.OnPasswordChanged -> input.copy(password = event.password)
             is ModifyConnectionsContract.Event.OnAuthUsernameChanged -> input.copy(authUsername = event.authUsername)
             is ModifyConnectionsContract.Event.OnAuthPasswordChanged -> input.copy(authPassword = event.authPassword)
-            is ModifyConnectionsContract.Event.OnTrustAllCertsChanged -> input.copy(trustAllCerts = event.trustAllCerts)
+            is ModifyConnectionsContract.Event.OnTrustUserAuthoritiesChanged ->
+                input.copy(trustUserAuthorities = event.trustUserAuthorities)
+            is ModifyConnectionsContract.Event.OnCertificateApproved -> input.withApproved(event.fingerprint)
+            ModifyConnectionsContract.Event.OnCertificateForgotten -> input.copy(approval = null)
         }
         return copy(
             input = newInput,
@@ -131,6 +140,40 @@ class ModifyConnectionViewModel @Inject constructor(
         }
     }
 
+    /** Only reads. Whether the certificate is accepted is decided by the user, and tested again when saving. */
+    private fun inspectCertificate() {
+        val form = uiState.value
+        if (!form.canInspectCertificate) return
+        // Name and path do not change who is at the other end, so what is still missing there does not matter.
+        val address = form.input.copy(name = "-", apiPath = "")
+        val connection = (address.validate(newConnectionId) as? ConnectionInputValidation.Valid)?.connection
+            ?: return
+        cancelRunningChecks()
+        updateUiState {
+            copy(
+                dialogType = ModifyConnectionDialogType.LoadingDialog(
+                    UiText.StringResource(R.string.certificate_loading_message)
+                )
+            )
+        }
+        inspecting = viewModelScope.launch {
+            inspectCertificateUseCase(connection.host, connection.port)
+                .onSuccess { inspection ->
+                    updateUiState {
+                        copy(
+                            dialogType = ModifyConnectionDialogType.CertificateReview(
+                                address = "${connection.hostInUrl}:${connection.port}",
+                                inspection = inspection,
+                                approvedBefore = input.approvedFingerprint
+                                    ?.takeIf { it != inspection.certificate.fingerprint }
+                            )
+                        )
+                    }
+                }
+                .onFailure(::showFailure)
+        }
+    }
+
     /** What was typed stays. Only the saved connection is read again. */
     private fun deleteClearTextPasswords() {
         val id = existingConnectionId ?: return
@@ -152,14 +195,16 @@ class ModifyConnectionViewModel @Inject constructor(
             isPasswordRefused = error is PiHoleRequestException.SignInRefused,
             dialogType = ModifyConnectionDialogType.FailedToSaveConnection(
                 message = UiText.StringResource(error.toConnectionFailureMessage()),
-                canRetry = error !is PiHoleRequestException.ConnectionChanged
+                canRetry = error !is PiHoleRequestException.ConnectionChanged,
+                offersCertificate = input.protocol == URLProtocol.HTTPS && error.toCertificateProblem() != null
             )
         )
     }
 
-    /** What was tested is not what the user wants any more, so its result must not be saved. */
-    private fun cancelSaving() {
+    /** What was tested or read is not what the user wants any more, so its result must not be used. */
+    private fun cancelRunningChecks() {
         saving?.cancel()
+        inspecting?.cancel()
     }
 
     /** Only once. The screen asks again after it was rotated, and what was typed by then must stay. */

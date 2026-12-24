@@ -259,7 +259,6 @@
     <string name="modify_connection_label_api_version">API Version</string>
     <string name="modify_connection_label_port">Port</string>
     <string name="modify_connection_label_password">Password</string>
-    <string name="modify_connection_label_trust_all_certificates">Trust All Certificates</string>
     <string name="modify_connection_btn_save">Save</string>
     <string name="modify_connection_btn_update">Update</string>
     <string name="error_connection_not_found">Connection Not Found</string>
@@ -452,4 +451,37 @@
     <string name="statistics_label_requests">Requests:</string>
     <string name="all_back_press_msg">Press back again to exit</string>
 
+
+    <string name="connection_warning_http">Not encrypted. Others on the network can read the password and your DNS queries.</string>
+    <string name="connection_warning_http_beyond_local">This address may be reachable from outside your network.</string>
+    <string name="connection_list_not_encrypted">Not encrypted</string>
+    <string name="certificate_label_user_authorities">Also trust authorities installed on this phone</string>
+    <string name="certificate_hint_user_authorities">Certificates issued by authorities installed on this phone, by you or by whoever manages it, are then accepted for this connection.</string>
+    <string name="certificate_only_approved">Only this certificate is accepted. Save to apply a change.</string>
+    <string name="certificate_btn_forget">Forget certificate</string>
+    <string name="certificate_btn_view">Check certificate</string>
+    <string name="certificate_btn_trust">Trust this certificate</string>
+    <string name="certificate_btn_not_now">Not now</string>
+    <string name="certificate_btn_details">Details</string>
+    <string name="certificate_loading_message">Reading the certificate…</string>
+    <string name="certificate_dialog_title">Certificate</string>
+    <string name="certificate_dialog_untrusted">Android does not know who issued this certificate. The certificate that a Pi-hole makes itself is like this.</string>
+    <string name="certificate_dialog_wrong_name">The certificate is for another name than this address. A Pi-hole\'s own certificate names pi.hole, never an IP address.</string>
+    <string name="certificate_dialog_accepted_anyway">Android accepts this certificate already. Trusting it here accepts no other one, also not its renewal.</string>
+    <string name="certificate_dialog_replaced">This is not the certificate you approved. A Pi-hole makes itself a new one from time to time, which may be why. Approved before:</string>
+    <string name="certificate_dialog_shown_now">Shown now:</string>
+    <string name="certificate_dialog_compare">Compare these numbers on the Pi-hole itself, with:\nopenssl x509 -in /etc/pihole/tls.pem -noout -fingerprint -sha256\nWithout this, you could be approving somebody else\'s certificate.</string>
+    <string name="certificate_detail_subject">Issued to: %1$s</string>
+    <string name="certificate_detail_issuer">Issued by: %1$s</string>
+    <string name="certificate_detail_validity">Valid from %1$s to %2$s</string>
+    <string name="certificate_detail_names">Names: %1$s</string>
+    <string name="certificate_note_trust_all_removed">This connection was set to accept any certificate. That choice was removed, because anyone on the way could read the password. A certificate that Android does not accept by itself has to be approved.</string>
+    <string name="certificate_failure_untrusted">The certificate of this server is not trusted, so nothing was sent. Open the connection and check the certificate.</string>
+    <string name="certificate_failure_wrong_name">The certificate is for another name than this address, so nothing was sent. Open the connection and check the certificate.</string>
+    <string name="certificate_failure_expired">The certificate has expired, so nothing was sent. Renew it on the server, and check the date of this phone.</string>
+    <string name="certificate_failure_not_yet_valid">The certificate is not valid yet, so nothing was sent. Check the date of this phone and of the server.</string>
+    <string name="certificate_failure_changed">The certificate of this Pi-hole has changed, so nothing was sent. Open the connection and check the certificate.</string>
+    <string name="certificate_failure_review_required">The certificate has to be checked before anything is sent. Open the connection and check the certificate.</string>
+    <string name="blocking_certificate_needed">Check certificate</string>
+    <string name="blocking_certificate_message">Nothing is sent to %1$s until its certificate has been checked.</string>
 </resources>

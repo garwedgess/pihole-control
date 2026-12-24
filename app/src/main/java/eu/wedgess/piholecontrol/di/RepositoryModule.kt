@@ -17,6 +17,7 @@ import eu.wedgess.piholecontrol.data.api.StatusApiService
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.model.UserPreferences
 import eu.wedgess.piholecontrol.data.network.ConnectionSessions
+import eu.wedgess.piholecontrol.data.network.tls.HttpClientProvider
 import eu.wedgess.piholecontrol.data.repository.AuthRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.ConnectionRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.DashboardRepositoryImpl
@@ -75,11 +76,13 @@ object RepositoryModule {
     fun provideConnectionRepository(
         connectionVersion6Dao: ConnectionDao,
         connectionSessions: ConnectionSessions,
+        httpClients: HttpClientProvider,
         dispatcherProvider: DispatcherProvider
     ): ConnectionRepository =
         ConnectionRepositoryImpl(
             connectionVersion6Dao,
             connectionSessions,
+            httpClients,
             dispatcherProvider
         )
 

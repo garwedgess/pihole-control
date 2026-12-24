@@ -27,6 +27,7 @@ import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.message
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+import io.ktor.http.URLProtocol
 
 @Composable
 fun ModifyConnectionContent(
@@ -82,6 +83,15 @@ fun ModifyConnectionContent(
             ),
             onValueChanged = { onEvent(ModifyConnectionsContract.Event.OnPortChanged(it)) }
         )
+
+        if (uiState.input.protocol == URLProtocol.HTTP) HttpWarning(uiState.input.host)
+
+        if (uiState.currentConnection?.needsCertificateReview == true) {
+            CertificateReviewNote(
+                canInspect = uiState.canInspectCertificate,
+                onInspect = { onEvent(ModifyConnectionsContract.Event.InspectCertificate) }
+            )
+        }
 
         uiState.currentConnection?.credentialProblem?.let { problem ->
             CredentialProblemNote(

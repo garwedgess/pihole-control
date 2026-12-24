@@ -17,6 +17,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.CertificateDetails
+import eu.wedgess.piholecontrol.domain.model.CertificateInspection
+import eu.wedgess.piholecontrol.domain.model.CertificateProblem
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.CredentialProblem
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract.Event
@@ -25,10 +28,12 @@ import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConn
 import eu.wedgess.piholecontrol.presentation.connections.modify.view.ModifyConnectionScreen
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 import eu.wedgess.piholecontrol.utils.UiText
+import io.ktor.http.URLProtocol
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Date
 
 @RunWith(AndroidJUnit4::class)
 class ModifyConnectionScreenTest {
@@ -145,4 +150,114 @@ class ModifyConnectionScreenTest {
     }
 
     private fun text(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
+
+    private fun httpsInput(host: String = "pihole.lan") =
+        uiState.input.copy(protocol = URLProtocol.HTTPS, host = host, port = "443")
+
+    private fun review(problem: CertificateProblem?, approvedBefore: String? = null) =
+        ModifyConnectionDialogType.CertificateReview(
+            address = "pihole.lan:443",
+            inspection = CertificateInspection(
+                CertificateDetails("ab01", "CN=pi.hole", "CN=pi.hole", Date(0), Date(0), listOf("pi.hole")),
+                problem
+            ),
+            approvedBefore = approvedBefore
+        )
+
+    @Test
+    fun `HTTP is warned about, more strongly beyond the local network, and HTTPS is not`() {
+        val plain = "Not encrypted. Others on the network can read the password and your DNS queries."
+        val beyond = "This address may be reachable from outside your network."
+        uiState = uiState.copy(input = uiState.input.copy(protocol = URLProtocol.HTTP, host = "192.168.1.2"))
+        composeRule.onNodeWithText(plain).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(beyond).assertDoesNotExist()
+
+        uiState = uiState.copy(input = uiState.input.copy(host = "pihole.example.com"))
+        composeRule.onNodeWithText(beyond).performScrollTo().assertIsDisplayed()
+
+        uiState = uiState.copy(input = httpsInput())
+        composeRule.onNodeWithText(plain).assertDoesNotExist()
+    }
+
+    @Test
+    fun `there is no choice that accepts every certificate`() {
+        uiState = uiState.copy(input = httpsInput(), showAdvancedSettings = true)
+
+        composeRule.onNodeWithText("Trust All Certificates", substring = true, ignoreCase = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Also trust authorities installed on this phone").performScrollTo().performClick()
+        composeRule.onNodeWithText("Check certificate").performScrollTo().performClick()
+
+        assertThat(events).containsExactly(Event.OnTrustUserAuthoritiesChanged(true), Event.InspectCertificate)
+    }
+
+    @Test
+    fun `an approved certificate is shown and can be forgotten`() {
+        uiState = uiState.copy(input = httpsInput().withApproved("ab01"), showAdvancedSettings = true)
+
+        composeRule.onNodeWithText("AB:01").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Also trust authorities installed on this phone").assertDoesNotExist()
+        composeRule.onNodeWithText("Forget certificate").performScrollTo().performClick()
+
+        assertThat(events).containsExactly(Event.OnCertificateForgotten)
+    }
+
+    @Test
+    fun `a certificate can be trusted or left alone, and shows what it says about itself`() {
+        show(review(CertificateProblem.UntrustedIssuer))
+
+        composeRule.onNodeWithText("pihole.lan:443").assertIsDisplayed()
+        composeRule.onNodeWithText("AB:01").assertExists()
+        composeRule.onNodeWithText("Details").performScrollTo().performClick()
+        composeRule.onNodeWithText("Issued by: CN=pi.hole").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Not now").performClick()
+        composeRule.onNodeWithText("Trust this certificate").performClick()
+
+        assertThat(events).containsExactly(Event.OnDismissDialog, Event.OnCertificateApproved("ab01")).inOrder()
+    }
+
+    @Test
+    fun `a certificate that is out of date cannot be trusted`() {
+        listOf(CertificateProblem.Expired, CertificateProblem.NotYetValid).forEach {
+            show(review(it))
+
+            composeRule.onNodeWithText("Not now").assertIsDisplayed()
+            composeRule.onNodeWithText("Trust this certificate").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `a replaced certificate is shown beside the one approved before`() {
+        show(review(CertificateProblem.UntrustedIssuer, approvedBefore = "cd02"))
+
+        composeRule.onNodeWithText("This is not the certificate you approved.", substring = true).assertExists()
+        composeRule.onNodeWithText("CD:02").assertExists()
+        composeRule.onNodeWithText("AB:01").assertExists()
+    }
+
+    @Test
+    fun `a connection that accepted any certificate says so until its certificate is checked`() {
+        val old = ConnectionEntity.default.copy(protocol = URLProtocol.HTTPS, needsCertificateReview = true)
+        uiState = uiState.copy(currentConnection = old, input = httpsInput())
+
+        composeRule.onNodeWithText("This connection was set to accept any certificate.", substring = true)
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Check certificate").performScrollTo().performClick()
+
+        assertThat(events).containsExactly(Event.InspectCertificate)
+    }
+
+    @Test
+    fun `a save that failed for the certificate offers to check it`() {
+        show(
+            ModifyConnectionDialogType.FailedToSaveConnection(
+                message = UiText.StringResource(R.string.certificate_failure_untrusted),
+                canRetry = true,
+                offersCertificate = true
+            )
+        )
+
+        composeRule.onNodeWithText("Check certificate").performClick()
+
+        assertThat(events).containsExactly(Event.InspectCertificate)
+    }
 }

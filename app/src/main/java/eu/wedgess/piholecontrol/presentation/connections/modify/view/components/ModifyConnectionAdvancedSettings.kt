@@ -37,21 +37,7 @@ fun ModifyConnectionAdvancedSettings(
                 }
             )
         }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(stringResource(R.string.modify_connection_label_trust_all_certificates))
-            Switch(
-                checked = uiState.input.trustAllCerts,
-                onCheckedChange = {
-                    onEvent(
-                        ModifyConnectionsContract.Event.OnTrustAllCertsChanged(it)
-                    )
-                }
-            )
-        }
+        if (uiState.input.protocol == URLProtocol.HTTPS) CertificateSettings(uiState = uiState, onEvent = onEvent)
         ModifyConnectionTextField(
             label = stringResource(R.string.modify_connection_label_basic_auth_username),
             value = uiState.input.authUsername,

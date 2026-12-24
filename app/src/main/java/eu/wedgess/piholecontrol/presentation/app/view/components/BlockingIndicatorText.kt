@@ -71,6 +71,7 @@ val Reason.textId: Int
         Reason.Unavailable -> R.string.blocking_unavailable
         Reason.Unreadable -> R.string.blocking_unreadable
         Reason.SignInNeeded -> R.string.blocking_sign_in_needed
+        Reason.CertificateNeeded -> R.string.blocking_certificate_needed
         Reason.OutOfDate -> R.string.blocking_out_of_date
         Reason.TimerEnded -> R.string.blocking_timer_ended
         Reason.NotReported -> R.string.blocking_not_reported

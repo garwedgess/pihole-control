@@ -1,6 +1,7 @@
 package eu.wedgess.piholecontrol.data.extensions
 
 import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.domain.model.CertificateTrust
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.http.URLProtocol
@@ -20,7 +21,7 @@ class HttpRequestBuilderExtTest {
             port = 8080,
             password = "password",
             apiPath = "/api",
-            trustAllCerts = false,
+            certificateTrust = CertificateTrust.Standard,
             authUsername = "",
             authPassword = "",
             isDeleted = false,
@@ -50,7 +51,7 @@ class HttpRequestBuilderExtTest {
             port = 80,
             password = "password",
             apiPath = "/api",
-            trustAllCerts = false,
+            certificateTrust = CertificateTrust.Standard,
             authUsername = "admin",
             authPassword = "password",
             isDeleted = false,

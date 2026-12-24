@@ -18,6 +18,7 @@ import eu.wedgess.piholecontrol.data.utils.sqldelight.portAdapter
 import eu.wedgess.piholecontrol.data.utils.sqldelight.protocolAdapter
 import eu.wedgess.piholecontrol.data.utils.sqldelight.uuidAdapter
 import eu.wedgess.piholecontrol.di.DatabaseModule
+import eu.wedgess.piholecontrol.domain.model.CertificateTrust
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.CredentialProblem
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsNotStored
@@ -533,6 +534,23 @@ class StoredPasswordUpgradeTest {
         assertThat(app.dao.sessionId(home)).isEqualTo("session")
     }
 
+    /** Over HTTP there is no certificate, so there is nothing to look at. */
+    @Test
+    fun `an upgrade drops the old setting of a connection without encryption`() {
+        createPublishedDatabase()
+        val plain = connection("plain", password = "").copy(protocol = URLProtocol.HTTP, needsCertificateReview = true)
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            insert(db, plain, sid = "")
+        }
+
+        val app = start()
+
+        assertThat(app.dao.fetchById(plain.id)).isEqualTo(plain.copy(needsCertificateReview = false))
+        assertThat(app.database.connectionQueries.selectById(plain.id).executeAsOne().TrustAllCerts).isFalse()
+        assertThat(app.dao.fetchById(office.id).needsCertificateReview).isTrue()
+        assertThat(app.dao.fetchById(office.id).certificateTrust).isEqualTo(CertificateTrust.Standard)
+    }
+
     private fun connection(
         name: String,
         password: String,
@@ -549,7 +567,8 @@ class StoredPasswordUpgradeTest {
         apiPath = "/pihole/api",
         authUsername = authUsername,
         authPassword = authPassword,
-        trustAllCerts = name == "office",
+        certificateTrust = CertificateTrust.Standard,
+        needsCertificateReview = name == "office",
         isDeleted = false,
         isActive = isActive
     )
@@ -605,7 +624,7 @@ class StoredPasswordUpgradeTest {
                 sid,
                 authUsername,
                 authPassword,
-                if (trustAllCerts) 1 else 0,
+                if (needsCertificateReview) 1 else 0,
                 if (isDeleted) 1 else 0,
                 if (isActive) 1 else 0
             )

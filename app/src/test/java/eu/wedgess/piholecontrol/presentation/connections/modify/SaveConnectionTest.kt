@@ -24,6 +24,7 @@ import eu.wedgess.piholecontrol.presentation.connections.modify.viewmodel.Modify
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.utils.UiText
 import io.ktor.http.URLProtocol
+import io.mockk.mockk
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
@@ -58,6 +59,7 @@ class SaveConnectionTest {
             FetchConnectionByIdUseCase(piHoles.connections),
             piHoles.saveConnectionUseCase(repository),
             DeleteClearTextPasswordsUseCase(repository),
+            mockk(),
             savedStateHandleRule.savedStateHandleMock
         )
     }

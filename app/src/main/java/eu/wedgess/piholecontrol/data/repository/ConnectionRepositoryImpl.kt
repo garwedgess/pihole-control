@@ -2,6 +2,7 @@ package eu.wedgess.piholecontrol.data.repository
 
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.network.ConnectionSessions
+import eu.wedgess.piholecontrol.data.network.tls.HttpClientProvider
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionChanged
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
@@ -17,6 +18,7 @@ import javax.inject.Inject
 class ConnectionRepositoryImpl @Inject constructor(
     private val connectionDao: ConnectionDao,
     private val connectionSessions: ConnectionSessions,
+    private val httpClients: HttpClientProvider,
     private val dispatcherProvider: DispatcherProvider
 ) : ConnectionRepository {
 
@@ -66,6 +68,7 @@ class ConnectionRepositoryImpl @Inject constructor(
             val isReplaced = connectionDao.replace(original, replacement, sessionId)
             if (!isReplaced) throw ConnectionChanged()
             connectionSessions.forgetRefusedSignIn(original.id)
+            httpClients.forget(original.id)
         }
     }
 
@@ -91,6 +94,7 @@ class ConnectionRepositoryImpl @Inject constructor(
         resultOf {
             connectionDao.delete(id)
             connectionSessions.forgetRefusedSignIn(id)
+            httpClients.forget(id)
             Unit
         }
     }
@@ -101,6 +105,7 @@ class ConnectionRepositoryImpl @Inject constructor(
                 val removedIds = connectionDao.idsMarkedForDeletion()
                 connectionDao.deleteMarkedForDeletion()
                 removedIds.forEach(connectionSessions::forgetRefusedSignIn)
+                removedIds.forEach(httpClients::forget)
                 Unit
             }
         }

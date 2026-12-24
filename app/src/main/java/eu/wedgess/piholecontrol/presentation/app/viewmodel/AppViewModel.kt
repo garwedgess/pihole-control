@@ -159,7 +159,8 @@ class AppViewModel @Inject constructor(
 
     private fun showUnconfirmedDialog(connection: ConnectionEntity, indicator: BlockingIndicator.Unconfirmed) {
         viewModelScope.launch {
-            val hasSignedOut = indicator.reason == BlockingIndicator.Reason.SignInNeeded
+            val hasSignedOut = indicator.reason == BlockingIndicator.Reason.SignInNeeded ||
+                indicator.reason == BlockingIndicator.Reason.CertificateNeeded
             // A list that cannot be read is dealt with when the user has chosen a change.
             val hasOtherTargets = fetchBlockingTargetsUseCase(connection)
                 .fold(onSuccess = { targets -> targets.any { it.id != connection.id } }, onFailure = { true })

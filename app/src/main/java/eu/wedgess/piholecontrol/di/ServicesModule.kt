@@ -23,9 +23,7 @@ import eu.wedgess.piholecontrol.data.api.StatisticsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.StatusApiService
 import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
-import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
-import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
-import io.ktor.client.HttpClient
+import eu.wedgess.piholecontrol.data.network.tls.HttpClientProvider
 import javax.inject.Singleton
 
 @Module
@@ -76,11 +74,7 @@ object ServicesModule {
 
     @Provides
     @Singleton
-    fun provideAuthApi(
-        @DefaultHttpClient defaultHttpClient: HttpClient,
-        @TrustAllCertificatesHttpClient trustAllCertsHttpClient: HttpClient
-    ): AuthApiService =
-        AuthApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+    fun provideAuthApi(httpClients: HttpClientProvider): AuthApiService = AuthApiServiceImpl(httpClients)
 
     @Provides
     @Singleton

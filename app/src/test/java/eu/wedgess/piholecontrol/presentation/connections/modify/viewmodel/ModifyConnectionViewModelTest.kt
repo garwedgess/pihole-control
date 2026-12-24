@@ -5,11 +5,16 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.SavedStateHandleRule
+import eu.wedgess.piholecontrol.domain.model.CertificateDetails
+import eu.wedgess.piholecontrol.domain.model.CertificateInspection
+import eu.wedgess.piholecontrol.domain.model.CertificateProblem
+import eu.wedgess.piholecontrol.domain.model.CertificateTrust
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionInputProblem
 import eu.wedgess.piholecontrol.domain.model.CredentialProblem
 import eu.wedgess.piholecontrol.domain.usecases.connections.DeleteClearTextPasswordsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.InspectCertificateUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.SaveConnectionUseCase
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
@@ -21,12 +26,17 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.impl.annotations.RelaxedMockK
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
+import java.security.cert.CertificateException
+import java.util.Date
 import java.util.UUID
+import javax.net.ssl.SSLHandshakeException
 
 @ExperimentalCoroutinesApi
 class ModifyConnectionViewModelTest {
@@ -45,6 +55,9 @@ class ModifyConnectionViewModelTest {
 
     @RelaxedMockK
     private lateinit var saveConnectionUseCase: SaveConnectionUseCase
+
+    @RelaxedMockK
+    private lateinit var inspectCertificateUseCase: InspectCertificateUseCase
 
     @RelaxedMockK
     private lateinit var deleteClearTextPasswordsUseCase: DeleteClearTextPasswordsUseCase
@@ -67,6 +80,7 @@ class ModifyConnectionViewModelTest {
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
                 deleteClearTextPasswordsUseCase,
+                inspectCertificateUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
 
@@ -92,6 +106,7 @@ class ModifyConnectionViewModelTest {
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
                 deleteClearTextPasswordsUseCase,
+                inspectCertificateUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             viewModel.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
@@ -107,7 +122,7 @@ class ModifyConnectionViewModelTest {
                 assertThat(result.input.apiPath).isEqualTo(connection.apiPath)
                 assertThat(result.input.authUsername).isEqualTo(connection.authUsername)
                 assertThat(result.input.authPassword).isEqualTo(connection.authPassword)
-                assertThat(result.input.trustAllCerts).isEqualTo(connection.trustAllCerts)
+                assertThat(result.input.certificateTrust).isEqualTo(connection.certificateTrust)
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -120,6 +135,7 @@ class ModifyConnectionViewModelTest {
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
             deleteClearTextPasswordsUseCase,
+            inspectCertificateUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newApiPath = "/new/api/path"
@@ -144,6 +160,7 @@ class ModifyConnectionViewModelTest {
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
                 deleteClearTextPasswordsUseCase,
+                inspectCertificateUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newAuthUsername = "new_auth_username"
@@ -170,6 +187,7 @@ class ModifyConnectionViewModelTest {
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
                 deleteClearTextPasswordsUseCase,
+                inspectCertificateUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newAuthPassword = "new_auth_password"
@@ -188,7 +206,7 @@ class ModifyConnectionViewModelTest {
         }
 
     @Test
-    fun `WHEN OnTrustAllCertsChanged event is received THEN uiState should update trustAllCerts`() =
+    fun `WHEN OnTrustUserAuthoritiesChanged event is received THEN uiState should update it`() =
         runTest {
             // Given
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
@@ -196,21 +214,22 @@ class ModifyConnectionViewModelTest {
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
                 deleteClearTextPasswordsUseCase,
+                inspectCertificateUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
-            val newTrustAllCerts = true
+            val newTrustUserAuthorities = true
 
             // When
             viewModel.onEvent(
-                ModifyConnectionsContract.Event.OnTrustAllCertsChanged(
-                    newTrustAllCerts
+                ModifyConnectionsContract.Event.OnTrustUserAuthoritiesChanged(
+                    newTrustUserAuthorities
                 )
             )
 
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.input.trustAllCerts).isEqualTo(newTrustAllCerts)
+                assertThat(result.input.trustUserAuthorities).isEqualTo(newTrustUserAuthorities)
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -224,6 +243,7 @@ class ModifyConnectionViewModelTest {
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
                 deleteClearTextPasswordsUseCase,
+                inspectCertificateUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newShowAdvancedSettings = true
@@ -251,6 +271,7 @@ class ModifyConnectionViewModelTest {
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
             deleteClearTextPasswordsUseCase,
+            inspectCertificateUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newHost = "new_host"
@@ -274,6 +295,7 @@ class ModifyConnectionViewModelTest {
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
             deleteClearTextPasswordsUseCase,
+            inspectCertificateUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newName = "new_name"
@@ -297,6 +319,7 @@ class ModifyConnectionViewModelTest {
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
             deleteClearTextPasswordsUseCase,
+            inspectCertificateUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newPort = 8080.toString()
@@ -321,6 +344,7 @@ class ModifyConnectionViewModelTest {
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
                 deleteClearTextPasswordsUseCase,
+                inspectCertificateUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newProtocol = URLProtocol.HTTPS
@@ -346,6 +370,7 @@ class ModifyConnectionViewModelTest {
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
                 deleteClearTextPasswordsUseCase,
+                inspectCertificateUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newVisibility = true
@@ -374,6 +399,7 @@ class ModifyConnectionViewModelTest {
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
                 deleteClearTextPasswordsUseCase,
+                inspectCertificateUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newVisibility = true
@@ -402,6 +428,7 @@ class ModifyConnectionViewModelTest {
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
                 deleteClearTextPasswordsUseCase,
+                inspectCertificateUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val validPassword = "validPassword"
@@ -424,6 +451,7 @@ class ModifyConnectionViewModelTest {
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
             deleteClearTextPasswordsUseCase,
+            inspectCertificateUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
     }
@@ -492,6 +520,7 @@ class ModifyConnectionViewModelTest {
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
             deleteClearTextPasswordsUseCase,
+            inspectCertificateUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         viewModel.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
@@ -513,6 +542,7 @@ class ModifyConnectionViewModelTest {
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
             deleteClearTextPasswordsUseCase,
+            inspectCertificateUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
 
@@ -520,5 +550,117 @@ class ModifyConnectionViewModelTest {
 
         assertThat(viewModel.uiState.value.dialogType)
             .isInstanceOf(ModifyConnectionDialogType.FailedToSaveConnection::class.java)
+    }
+
+    private fun inspectionOf(fingerprint: String) = CertificateInspection(
+        CertificateDetails(fingerprint, "CN=pi.hole", "CN=pi.hole", Date(0), Date(0), emptyList()),
+        CertificateProblem.UntrustedIssuer
+    )
+
+    private fun httpsForm(): ModifyConnectionViewModel = form().apply {
+        onEvent(ModifyConnectionsContract.Event.OnProtocolChanged(URLProtocol.HTTPS))
+        onEvent(ModifyConnectionsContract.Event.OnHostChanged("pihole.lan"))
+    }
+
+    @Test
+    fun `looking at a certificate shows it for the address in the form, and approves nothing`() = runTest {
+        coEvery { inspectCertificateUseCase("pihole.lan", 443) } returns Result.success(inspectionOf("first"))
+        val form = httpsForm()
+
+        form.onEvent(ModifyConnectionsContract.Event.InspectCertificate)
+        advanceUntilIdle()
+
+        assertThat(form.uiState.value.dialogType).isEqualTo(
+            ModifyConnectionDialogType.CertificateReview("pihole.lan:443", inspectionOf("first"), null)
+        )
+        assertThat(form.uiState.value.input.certificateTrust).isEqualTo(CertificateTrust.Standard)
+        coVerify(exactly = 0) { saveConnectionUseCase(any(), any(), any()) }
+    }
+
+    @Test
+    fun `an approval can be taken back, and a replacement is shown beside the one approved before`() = runTest {
+        coEvery { inspectCertificateUseCase(any(), any()) } returns Result.success(inspectionOf("second"))
+        val form = httpsForm()
+        form.onEvent(ModifyConnectionsContract.Event.OnCertificateApproved("first"))
+        assertThat(form.uiState.value.input.certificateTrust).isEqualTo(CertificateTrust.Approved("first"))
+
+        form.onEvent(ModifyConnectionsContract.Event.InspectCertificate)
+        advanceUntilIdle()
+
+        val review = form.uiState.value.dialogType as ModifyConnectionDialogType.CertificateReview
+        assertThat(review.approvedBefore).isEqualTo("first")
+        assertThat(form.uiState.value.input.certificateTrust).isEqualTo(CertificateTrust.Approved("first"))
+
+        form.onEvent(ModifyConnectionsContract.Event.OnCertificateForgotten)
+        assertThat(form.uiState.value.input.certificateTrust).isEqualTo(CertificateTrust.Standard)
+    }
+
+    /** What was read belongs to the address that was in the form then. */
+    @Test
+    fun `a certificate that arrives after the address was changed is not shown`() = runTest {
+        coEvery { inspectCertificateUseCase(any(), any()) } coAnswers {
+            delay(1_000)
+            Result.success(inspectionOf("first"))
+        }
+        val form = httpsForm()
+        form.onEvent(ModifyConnectionsContract.Event.InspectCertificate)
+
+        form.onEvent(ModifyConnectionsContract.Event.OnHostChanged("other.lan"))
+        advanceUntilIdle()
+
+        assertThat(form.uiState.value.dialogType).isEqualTo(ModifyConnectionDialogType.None)
+    }
+
+    @Test
+    fun `without HTTPS there is no certificate to look at`() = runTest {
+        val form = form()
+        form.onEvent(ModifyConnectionsContract.Event.OnHostChanged("pihole.lan"))
+
+        form.onEvent(ModifyConnectionsContract.Event.InspectCertificate)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { inspectCertificateUseCase(any(), any()) }
+    }
+
+    @Test
+    fun `an address that cannot be used is not looked at`() = runTest {
+        val form = httpsForm()
+        form.onEvent(ModifyConnectionsContract.Event.OnHostChanged("http://pihole.lan"))
+
+        form.onEvent(ModifyConnectionsContract.Event.InspectCertificate)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { inspectCertificateUseCase(any(), any()) }
+    }
+
+    @Test
+    fun `the approved certificate itself is not called a replacement`() = runTest {
+        coEvery { inspectCertificateUseCase(any(), any()) } returns Result.success(inspectionOf("first"))
+        val form = httpsForm()
+        form.onEvent(ModifyConnectionsContract.Event.OnCertificateApproved("first"))
+
+        form.onEvent(ModifyConnectionsContract.Event.InspectCertificate)
+        advanceUntilIdle()
+
+        val review = form.uiState.value.dialogType as ModifyConnectionDialogType.CertificateReview
+        assertThat(review.approvedBefore).isNull()
+    }
+
+    @Test
+    fun `a certificate that cannot be read is reported, and a refused one can be looked at`() = runTest {
+        val refusal = SSLHandshakeException("").apply { initCause(CertificateException()) }
+        coEvery { inspectCertificateUseCase(any(), any()) } returns Result.failure(IOException())
+        coEvery { saveConnectionUseCase(any(), any(), any()) } returns Result.failure(refusal)
+        val form = httpsForm()
+
+        form.onEvent(ModifyConnectionsContract.Event.InspectCertificate)
+        advanceUntilIdle()
+        val unreadable = form.uiState.value.dialogType as FailedToSaveConnection
+        assertThat(unreadable.offersCertificate).isFalse()
+
+        form.onEvent(ModifyConnectionsContract.Event.SaveConnection)
+        advanceUntilIdle()
+        val refused = form.uiState.value.dialogType as FailedToSaveConnection
+        assertThat(refused.offersCertificate).isTrue()
     }
 }

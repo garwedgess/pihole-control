@@ -175,7 +175,7 @@ internal val BlockingIndicator.icon: ImageVector
         is BlockingIndicator.Confirmed -> if (isBlocking) Icons.Default.GppGood else Icons.Default.GppBad
         is BlockingIndicator.Unconfirmed -> when (reason) {
             Reason.Checking -> Icons.Outlined.Shield
-            Reason.SignInNeeded -> Icons.Default.AdminPanelSettings
+            Reason.SignInNeeded, Reason.CertificateNeeded -> Icons.Default.AdminPanelSettings
             else -> Icons.Default.GppMaybe
         }
     }

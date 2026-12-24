@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.Connection
 import eu.wedgess.piholecontrol.data.security.SecretCipher
 import eu.wedgess.piholecontrol.data.security.SecretField
+import eu.wedgess.piholecontrol.domain.model.CertificateTrust
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.CredentialProblem
 import eu.wedgess.piholecontrol.fakes.InMemoryKeys
@@ -34,7 +35,9 @@ class ConnectionMapperTest {
         Active = true,
         EncryptedPassword = cipher.encrypt("password", id, SecretField.Password),
         EncryptedAuthPassword = cipher.encrypt("proxy password", id, SecretField.ProxyPassword),
-        EncryptedSid = null
+        EncryptedSid = null,
+        CertificatePolicy = 1,
+        CertificateFingerprint = null
     )
 
     private val entity = ConnectionEntity(
@@ -47,7 +50,8 @@ class ConnectionMapperTest {
         apiPath = "/api",
         authUsername = "admin",
         authPassword = "proxy password",
-        trustAllCerts = true,
+        certificateTrust = CertificateTrust.UserAuthorities,
+        needsCertificateReview = true,
         isDeleted = false,
         isActive = true
     )

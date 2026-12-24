@@ -2,6 +2,7 @@ package eu.wedgess.piholecontrol.data.network
 
 import eu.wedgess.piholecontrol.data.api.AuthApiService
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
+import eu.wedgess.piholecontrol.data.network.tls.TlsInspector
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionChanged
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsUnavailable
@@ -31,8 +32,11 @@ import javax.inject.Singleton
 class ConnectionSessions @Inject constructor(
     private val connectionDao: ConnectionDao,
     private val authApiService: AuthApiService,
+    private val tlsInspector: TlsInspector,
     private val dispatcherProvider: DispatcherProvider
 ) {
+
+    private val certificateReview = LegacyCertificateReview(connectionDao, tlsInspector)
 
     /** A renewal outlives the request that started it, so its session is stored even if that request is cancelled. */
     private val renewalScope = CoroutineScope(SupervisorJob() + dispatcherProvider.io)
@@ -48,6 +52,7 @@ class ConnectionSessions @Inject constructor(
     /** @throws ConnectionChanged when [connection] is not what is stored any more. */
     suspend fun currentSessionId(connection: ConnectionEntity): String = withContext(dispatcherProvider.io) {
         requireUsablePasswords(connection)
+        certificateReview.require(connection)
         throwIfSignInWasRefused(connection)
         storedSessionId(connection)
     }

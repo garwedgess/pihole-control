@@ -25,6 +25,10 @@ interface ModifyConnectionsContract {
         val problems: Set<ConnectionInputProblem> =
             (input.validate(UUID.randomUUID()) as? ConnectionInputValidation.Invalid)?.problems.orEmpty()
 
+        /** A certificate can be read once the form says where. */
+        val canInspectCertificate: Boolean = !isLoading && input.protocol == URLProtocol.HTTPS &&
+            problems.none { it != ConnectionInputProblem.NameBlank && it != ConnectionInputProblem.ApiPathInvalid }
+
         val canSave: Boolean = !isLoading && problems.isEmpty() && dialogType == ModifyConnectionDialogType.None
 
         fun problemIn(vararg candidates: ConnectionInputProblem) = candidates.firstOrNull { it in problems }
@@ -64,7 +68,12 @@ interface ModifyConnectionsContract {
         data class OnBasicPasswordFieldVisibilityChanged(val visible: Boolean) : Event
         data class OnAuthUsernameChanged(val authUsername: String) : InputChanged
         data class OnAuthPasswordChanged(val authPassword: String) : InputChanged
-        data class OnTrustAllCertsChanged(val trustAllCerts: Boolean) : InputChanged
+        data class OnTrustUserAuthoritiesChanged(val trustUserAuthorities: Boolean) : InputChanged
+        data class OnCertificateApproved(val fingerprint: String) : InputChanged
+        data object OnCertificateForgotten : InputChanged
+
+        /** Reads the certificate at the address in the form, without sending anything. */
+        data object InspectCertificate : Event
         data class OnToggleAdvancedSettingsChanged(val showAdvancedSettings: Boolean) : Event
         data object OnDismissDialog : Event
         data object SaveConnection : Event

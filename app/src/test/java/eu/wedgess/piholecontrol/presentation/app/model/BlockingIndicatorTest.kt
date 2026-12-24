@@ -75,7 +75,9 @@ class BlockingIndicatorTest {
             RefreshFailure.Reason.InsecureConnection to Reason.Unreadable,
             RefreshFailure.Reason.AccessDenied to Reason.Unreadable,
             RefreshFailure.Reason.SignInRefused to Reason.SignInNeeded,
-            RefreshFailure.Reason.AuthenticationRequired to Reason.SignInNeeded
+            RefreshFailure.Reason.AuthenticationRequired to Reason.SignInNeeded,
+            RefreshFailure.Reason.CertificateChanged to Reason.CertificateNeeded,
+            RefreshFailure.Reason.CertificateReviewRequired to Reason.CertificateNeeded
         )
 
         reasons.forEach { (failure, reason) ->

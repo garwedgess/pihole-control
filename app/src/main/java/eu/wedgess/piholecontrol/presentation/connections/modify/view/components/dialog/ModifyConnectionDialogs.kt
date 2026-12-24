@@ -16,14 +16,31 @@ fun ModifyConnectionDialogs(
     when (dialogType) {
         ModifyConnectionDialogType.None -> Unit
 
-        is ModifyConnectionDialogType.FailedToSaveConnection -> AlertMessageDialog(
-            titleText = stringResource(R.string.connection_dialog_title_saving_failed),
-            messageText = dialogType.message.asString(),
-            dismissText = stringResource(R.string.all_btn_cancel),
+        is ModifyConnectionDialogType.CertificateReview -> CertificateReviewDialog(
+            review = dialogType,
             onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) },
-            confirmText = stringResource(R.string.all_btn_retry).takeIf { dialogType.canRetry },
-            onConfirm = { onEvent(ModifyConnectionsContract.Event.SaveConnection) }
+            onTrust = { onEvent(ModifyConnectionsContract.Event.OnCertificateApproved(it)) }
         )
+
+        is ModifyConnectionDialogType.FailedToSaveConnection -> if (dialogType.offersCertificate) {
+            AlertMessageDialog(
+                titleText = stringResource(R.string.connection_dialog_title_saving_failed),
+                messageText = dialogType.message.asString(),
+                dismissText = stringResource(R.string.all_btn_cancel),
+                onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) },
+                confirmText = stringResource(R.string.certificate_btn_view),
+                onConfirm = { onEvent(ModifyConnectionsContract.Event.InspectCertificate) }
+            )
+        } else {
+            AlertMessageDialog(
+                titleText = stringResource(R.string.connection_dialog_title_saving_failed),
+                messageText = dialogType.message.asString(),
+                dismissText = stringResource(R.string.all_btn_cancel),
+                onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) },
+                confirmText = stringResource(R.string.all_btn_retry).takeIf { dialogType.canRetry },
+                onConfirm = { onEvent(ModifyConnectionsContract.Event.SaveConnection) }
+            )
+        }
 
         is ModifyConnectionDialogType.LoadingDialog -> LoadingDialog(
             message = dialogType.message.asString(),

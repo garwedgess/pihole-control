@@ -14,7 +14,8 @@ data class ConnectionInput(
     val apiPath: String,
     val authUsername: String,
     val authPassword: String,
-    val trustAllCerts: Boolean
+    val trustUserAuthorities: Boolean,
+    val approval: CertificateApproval?
 ) {
     constructor(connection: ConnectionEntity) : this(
         name = connection.name,
@@ -25,8 +26,32 @@ data class ConnectionInput(
         apiPath = connection.apiPath,
         authUsername = connection.authUsername,
         authPassword = connection.authPassword,
-        trustAllCerts = connection.trustAllCerts
+        trustUserAuthorities = connection.certificateTrust == CertificateTrust.UserAuthorities,
+        approval = (connection.certificateTrust as? CertificateTrust.Approved)?.let {
+            CertificateApproval(it.fingerprint, host = connection.host, port = connection.port.toString())
+        }
     )
+
+    /** The approved certificate, unless the address is no longer the one it was approved for. */
+    val approvedFingerprint: String?
+        get() = approval
+            ?.takeIf { protocol == URLProtocol.HTTPS && it.isFor(host, port) }
+            ?.fingerprint
+
+    /** What will be saved. An approval holds for one address, and HTTP has no certificate. */
+    val certificateTrust: CertificateTrust
+        get() {
+            if (protocol != URLProtocol.HTTPS) return CertificateTrust.Standard
+            val fingerprint = approvedFingerprint
+            return when {
+                fingerprint != null -> CertificateTrust.Approved(fingerprint)
+                trustUserAuthorities -> CertificateTrust.UserAuthorities
+                else -> CertificateTrust.Standard
+            }
+        }
+
+    fun withApproved(fingerprint: String) =
+        copy(approval = CertificateApproval(fingerprint, host = host.trim(), port = port.trim()))
 
     /** Another protocol brings its own port, but only if the port was not chosen by the user. */
     fun withProtocol(newProtocol: URLProtocol): ConnectionInput {
@@ -69,7 +94,7 @@ data class ConnectionInput(
                 apiPath = checkNotNull(validatedApiPath),
                 authUsername = authUsername,
                 authPassword = authPassword,
-                trustAllCerts = trustAllCerts,
+                certificateTrust = certificateTrust,
                 isDeleted = false,
                 isActive = false
             )
@@ -78,6 +103,12 @@ data class ConnectionInput(
 
     /** Leaves out the passwords, which the generated version would print. */
     override fun toString(): String = "ConnectionInput"
+}
+
+/** The certificate that the user approved, and the address they approved it for. */
+data class CertificateApproval(val fingerprint: String, val host: String, val port: String) {
+    fun isFor(otherHost: String, otherPort: String): Boolean =
+        host.equals(otherHost.trim(), ignoreCase = true) && port == otherPort.trim()
 }
 
 sealed interface ConnectionInputValidation {

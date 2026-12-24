@@ -12,7 +12,7 @@ import kotlin.time.Duration
 /** Why data could not be read again. None of these says anything about what the Pi-hole is doing. */
 data class RefreshFailure(val reason: Reason, val retryAfter: Duration? = null) {
 
-    enum class Reason(val recovery: Recovery) {
+    enum class Reason(val recovery: Recovery, val certificateProblem: CertificateProblem? = null) {
         Unreachable(Recovery.RetrySoon),
         NameNotFound(Recovery.RetrySoon),
         TimedOut(Recovery.RetrySoon),
@@ -22,6 +22,16 @@ data class RefreshFailure(val reason: Reason, val retryAfter: Duration? = null) 
         /** Including a kind of error that is not known. It may be over soon. */
         Unknown(Recovery.RetrySoon),
         InsecureConnection(Recovery.RetryRarely),
+        CertificateUntrusted(Recovery.RetryRarely, CertificateProblem.UntrustedIssuer),
+        CertificateWrongName(Recovery.RetryRarely, CertificateProblem.WrongName),
+        CertificateExpired(Recovery.RetryRarely, CertificateProblem.Expired),
+        CertificateNotYetValid(Recovery.RetryRarely, CertificateProblem.NotYetValid),
+
+        /** Nothing is sent until the user approves the new certificate or chooses normal checking. */
+        CertificateChanged(Recovery.WaitForUser, CertificateProblem.Changed),
+
+        /** A connection that used to accept any certificate, whose certificate does not pass the normal check. */
+        CertificateReviewRequired(Recovery.WaitForUser, CertificateProblem.ReviewRequired),
         NotSupported(Recovery.RetryRarely),
         UnreadableAnswer(Recovery.RetryRarely),
 
@@ -65,6 +75,7 @@ fun Throwable.toRefreshFailure(): RefreshFailure {
         this is CredentialsUnavailable && problem != CredentialProblem.TemporarilyUnavailable ->
             RefreshFailure.Reason.CredentialsUnavailable
         httpFailure?.httpStatus != null -> reasonForStatus(httpFailure.httpStatus)
+        toCertificateProblem() != null -> checkNotNull(toCertificateProblem()).reason
         this is UnexpectedAnswer -> RefreshFailure.Reason.UnreadableAnswer
         // Reading and signing in ask for no item that could be gone, so it is the address that does not exist.
         this is NotFound -> RefreshFailure.Reason.NotSupported
@@ -72,6 +83,9 @@ fun Throwable.toRefreshFailure(): RefreshFailure {
     }
     return RefreshFailure(reason, httpFailure?.retryAfter)
 }
+
+private val CertificateProblem.reason: RefreshFailure.Reason
+    get() = RefreshFailure.Reason.entries.first { it.certificateProblem == this }
 
 private fun reasonForStatus(status: Int?): RefreshFailure.Reason = when (status) {
     HTTP_UNAUTHORIZED, HTTP_PROXY_AUTHENTICATION -> RefreshFailure.Reason.AuthenticationRequired

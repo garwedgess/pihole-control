@@ -31,7 +31,10 @@ sealed interface AppDialogType {
         val indicator: BlockingIndicator.Unconfirmed,
         val canChange: Boolean
     ) : AppDialogType {
-        val needsSignIn: Boolean get() = indicator.reason == BlockingIndicator.Reason.SignInNeeded
+        /** Nothing is sent to this Pi-hole until the user has done something about its connection. */
+        val needsUser: Boolean
+            get() = indicator.reason == BlockingIndicator.Reason.SignInNeeded ||
+                indicator.reason == BlockingIndicator.Reason.CertificateNeeded
     }
 
     /**

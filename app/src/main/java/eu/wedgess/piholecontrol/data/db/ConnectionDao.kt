@@ -4,6 +4,8 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import eu.wedgess.piholecontrol.Connection
 import eu.wedgess.piholecontrol.data.PiHoleControlDatabase
+import eu.wedgess.piholecontrol.data.mappers.storedFingerprint
+import eu.wedgess.piholecontrol.data.mappers.storedPolicy
 import eu.wedgess.piholecontrol.data.mappers.toEntity
 import eu.wedgess.piholecontrol.data.security.SecretCipher
 import eu.wedgess.piholecontrol.data.security.SecretException
@@ -44,10 +46,12 @@ class ConnectionDao(
             port = port,
             apiPath = apiPath,
             authUsername = authUsername,
-            trustAllCerts = trustAllCerts,
+            needsCertificateReview = needsCertificateReview,
             encryptedPassword = secrets.password,
             encryptedAuthPassword = secrets.authPassword,
-            encryptedSid = secrets.sessionId
+            encryptedSid = secrets.sessionId,
+            certificatePolicy = certificateTrust.storedPolicy,
+            certificateFingerprint = certificateTrust.storedFingerprint
         )
     }
 
@@ -88,16 +92,28 @@ class ConnectionDao(
                     port = port,
                     apiPath = apiPath,
                     authUsername = authUsername,
-                    trustAllCerts = trustAllCerts,
+                    needsCertificateReview = needsCertificateReview,
                     encryptedPassword = secrets.password,
                     encryptedAuthPassword = secrets.authPassword,
-                    encryptedSid = secrets.sessionId
+                    encryptedSid = secrets.sessionId,
+                    certificatePolicy = certificateTrust.storedPolicy,
+                    certificateFingerprint = certificateTrust.storedFingerprint
                 )
             }
             if (row.hasClearText) queries.requireCleanup()
         }
         security.removeLeftovers()
         return isReplaced
+    }
+
+    fun needsCertificateReview(connection: ConnectionEntity): Boolean =
+        storedRow(connection.id)?.toEntity(cipher)?.needsCertificateReview == true
+
+    /** The certificate passed the normal check, so the connection is like any other from now on. */
+    fun completeCertificateReview(connection: ConnectionEntity) = queries.transaction {
+        if (storedRow(connection.id)?.toEntity(cipher)?.hasSameAccessAs(connection) == true) {
+            queries.completeCertificateReview(connection.id)
+        }
     }
 
     /** Changes the name and nothing else, under the same condition as [replace]. */

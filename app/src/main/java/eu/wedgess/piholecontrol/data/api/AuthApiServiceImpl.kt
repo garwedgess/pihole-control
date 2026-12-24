@@ -5,12 +5,10 @@ import eu.wedgess.piholecontrol.data.model.requests.PiHoleAuthPasswordRequestDat
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleAuthSessionStatusResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleStatusResponseData
+import eu.wedgess.piholecontrol.data.network.tls.HttpClientProvider
 import eu.wedgess.piholecontrol.data.utils.apiResult
-import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
-import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.UnexpectedAnswer
-import io.ktor.client.HttpClient
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -19,10 +17,7 @@ import io.ktor.http.contentType
 import javax.inject.Inject
 
 /** Signs in and out. It uses no stored session, so it does not go through `PiHoleRequestExecutor`. */
-class AuthApiServiceImpl @Inject constructor(
-    @DefaultHttpClient private val defaultHttpClient: HttpClient,
-    @TrustAllCertificatesHttpClient private val trustAllCertsHttpClient: HttpClient
-) : AuthApiService {
+class AuthApiServiceImpl @Inject constructor(private val httpClients: HttpClientProvider) : AuthApiService {
 
     override suspend fun generateSessionId(
         connection: ConnectionEntity
@@ -54,8 +49,7 @@ class AuthApiServiceImpl @Inject constructor(
         }
     }
 
-    private fun clientFor(connection: ConnectionEntity) =
-        if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
+    private fun clientFor(connection: ConnectionEntity) = httpClients.clientFor(connection)
 
     /** A Pi-hole without a password accepts every request and sends no session id. That is usable too. */
     private fun PiHoleAuthSessionStatusResponseData.requireUsable() {

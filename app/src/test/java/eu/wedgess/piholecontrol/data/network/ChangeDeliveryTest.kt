@@ -8,6 +8,7 @@ import eu.wedgess.piholecontrol.data.api.requestExecutor
 import eu.wedgess.piholecontrol.di.NetworkModule
 import eu.wedgess.piholecontrol.fakes.FakePiHole
 import eu.wedgess.piholecontrol.fakes.FakePiHole.Companion.json
+import eu.wedgess.piholecontrol.fakes.SingleClient
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.SocketEffect
@@ -23,7 +24,7 @@ class ChangeDeliveryTest {
 
     private val piHole = FakePiHole("living-room")
     private val connection = piHole.connection()
-    private val httpClient = NetworkModule.provideHttpClient(
+    private val httpClient = NetworkModule.buildHttpClient(
         NetworkModule.provideOkHttpClient()
     )
     private val statusApi = StatusApiServiceImpl(requestExecutor(httpClient, httpClient))
@@ -67,7 +68,7 @@ class ChangeDeliveryTest {
 
     @Test
     fun `an answer without a usable session is not a sign-in`() = runBlocking {
-        val authApi = AuthApiServiceImpl(httpClient, httpClient)
+        val authApi = AuthApiServiceImpl(SingleClient(httpClient))
         listOf("{}", """{"session":{"valid":true,"sid":"sëssion","validity":1800},"took":0.1}""").forEach { answer ->
             piHole.answerInstead = { json(200, answer) }
 

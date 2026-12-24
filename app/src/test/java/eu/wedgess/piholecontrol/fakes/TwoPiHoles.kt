@@ -96,11 +96,11 @@ class TwoPiHoles : ExternalResource() {
     private lateinit var connectionDao: ConnectionDao
     private val dispatchers = TestDispatcherProvider(io = Dispatchers.IO)
     private val httpClient by lazy {
-        NetworkModule.provideHttpClient(NetworkModule.provideOkHttpClient())
+        NetworkModule.buildHttpClient(NetworkModule.provideOkHttpClient())
     }
 
     private val authentication by lazy {
-        AuthRepositoryImpl(AuthApiServiceImpl(httpClient, httpClient), sessions, dispatchers)
+        AuthRepositoryImpl(AuthApiServiceImpl(SingleClient(httpClient)), sessions, dispatchers)
     }
     private val rules by lazy { FilterRulesRepositoryImpl(FilterRulesApiServiceImpl(executor), dispatchers) }
     private val groups by lazy { GroupRepositoryImpl(GroupApiServiceImpl(executor), dispatchers) }
@@ -118,9 +118,14 @@ class TwoPiHoles : ExternalResource() {
         office = ManagedPiHole("Office", "Guests")
         inMemoryDatabase = InMemoryDatabase()
         connectionDao = inMemoryDatabase.connectionDao(dispatchers)
-        sessions = ConnectionSessions(connectionDao, AuthApiServiceImpl(httpClient, httpClient), dispatchers)
-        connections = ConnectionRepositoryImpl(connectionDao, sessions, dispatchers)
-        executor = PiHoleRequestExecutor(httpClient, httpClient, sessions)
+        sessions = ConnectionSessions(
+            connectionDao,
+            AuthApiServiceImpl(SingleClient(httpClient)),
+            testTlsInspector(),
+            dispatchers
+        )
+        connections = ConnectionRepositoryImpl(connectionDao, sessions, SingleClient(httpClient), dispatchers)
+        executor = PiHoleRequestExecutor(SingleClient(httpClient), sessions)
         listOf(home, office).forEach { connectionDao.insert(it.connection, sessionId = "session-id") }
         select(home)
     }

@@ -29,7 +29,7 @@ class FilterRuleIdentityTest(private val domainRule: String, private val encoded
     private val piHole = FakePiHole("living-room")
     private val filterRules = FakeFilterRules()
     private val connection = piHole.connection()
-    private val httpClient = NetworkModule.provideHttpClient(
+    private val httpClient = NetworkModule.buildHttpClient(
         NetworkModule.provideOkHttpClient()
     )
     private val repository = FilterRulesRepositoryImpl(

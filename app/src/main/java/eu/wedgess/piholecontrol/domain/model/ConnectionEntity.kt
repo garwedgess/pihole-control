@@ -14,7 +14,9 @@ data class ConnectionEntity(
     val apiPath: String,
     val authUsername: String,
     val authPassword: String,
-    val trustAllCerts: Boolean,
+    val certificateTrust: CertificateTrust,
+    /** Set on a connection that used to accept any certificate, until its certificate has been looked at. */
+    val needsCertificateReview: Boolean = false,
     val isDeleted: Boolean,
     val isActive: Boolean,
     /** Set on a saved connection whose passwords cannot be used. They are then empty here. */
@@ -27,7 +29,7 @@ data class ConnectionEntity(
     val hasAuthCredentials: Boolean get() = authUsername.isNotBlank() && authPassword.isNotBlank()
 
     /** This connection without everything that does not affect how the Pi-hole is reached. */
-    fun accessDetailsOnly() = copy(name = "", isDeleted = false, isActive = false)
+    fun accessDetailsOnly() = copy(name = "", isDeleted = false, isActive = false, needsCertificateReview = false)
 
     /** Whether [other] is the same Pi-hole, reached and signed in to in the same way. Its name may differ. */
     fun hasSameAccessAs(other: ConnectionEntity): Boolean =
@@ -47,7 +49,7 @@ data class ConnectionEntity(
             apiPath = "/api",
             authUsername = "",
             authPassword = "",
-            trustAllCerts = false,
+            certificateTrust = CertificateTrust.Standard,
             isDeleted = false,
             isActive = true
         )

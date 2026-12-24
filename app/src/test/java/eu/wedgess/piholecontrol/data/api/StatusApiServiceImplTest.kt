@@ -7,6 +7,7 @@ import eu.wedgess.piholecontrol.data.model.responses.ApiErrorResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleErrorResponseData
 import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.fakes.FAILING_CONNECTION
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -25,19 +26,19 @@ import kotlin.time.Duration.Companion.seconds
 class StatusApiServiceImplTest {
 
     private lateinit var defaultHttpClient: HttpClient
-    private lateinit var trustAllCertsHttpClient: HttpClient
+    private lateinit var errorHttpClient: HttpClient
     private lateinit var target: StatusApiService
 
     @Before
     fun setup() {
         defaultHttpClient = StatusMockHttpClient.mockSuccessHttpClient()
-        trustAllCertsHttpClient = StatusMockHttpClient.mockErrorHttpClient()
-        target = StatusApiServiceImpl(requestExecutor(defaultHttpClient, trustAllCertsHttpClient))
+        errorHttpClient = StatusMockHttpClient.mockErrorHttpClient()
+        target = StatusApiServiceImpl(requestExecutor(defaultHttpClient, errorHttpClient))
     }
 
     @Test
     fun `fetchStatus - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.fetchStatus(connection)
 
@@ -46,7 +47,7 @@ class StatusApiServiceImplTest {
 
     @Test
     fun `fetchStatus - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.fetchStatus(connection)
 
@@ -61,7 +62,7 @@ class StatusApiServiceImplTest {
 
     @Test
     fun `enableAdBlocking - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.enableAdBlocking(connection)
 
@@ -70,7 +71,7 @@ class StatusApiServiceImplTest {
 
     @Test
     fun `enableAdBlocking - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.enableAdBlocking(connection)
 
@@ -85,7 +86,7 @@ class StatusApiServiceImplTest {
 
     @Test
     fun `disableAdBlocking - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.disableAdBlocking(connection, Duration.INFINITE)
 
@@ -94,7 +95,7 @@ class StatusApiServiceImplTest {
 
     @Test
     fun `disableAdBlocking - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result =
             target.disableAdBlocking(connection, Duration.INFINITE)

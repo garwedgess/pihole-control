@@ -34,23 +34,23 @@ fun BlockingStatusUnconfirmedDialog(
             Column(verticalArrangement = Arrangement.spacedBy(PiHoleControlTheme.dimens.padding.itemContent)) {
                 Text(
                     stringResource(
-                        if (dialog.needsSignIn) {
-                            R.string.blocking_sign_in_message
-                        } else {
-                            R.string.blocking_unconfirmed_message
+                        when (dialog.indicator.reason) {
+                            BlockingIndicator.Reason.SignInNeeded -> R.string.blocking_sign_in_message
+                            BlockingIndicator.Reason.CertificateNeeded -> R.string.blocking_certificate_message
+                            else -> R.string.blocking_unconfirmed_message
                         },
                         dialog.connection.name
                     )
                 )
                 dialog.indicator.lastKnown?.let { Text(it.description()) }
-                if (dialog.needsSignIn && dialog.canChange) {
+                if (dialog.needsUser && dialog.canChange) {
                     Text(stringResource(R.string.blocking_sign_in_others_message))
                 }
             }
         },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-                if (dialog.needsSignIn) {
+                if (dialog.needsUser) {
                     DialogButton(R.string.blocking_btn_edit_connection) {
                         onDismiss()
                         onEditConnection(dialog.connection)

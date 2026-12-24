@@ -63,7 +63,7 @@ class FilterRuleManagementTest {
     private val livingRoomConnection = livingRoom.connection()
     private val officeConnection = office.connection()
     private val connectionRepository = FakeConnectionRepository(livingRoomConnection, officeConnection)
-    private val httpClient = NetworkModule.provideHttpClient(
+    private val httpClient = NetworkModule.buildHttpClient(
         NetworkModule.provideOkHttpClient()
     )
     private val filterRulesRepository = FilterRulesRepositoryImpl(

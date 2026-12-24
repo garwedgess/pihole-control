@@ -1,6 +1,7 @@
 package eu.wedgess.piholecontrol.presentation.app.model
 
 import eu.wedgess.piholecontrol.domain.model.BlockingStatus
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure
 import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Recovery
 import eu.wedgess.piholecontrol.domain.model.Refreshed
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
@@ -22,6 +23,9 @@ sealed interface BlockingIndicator {
         Unavailable,
         Unreadable,
         SignInNeeded,
+
+        /** Nothing is sent until the user has looked at the certificate. */
+        CertificateNeeded,
 
         /** Nothing failed, but the last answer is too old. */
         OutOfDate,
@@ -56,7 +60,7 @@ fun Refreshed<BlockingStatus>.toBlockingIndicator(): BlockingIndicator {
 
 private fun Refreshed<BlockingStatus>.reasonForDoubt(hasTimerEnded: Boolean): BlockingIndicator.Reason? =
     when (failure?.reason?.recovery) {
-        Recovery.WaitForUser -> BlockingIndicator.Reason.SignInNeeded
+        Recovery.WaitForUser -> waitingFor(checkNotNull(failure).reason)
         Recovery.RetrySoon -> BlockingIndicator.Reason.Unavailable
         Recovery.RetryRarely -> BlockingIndicator.Reason.Unreadable
         null -> when {
@@ -66,5 +70,11 @@ private fun Refreshed<BlockingStatus>.reasonForDoubt(hasTimerEnded: Boolean): Bl
             else -> null
         }
     }
+
+private fun waitingFor(reason: RefreshFailure.Reason): BlockingIndicator.Reason = when (reason) {
+    RefreshFailure.Reason.CertificateChanged, RefreshFailure.Reason.CertificateReviewRequired ->
+        BlockingIndicator.Reason.CertificateNeeded
+    else -> BlockingIndicator.Reason.SignInNeeded
+}
 
 private fun Duration.roundedUpToSeconds(): Duration = kotlin.math.ceil(toDouble(DurationUnit.SECONDS)).seconds

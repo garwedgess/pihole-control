@@ -14,7 +14,9 @@ import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import eu.wedgess.piholecontrol.fakes.FakePiHole
 import eu.wedgess.piholecontrol.fakes.InMemoryDatabase
+import eu.wedgess.piholecontrol.fakes.SingleClient
 import eu.wedgess.piholecontrol.fakes.edit
+import eu.wedgess.piholecontrol.fakes.testTlsInspector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -52,9 +54,11 @@ class SessionRenewalTest {
     private val connectionDao = inMemoryDatabase.connectionDao(dispatchers)
     private val okHttpClient = NetworkModule.provideOkHttpClient()
     private val httpClient = httpClient(okHttpClient)
-    private val sessions = ConnectionSessions(connectionDao, AuthApiServiceImpl(httpClient, httpClient), dispatchers)
-    private val connectionRepository = ConnectionRepositoryImpl(connectionDao, sessions, dispatchers)
-    private val requestExecutor = PiHoleRequestExecutor(httpClient, httpClient, sessions)
+    private val sessions =
+        ConnectionSessions(connectionDao, AuthApiServiceImpl(SingleClient(httpClient)), testTlsInspector(), dispatchers)
+    private val connectionRepository =
+        ConnectionRepositoryImpl(connectionDao, sessions, SingleClient(httpClient), dispatchers)
+    private val requestExecutor = PiHoleRequestExecutor(SingleClient(httpClient), sessions)
     private val statusApi = StatusApiServiceImpl(requestExecutor)
     private val filterRulesApi = FilterRulesApiServiceImpl(requestExecutor)
 
@@ -221,6 +225,22 @@ class SessionRenewalTest {
 
         assertThat(livingRoom.signIns.get()).isEqualTo(2)
         assertThat(livingRoom.sessions).isEmpty()
+    }
+
+    @Test
+    fun `without a password there is no session to end when nothing can be stored`() = runTest {
+        val noSession = """{"session":{"valid":true,"totp":false,"sid":null,"validity":-1},"took":0.1}"""
+        livingRoom.answerInstead = { FakePiHole.json(200, noSession).takeIf { _ -> it.url.encodedPath == "/api/auth" } }
+        inMemoryDatabase.driver.execute(
+            null,
+            "CREATE TRIGGER refuse_session BEFORE UPDATE OF EncryptedSid ON Connection " +
+                "BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+            0
+        )
+
+        assertThat(statusApi.fetchStatus(livingRoomConnection).isFailure).isTrue()
+
+        assertThat(livingRoom.requests.filter { it.startsWith("DELETE") }).isEmpty()
     }
 
     @Test
@@ -432,7 +452,7 @@ class SessionRenewalTest {
     fun `a change is not repeated when its answer does not come in time`() = runTest {
         livingRoom.answerInstead = { MockResponse.Builder().onResponseStart(SocketEffect.Stall).build() }
         val impatientHttpClient = httpClient(okHttpClient.newBuilder().readTimeout(SHORT_TIMEOUT).build())
-        val statusApi = StatusApiServiceImpl(PiHoleRequestExecutor(impatientHttpClient, impatientHttpClient, sessions))
+        val statusApi = StatusApiServiceImpl(PiHoleRequestExecutor(SingleClient(impatientHttpClient), sessions))
 
         val disabling = statusApi.disableAdBlocking(livingRoomConnection, 30.seconds)
 
@@ -492,7 +512,7 @@ class SessionRenewalTest {
     }
 
     private fun httpClient(okHttpClient: OkHttpClient) =
-        NetworkModule.provideHttpClient(okHttpClient)
+        NetworkModule.buildHttpClient(okHttpClient)
 
     private fun runTest(test: suspend CoroutineScope.() -> Unit) = runBlocking(Dispatchers.IO) {
         withTimeout(WAIT_SECONDS.seconds, test)

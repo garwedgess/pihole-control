@@ -219,8 +219,12 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
     private data class EventsSeen(val networkRestorations: Int, val recoveries: Int, val signInPermissions: Int)
 
     private companion object {
-        val endedByRetryOnly =
-            setOf(RefreshFailure.Reason.SignInRefused, RefreshFailure.Reason.CredentialsUnavailable)
+        val endedByRetryOnly = setOf(
+            RefreshFailure.Reason.SignInRefused,
+            RefreshFailure.Reason.CredentialsUnavailable,
+            RefreshFailure.Reason.CertificateChanged,
+            RefreshFailure.Reason.CertificateReviewRequired
+        )
         val NETWORK_SETTLING_TIME = 1.seconds
     }
 }

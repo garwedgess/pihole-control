@@ -17,6 +17,7 @@ import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.just
+import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
@@ -47,6 +48,7 @@ class ConnectionRepositoryImplTest {
             ConnectionRepositoryImpl(
                 connectionDao = connectionVersion6Dao,
                 connectionSessions = connectionSessions,
+                httpClients = mockk(relaxed = true),
                 dispatcherProvider = dispatcherProvider
             )
         )
@@ -329,7 +331,7 @@ class ConnectionRepositoryImplTest {
         val dao = database.connectionDao(dispatcherProvider)
         val connection = ConnectionEntity.default.copy(password = "password")
         dao.insert(connection, sessionId = "old")
-        val repository = ConnectionRepositoryImpl(dao, connectionSessions, dispatcherProvider)
+        val repository = ConnectionRepositoryImpl(dao, connectionSessions, mockk(relaxed = true), dispatcherProvider)
 
         repository.fetchActiveFlow().test {
             assertThat(awaitItem().getOrThrow()).isEqualTo(connection)
