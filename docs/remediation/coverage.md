@@ -131,6 +131,23 @@ Figures by class are in the [Batch D report](batch-d-report.md#coverage).
 The exclusions did not change. Every minimum was raised, and the smallest number of classes from 1,230 to 1,280 (1,294 now). The denominators grew
 because of new code; ViewModels became smaller. Figures by class are in the [Batch E report](batch-e-report.md#coverage).
 
+## After PA-1 Batch F1
+
+907 unit tests at `84bd27f`.
+
+| Scope | Line | Branch | Change (points) |
+|---|---|---|---|
+| Raw | 55.6% (7,193 of 12,946) | 59.1% (2,248 of 3,805) | +3.4 / +4.4 |
+| **Eligible** | **75.8%** (4,555 of 6,006) | **77.3%** (1,698 of 2,197) | +1.1 / +3.6 |
+| Domain | 98.9% (813 of 822) | 91.8% (335 of 365) | +0.9 / +5.1 |
+| ViewModels | 96.6% (1,315 of 1,361) | 84.2% (640 of 760) | +1.0 / +1.6 |
+| Networking and sessions | 92.5% (406 of 439) | 91.3% (188 of 206) | 0.0 / +0.2 |
+| Repositories and data | 88.8% (1,006 of 1,133) | 87.3% (282 of 323) | +1.3 / +3.2 |
+| Everything else | 45.1% (1,015 of 2,251) | 46.6% (253 of 543) | +2.1 / +7.4 |
+
+The exclusions did not change, and no percentage in the minimums was lowered. The smallest number of classes went **down** from 1,280 to 1,265, because code was removed: the build has 1,270 classes that count, and
+exactly these are in the report. The removed classes were covered to 90 %, so removing them lowered the figures. How much comes from tests is in the [Batch F1 report](batch-f1-report.md#coverage).
+
 ## Cross-check against the source
 
 Eight files were read line by line next to the XML report. Line numbers matched the source in all of them.
@@ -141,21 +158,16 @@ Eight files were read line by line next to the XML report. Line numbers matched 
 | `SessionIdAuthenticator` (removed in Batch B) | 23/27 | The wait for another renewal never runs in a test |
 | `PeriodicRefreshUseCase` (rewritten in Batch E) | 47/51 | `setRefreshMode` and recovery after a failure never run |
 | `SettingsRepositoryImpl` | 41/41 | All reads and writes are tested |
-| `StringExt` | 6/6 | Both functions are tested |
-| `QueriesOverTimeMapper` | 6/6 | Tested, although the expected value is wrong |
+| `StringExt` (removed in Batch F1) | 6/6 | Both functions are tested |
+| `QueriesOverTimeMapper` (corrected in Batch F1) | 6/6 | Tested, although the expected value was wrong |
 | `UiText` | 5/21 | Tests create values and never resolve them |
 | `AllCertsTrustManager` | 0/4 | No test |
 
-`QueriesOverTimeMapper` and `StringExt` have full coverage and still contain PHC-010 and PHC-013. Coverage shows what ran, not what was checked.
+`QueriesOverTimeMapper` and `StringExt` had full coverage and still contained PHC-010 and PHC-013. Coverage shows what ran, not what was checked.
 
 ## Tests that expect the wrong behaviour
 
-They stay until their finding is fixed, then change in the same commit.
-
-| Test | Wrong expectation | Finding |
-|---|---|---|
-| `QueriesOverTimeMapperTest` | Timestamps in milliseconds where the chart reads seconds | PHC-010 |
-| `StringExtTest` | Does not cover single-label names, IPv6 or addresses the pattern rejects | PHC-013 |
+None are known. `QueriesOverTimeMapperTest` expected milliseconds (PHC-010) and `StringExtTest` checked a pattern that refused valid hosts (PHC-013). The first was corrected and the second replaced by `ConnectionInputTest` in Batch F1.
 
 ## Long-term targets
 

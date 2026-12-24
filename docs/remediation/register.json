@@ -2,7 +2,7 @@
   "description": "State of every finding. The audit in docs/audit does not change.",
   "auditedRevision": "b801acf3d399fcbca0d361cd8f165f559b95af21",
   "auditCommit": "e042473c7ad52bcdc339047884d131ff2ae723aa",
-  "codeRevision": "a6755e5",
+  "codeRevision": "856645b",
   "updated": "2026-12-24",
   "releaseVerdict": "HOLD",
   "statuses": [
@@ -19,19 +19,19 @@
     },
     "P1": {
       "Accepted": 7,
-      "Open": 5,
-      "Verified": 3
+      "Verified": 6,
+      "Open": 2
     },
     "P2": {
-      "Open": 20,
-      "Partially resolved": 8,
+      "Open": 19,
+      "Partially resolved": 7,
+      "Verified": 5,
       "Accepted": 7,
-      "Verified": 3,
       "Implemented": 3
     },
     "P3": {
-      "Open": 15,
-      "Implemented": 9,
+      "Open": 16,
+      "Implemented": 14,
       "Accepted": 5,
       "Partially resolved": 1
     }
@@ -111,11 +111,13 @@
       "severity": "P1",
       "title": "One unusual DNS query makes the whole query log unusable",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Verified",
+      "commits": [
+        "856645b"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-007",
@@ -129,7 +131,7 @@
         "df5d49b"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -143,7 +145,7 @@
         "e0b76f6"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -166,11 +168,13 @@
       "severity": "P1",
       "title": "Time labels on the \"Queries over the last 24 hours\" chart are wrong",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Verified",
+      "commits": [
+        "1b94789"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-011",
@@ -203,11 +207,13 @@
       "severity": "P1",
       "title": "The connection form crashes on an empty port and rejects valid hosts",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Verified",
+      "commits": [
+        "712992e"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-014",
@@ -235,7 +241,7 @@
         "5a1c40e"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -290,11 +296,13 @@
       "severity": "P2",
       "title": "Rotation discards unsaved connection edits; process death loses all form and filter state",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Partially resolved",
+      "commits": [
+        "712992e"
+      ],
+      "remaining": "When Android ends the app, unsaved forms and filters are lost",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-021",
@@ -318,7 +326,7 @@
         "4fb8bd3",
         "5a1c40e"
       ],
-      "remaining": "Failed changes, the connection form and the first load of Local DNS and Diagnosis still show the text of the exception",
+      "remaining": "Failed changes, the list of connections and the first load of Local DNS and Diagnosis still show the text of the exception",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -327,11 +335,12 @@
       "severity": "P2",
       "title": "Editing a connection is unchecked, clears the session and can be overwritten",
       "origin": "audit",
-      "status": "Partially resolved",
+      "status": "Verified",
       "commits": [
-        "72f01a0"
+        "72f01a0",
+        "7bca2e4"
       ],
-      "remaining": "An edit is not tested before it is saved",
+      "remaining": null,
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -417,11 +426,12 @@
       "severity": "P2",
       "title": "Group requests cannot renew an expired session",
       "origin": "audit",
-      "status": "Partially resolved",
+      "status": "Verified",
       "commits": [
-        "72f01a0"
+        "72f01a0",
+        "1ffe835"
       ],
-      "remaining": "Unused group update and delete use the wrong method and no encoding",
+      "remaining": null,
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -1087,7 +1097,7 @@
         "53e5486"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1100,7 +1110,7 @@
         "53e5486"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1113,7 +1123,7 @@
         "53e5486"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1137,6 +1147,82 @@
         "5a1c40e"
       ],
       "remaining": null,
+      "acceptanceReview": "Accepted",
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-090",
+      "severity": "P3",
+      "title": "A refusal by a proxy that would end by itself stops polling until the user acts",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "6ef0129"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-091",
+      "severity": "P3",
+      "title": "After an outage the shield can stay grey up to 20 s longer than Home",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "6ef0129"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-092",
+      "severity": "P3",
+      "title": "Local DNS and Diagnosis can show Loading for ever when a refresh fails during the first load",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "6ef0129"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-093",
+      "severity": "P3",
+      "title": "Retry on Local DNS and Diagnosis does not wake the shield, and opening them repeats a refused sign-in",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "6ef0129"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-094",
+      "severity": "P3",
+      "title": "Home is drawn more often than needed",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "6ef0129"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-095",
+      "severity": "P3",
+      "title": "Going back to Home can show the previous Pi-hole's numbers for some milliseconds",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": "Read from the code, not seen. The obvious correction would lose the scroll position",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     }

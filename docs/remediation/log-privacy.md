@@ -69,6 +69,10 @@ The release APK after fifteen journeys with rules, groups, Local DNS, diagnosis 
 
 The release APK after repeated outages, a changed password, missing networks, lost answers and the journeys of Batch D: 109,739 lines of the whole system log, **0** with a password, address, session, rule, record, group or connection name ([end of the output](evidence/batch-e-journeys.txt)). A failed refresh is logged with the kind of exception only.
 
+## Checked again in Batch F1
+
+The release APK after creating, testing and editing connections, wrong passwords, unusual queries and the journeys of Batches C to E: 439 lines from the app, **0** with a password, address, session, rule, record, group or connection name. In the 202,528 lines of the whole system log, domain names appear only in the output of the tool that reads the screen for the test ([output](evidence/batch-f1-journeys.txt)).
+
 ## Limits
 
 - If the app crashes, Android itself prints the exception message. The app cannot filter that. One such crash printed the address and name of a Local DNS record. It is fixed (PHC-061), but another crash could print other data.

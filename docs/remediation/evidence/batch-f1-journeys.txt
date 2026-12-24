@@ -422,3 +422,116 @@ peak 120 in the slot from 1798099800: {'UTC': 'Thu 08:10-08:20', 'Europe/Dublin'
       app shows ['error', 'The query log could not be loaded', 'The app cannot read the answer. Check the address, and whether a Pi-hole is behind it.', 'Retry', 'Blocking enabled', 'Living-room']
       domains missing in the app ['1.0.0.127.in-addr.arpa', '1.9.9.10.in-addr.arpa', '2.9.9.10.in-addr.arpa', 'history.example', 'logged.example'] of 5
 2d2d769ec42d9a0a2bd07a183bda8469d08e60b7251451474d7bbef0cc9116c4  (installed app)
+
+======== Repeated: the main journeys of this batch on the app that was compiled again completely ========
+The app above (d0d2b512...) was built step by step from 856645b. For the final checks everything was compiled again, which gave 4cc06931... from the same
+production code. Two such complete builds contained identical files and still had different checksums, so the checksum cannot show that two apps are equal. The first app was no longer there to compare.
+Journeys F and G were not repeated. The first start of A and B failed because the emulator was not ready; nothing was tested then, and it is left out.
+
+== Journey A: creating connections
+install f1-release 
+Success
+installed ['4cc06931c00678afef8262d9e70d55e691d3e096bd81d797e68d8512932b7925'] | Android 15 API 35 |  Core version is v6.6 (Latest: N/A) Web version is v6.6.1 (Latest: N/A) FTL version is v6.9 (Latest: N/A)
+form ['Living-room', '<test host>', '/api', '8101', '••••']
+ -> ['Total Queries', 'Total Queries', '(Clients: 1)', '24', 'Blocked Queries']
+      IPv4, custom port. stored: ['602e4363-d058-42df-8314-e5389db2fc07|Living-room|http|<test host>|8101|/api|1|4|1']
+  single label host name, port 80, no relay: entered 'Name' 'pihole-control-dev-b' port 80 path None -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      requests seen by the relays {}
+      stored: [['Name', 'http', 'pihole-control-dev-b', '80', '/api', '1', '4', '1']]
+  behind a proxy with a base path: entered 'Proxy' '<test host>' port 8104 path '/pihole/api' -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      requests seen by the relays {'p': [('POST', '/pihole/api/auth', 200), ('GET', '/pihole/api/dns/blocking', 200), ('GET', '/pihole/api/dns/blocking', 200), ('GET', '/pihole/api/dns/blocking', 200)]}
+      stored: [['Proxy', 'http', '<test host>', '8104', '/pihole/api', '1', '4', '1']]
+  the same proxy with the wrong path: entered 'Wrong path' '<test host>' port 8104 path '/api' -> ['Not saved', 'Something answers, but not like a Pi-hole of version 6. Check the port, the HTTPS setting and the API path.', 'Cancel', 'Retry']
+      requests seen by the relays {'p': [('GET', '/pihole/api/dns/blocking', 200), ('POST', '/api/auth', 404), ('GET', '/pihole/api/dns/blocking', 200), ('GET', '/pihole/api/dns/blocking', 200)]}
+      stored: [['Proxy', 'http', '<test host>', '8104', '/pihole/api', '1', '4', '1']]
+  listening on LISTEN      0      5        [::1]:8106                  [::]:*
+  IPv6 loopback of the emulator, forwarded to the Pi-hole: entered 'IPv6' '::1' port 8106 path None -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      requests seen by the relays {'a': [('POST', '/api/auth', 200), ('GET', '/api/dns/blocking', 200), ('GET', '/api/dns/blocking', 200), ('GET', '/api/dns/blocking', 200)]}
+      stored: [['IPv6', 'http', '::1', '8106', '/api', '1', '4', '1']]
+  list ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name', 'http://<test host>:8104', 'Proxy', 'http://[::1]:8106', 'IPv6', 'Back', 'Connections']
+
+== HTTPS to the Pi-hole itself, with the certificate that it made
+  certificate not trusted -> ['Not saved', 'No secure connection could be made. Check the certificate, the port and the HTTPS setting.', 'Cancel', 'Retry']
+      stored new: 0
+  "Trust All Certificates" chosen by the user -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      stored new: [['Secure', 'https', 'pihole-control-dev-b', '443', '/api', '1', '4', '1']]
+== Journey B: input that is not a connection
+      field port = '': shown '', message ['Port cannot be blank'] | Save enabled ['false']
+      field port = '80a': shown '80a', message ['Port must be a number'] | Save enabled ['false']
+      field port = '0': shown '0', message ['Port must be between 1 and 65535'] | Save enabled ['false']
+      field port = '65536': shown '65536', message ['Port must be between 1 and 65535'] | Save enabled ['false']
+      field port = '99999999999': shown '99999999999', message ['Port must be between 1 and 65535'] | Save enabled ['false']
+      field host = '': shown '', message ['Host cannot be blank'] | Save enabled ['false']
+      field host = 'http://pi.hole': shown 'http://pi.hole', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'pi hole': shown 'pi hole', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'pi.hole:80': shown 'pi.hole:80', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'pi.hole/admin': shown 'pi.hole/admin', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = '300.1.1.1': shown '300.1.1.1', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'fe80::1%wlan0': shown 'fe80::1%wlan0', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'user@pi.hole': shown 'user@pi.hole', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = '[::1': shown '[::1', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field path = '/api?x=1': shown '/api?x=1', message ['Not a path. An example is /api, or /pihole/api behind a proxy.'] | Save enabled ['false']
+      field path = '/a b': shown '/a b', message [] | Save enabled ['true']
+      field name = '': shown '', message ['Name cannot be blank'] | Save enabled ['false']
+  process alive True | crashes 0 | stored connections unchanged True
+
+== Journey D: a query log with 22 record types, asked with dig in the test Pi-hole
+      the Pi-hole reports 24 queries, types ['A', 'AAAA', 'ANY', 'DNSKEY', 'DS', 'HTTPS', 'MX', 'NAPTR', 'NS', 'PTR', 'RRSIG', 'SOA', 'SRV', 'SVCB', 'TXT', 'TYPE256', 'TYPE257', 'TYPE29', 'TYPE44', 'TYPE5', 'TYPE52', 'TYPE65000']
+      app shows 1.0.0.127.in-addr.arpa
+      domains missing in the app [] of 23
+      details of type65000 ['type65000.example', 'Type', 'Type', 'TYPE65000', 'localhost|127.0.0.1', '13:55:26', 'Status', 'Status']
+      details of cname ['cname.example', 'Type', 'Type', 'CNAME (TYPE5)', 'localhost|127.0.0.1', '13:55:24', 'Status', 'Status']
+      details of tlsa ['tlsa.example', 'Type', 'Type', 'TLSA (TYPE52)', 'localhost|127.0.0.1', '13:55:24', 'Status', 'Status']
+      details of caa ['caa.example', 'Type', 'Type', 'CAA (TYPE257)', 'localhost|127.0.0.1', '13:55:24', 'Status', 'Status']
+      details of a ['a.example', 'Type', 'Type', 'A', 'localhost|127.0.0.1', '13:55:24', 'Status', 'Status']
+  statistics
+      app ['Queries', 'Queries', 'Servers', 'Servers', 'Domains', 'Domains', 'Clients', 'Clients', 'A (IPv4)', '4.2%', 'AAAA (IPv6)', '4.2%', 'ANY', '4.2%', 'SRV', '4.2%', 'SOA', '4.2%', 'PTR', '12.5%', 'TXT', '4.2%', 'NAPTR', '4.2%', 'MX', '4.2%', 'DS', '4.2%', 'RRSIG', '4.2%', 'DNSKEY', '4.2%', 'NS', '4.2%', 'SVCB', '4.2%', 'HTTPS', '4.2%', 'OTHER', '29.2%', 'Blocking enabled', 'Living-room', '<test host>', 'More options', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+      Pi-hole {'A': 1, 'AAAA': 1, 'ANY': 1, 'SRV': 1, 'SOA': 1, 'PTR': 3, 'TXT': 1, 'NAPTR': 1, 'MX': 1, 'DS': 1, 'RRSIG': 1, 'DNSKEY': 1, 'NS': 1, 'SVCB': 1, 'HTTPS': 1, 'OTHER': 7}
+  SYNTHETIC: the relay changes three records of the real answer: one gets a type, status, reply and DNSSEC state that no Pi-hole has; one loses its domain; one its time
+      list ['The Pi-hole sent 2 entries that the app cannot read. They are missing here.', 'Unknown (QUANTUM_BLOCK)', 'Unknown (QUANTUM_BLOCK)', '14:00:00', 'future.example', '15.3 µs', 'localhost|127.0.0.1', 'OK (Cache)', 'OK (Cache)', '13:55:26', 'rrsig.example', '79.4 µs', 'localhost|127.0.0.1', 'OK (Cache)']
+      details ['Log Details', 'Pi-hole', 'Pi-hole', 'Living-room', 'URL', 'URL', 'future.example', 'Type', 'Type', 'NEWTYPE', 'Device', 'Device', 'localhost|127.0.0.1', 'Time', 'Time', '14:00:00', 'Status', 'Status', 'Unknown (QUANTUM_BLOCK)', 'Response Time', 'Response Time', '15.3 µs', 'Dismiss']
+      rows 22 future.example
+
+== Journey C: editing a connection that works
+      stored ['9fdd71d1-83d9-4162-a1e4-6b081f27a25a|Living-room|http|<test host>|8101|/api|1|4|1']
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+  unavailable server -> ['Not saved', 'Nothing answers at this address. Check the host and the port, whether the Pi-hole is running, and whether this device is in the right network.', 'Cancel', 'Retry']
+      stored row and session unchanged (True, True) | other requests {'a': 3, 'b': 0}
+      after Retry ['Not saved', 'Nothing answers at this address. Check the host and the port, whether the Pi-hole is running, and whether this device is in the right network.', 'Cancel', 'Retry']
+      form after Cancel ['Living-room', '<test host>', '/api', '8199', '••••']
+  empty port: Update enabled ['false'] message ['Port cannot be blank']
+  wrong password -> ['Not saved', 'The Pi-hole refused to sign in. Check the password. With two-factor sign-in, use an app password.', 'Cancel', 'Retry']
+      stored row and session unchanged (True, True) | to the Pi-hole [('POST', '/api/auth', 401)]
+      ['The Pi-hole refused this password']
+  the old connection still works after a restart of the app: {'GET history': 2, 'GET dns/blocking': 2, 'GET stats/summary': 2, 'GET history/clients': 2}
+      Living-room: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+  another Pi-hole, still with the password of the first -> ['Not saved', 'The Pi-hole refused to sign in. Check the password. With two-factor sign-in, use an app password.', 'Cancel', 'Retry']
+      stored unchanged (True, True) | to the second [('POST', '/api/auth', 401)]
+  with its own password -> ['http://<test host>:8102', 'Living-room', 'http://<test host>:8102', 'Office']
+      stored ['9fdd71d1-83d9-4162-a1e4-6b081f27a25a|Living-room|http|<test host>|8102|/api|1|4|1'] | session new True | sign-ins at the second 1 first requests [('POST', '/api/auth', 200), ('GET', '/api/dns/blocking', 200), ('GET', '/api/dns/blocking', 200)] | sessions there before/after 2 3
+      polled now: first {} second {'GET dns/blocking': 2}
+      Living-room, now on the second Pi-hole: shield no colour; bar ['Back', 'Connections']; note []
+      form ['Living-room', '<test host>', '/api', '8102', '••••']
+  only the name -> ['http://<test host>:8102', 'Lounge', 'http://<test host>:8102', 'Office']
+      stored ['9fdd71d1-83d9-4162-a1e4-6b081f27a25a|Lounge|http|<test host>|8102|/api|1|4|1'] | requests for sign-in 0
+      form ['Lounge', '<test host>', '/api', '8102', '••••']
+  back -> ['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office']
+      stored ['9fdd71d1-83d9-4162-a1e4-6b081f27a25a|Living-room|http|<test host>|8101|/api|1|4|1']
+
+== A test that is cancelled
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+      dialog ['Testing the connection…', 'Cancel'] 
+      screen ['Living-room', '<test host>', '/api', '8102'] | stored unchanged True | requests [('POST', '/api/auth', 200), ('GET', '/api/dns/blocking', 401), ('DELETE', '/api/auth', 204)] | sessions at that Pi-hole before/after 3 3
+
+== Rotation with an unsaved edit
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+      before ['Living-room', 'not.saved.example', '/api', '', '••••'] 
+      after two rotations ['Living-room', 'not.saved.example', '/api', '', '••••'] | stored ['9fdd71d1-83d9-4162-a1e4-6b081f27a25a|Living-room|http|<test host>|8101|/api|1|4|1']
+
+== Journey E: the charts, new data with the highest peak in the sample 1798110900 (11:15 UTC)
+      API: samples 145 first 1798035300 last 1798121700 step 600, highest (1798110900, 120, 40) (1798082100, 90, 30) (1798049700, 60, 20)
+      read from the screenshots: UTC, tooltip on the peak "11:15 (80 Permitted : 40 Blocked)", axis 18:15 22:15 02:15 06:15 10:15
+      New York "6:25 AM", Kathmandu "17:10": the finger was one sample after the peak, which is 6:15 AM and 17:00 there. Same process in all time zones
+
+== Instrumented tests, debug build that was compiled again: OK (4 tests)
