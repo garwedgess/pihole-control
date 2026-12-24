@@ -16,7 +16,7 @@ suspend fun HttpRequestBuilder.fetchBaseRequestInfo(
 ): HttpRequestBuilder {
     url {
         protocol = activeConnection.protocol
-        host = activeConnection.host
+        host = activeConnection.hostInUrl
         encodedPath = activeConnection.apiPath + path
         port = activeConnection.port
     }

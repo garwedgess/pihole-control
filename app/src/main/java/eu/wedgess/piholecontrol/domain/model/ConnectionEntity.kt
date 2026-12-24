@@ -20,6 +20,9 @@ data class ConnectionEntity(
     val isActive: Boolean
 ) {
 
+    /** An IPv6 address needs brackets in a URL, or its last part would be read as the port. */
+    val hostInUrl: String get() = if (':' in host) "[$host]" else host
+
     val hasAuthCredentials: Boolean get() = authUsername.isNotBlank() && authPassword.isNotBlank()
 
     /** Whether [other] is the same Pi-hole, reached and signed in to in the same way. Its name may differ. */

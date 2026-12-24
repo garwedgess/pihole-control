@@ -7,12 +7,12 @@ import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.SavedStateHandleRule
 import eu.wedgess.piholecontrol.domain.model.AuthSessionStatusEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.ConnectionInputProblem
 import eu.wedgess.piholecontrol.domain.usecases.auth.GenerateSessionIdUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.AddConnectionUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.UpdateConnectionUseCase
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
-import eu.wedgess.piholecontrol.presentation.connections.modify.model.ConnectionInputError
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType.FailedToSaveConnection
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
@@ -108,15 +108,15 @@ class ModifyConnectionViewModelTest {
             viewModel.uiState.test {
                 val result = awaitItem()
                 assertThat(result.currentConnection).isEqualTo(connection)
-                assertThat(result.name).isEqualTo(connection.name)
-                assertThat(result.host).isEqualTo(connection.host)
-                assertThat(result.port).isEqualTo(connection.port.toString())
-                assertThat(result.protocol).isEqualTo(connection.protocol)
-                assertThat(result.apiPath).isEqualTo(connection.apiPath)
-                assertThat(result.authUsername).isEqualTo(connection.authUsername)
-                assertThat(result.authPassword).isEqualTo(connection.authPassword)
-                assertThat(result.authRealm).isEqualTo(connection.authRealm)
-                assertThat(result.trustAllCerts).isEqualTo(connection.trustAllCerts)
+                assertThat(result.input.name).isEqualTo(connection.name)
+                assertThat(result.input.host).isEqualTo(connection.host)
+                assertThat(result.input.port).isEqualTo(connection.port.toString())
+                assertThat(result.input.protocol).isEqualTo(connection.protocol)
+                assertThat(result.input.apiPath).isEqualTo(connection.apiPath)
+                assertThat(result.input.authUsername).isEqualTo(connection.authUsername)
+                assertThat(result.input.authPassword).isEqualTo(connection.authPassword)
+                assertThat(result.input.authRealm).isEqualTo(connection.authRealm)
+                assertThat(result.input.trustAllCerts).isEqualTo(connection.trustAllCerts)
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -156,6 +156,7 @@ class ModifyConnectionViewModelTest {
         runTest {
             // Given
             savedStateHandleRule.setRoute(Screens.ModifyConnection(UUID.randomUUID().toString()))
+            coEvery { fetchConnectionByIdUseCase(any()) } returns Result.success(ConnectionEntity.default)
             coEvery { updateConnectionUseCase(any()) } returns Result.success(Unit)
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
@@ -164,6 +165,8 @@ class ModifyConnectionViewModelTest {
                 generateSessionIdUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
+
+            viewModel.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
 
             // When
             viewModel.onEvent(ModifyConnectionsContract.Event.SaveConnection)
@@ -181,6 +184,7 @@ class ModifyConnectionViewModelTest {
     fun `WHEN OnDismissDialog event is received THEN uiState should update dialogType to None`() =
         runTest {
             // Given
+            coEvery { fetchConnectionByIdUseCase(any()) } returns Result.success(ConnectionEntity.default)
             coEvery { updateConnectionUseCase(any()) } returns Result.failure(RuntimeException())
             savedStateHandleRule.setRoute(Screens.ModifyConnection(UUID.randomUUID().toString()))
             viewModel = ModifyConnectionViewModel(
@@ -223,7 +227,7 @@ class ModifyConnectionViewModelTest {
         // Then
         viewModel.uiState.test {
             val result = awaitItem()
-            assertThat(result.apiPath).isEqualTo(newApiPath)
+            assertThat(result.input.apiPath).isEqualTo(newApiPath)
         }
     }
 
@@ -249,7 +253,7 @@ class ModifyConnectionViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.authUsername).isEqualTo(newAuthUsername)
+                assertThat(result.input.authUsername).isEqualTo(newAuthUsername)
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -276,7 +280,7 @@ class ModifyConnectionViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.authPassword).isEqualTo(newAuthPassword)
+                assertThat(result.input.authPassword).isEqualTo(newAuthPassword)
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -301,7 +305,7 @@ class ModifyConnectionViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.authRealm).isEqualTo(newAuthRealm)
+                assertThat(result.input.authRealm).isEqualTo(newAuthRealm)
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -330,7 +334,7 @@ class ModifyConnectionViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.trustAllCerts).isEqualTo(newTrustAllCerts)
+                assertThat(result.input.trustAllCerts).isEqualTo(newTrustAllCerts)
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -383,7 +387,7 @@ class ModifyConnectionViewModelTest {
         // Then
         viewModel.uiState.test {
             val result = awaitItem()
-            assertThat(result.host).isEqualTo(newHost)
+            assertThat(result.input.host).isEqualTo(newHost)
             cancelAndConsumeRemainingEvents()
         }
     }
@@ -407,7 +411,7 @@ class ModifyConnectionViewModelTest {
         // Then
         viewModel.uiState.test {
             val result = awaitItem()
-            assertThat(result.name).isEqualTo(newName)
+            assertThat(result.input.name).isEqualTo(newName)
             cancelAndConsumeRemainingEvents()
         }
     }
@@ -431,7 +435,7 @@ class ModifyConnectionViewModelTest {
         // Then
         viewModel.uiState.test {
             val result = awaitItem()
-            assertThat(result.port).isEqualTo(newPort)
+            assertThat(result.input.port).isEqualTo(newPort)
             cancelAndConsumeRemainingEvents()
         }
     }
@@ -456,8 +460,8 @@ class ModifyConnectionViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.protocol).isEqualTo(newProtocol)
-                assertThat(result.port).isEqualTo(newProtocol.defaultPort.toString())
+                assertThat(result.input.protocol).isEqualTo(newProtocol)
+                assertThat(result.input.port).isEqualTo(newProtocol.defaultPort.toString())
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -540,35 +544,8 @@ class ModifyConnectionViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                assertThat(result.password).isEqualTo(validPassword)
-                assertThat(result.inputErrors).isEmpty()
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `WHEN OnPasswordChanged event is received with blank password THEN uiState should update with error`() =
-        runTest {
-            // Given
-            savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
-            viewModel = ModifyConnectionViewModel(
-                fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
-                savedStateHandleRule.savedStateHandleMock
-            )
-            val blankPassword = ""
-
-            // When
-            viewModel.onEvent(ModifyConnectionsContract.Event.OnPasswordChanged(blankPassword))
-
-            // Then
-            viewModel.uiState.test {
-                val result = awaitItem()
-                assertThat(result.password).isEqualTo(blankPassword)
-                assertThat(result.inputErrors).hasSize(1)
-                assertThat(result.inputErrors.first()).isInstanceOf(ConnectionInputError.Password::class.java)
+                assertThat(result.input.password).isEqualTo(validPassword)
+                assertThat(result.problems).isEmpty()
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -598,7 +575,7 @@ class ModifyConnectionViewModelTest {
             viewModel.uiState.test {
                 val result = awaitItem()
                 assertThat(result.dialogType).isInstanceOf(FailedToSaveConnection::class.java)
-                assertThat(result.inputErrors.first()).isInstanceOf(ConnectionInputError.Password::class.java)
+                assertThat(result.isPasswordRefused).isTrue()
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -628,7 +605,7 @@ class ModifyConnectionViewModelTest {
             viewModel.uiState.test {
                 val result = awaitItem()
                 assertThat(result.dialogType).isInstanceOf(FailedToSaveConnection::class.java)
-                assertThat(result.inputErrors).isEmpty()
+                assertThat(result.isPasswordRefused).isFalse()
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -666,4 +643,64 @@ class ModifyConnectionViewModelTest {
                 cancelAndConsumeRemainingEvents()
             }
         }
+
+    private fun form(connectionId: UUID? = null): ModifyConnectionViewModel {
+        savedStateHandleRule.setRoute(Screens.ModifyConnection(connectionId?.toString()))
+        return ModifyConnectionViewModel(
+            fetchConnectionByIdUseCase,
+            addConnectionUseCase,
+            updateConnectionUseCase,
+            generateSessionIdUseCase,
+            savedStateHandleRule.savedStateHandleMock
+        )
+    }
+
+    @Test
+    fun `an invalid port stays as typed, is explained and cannot be saved`() = runTest {
+        val form = form()
+
+        listOf(
+            "" to ConnectionInputProblem.PortBlank,
+            "80a" to ConnectionInputProblem.PortNotANumber,
+            "99999" to ConnectionInputProblem.PortOutOfRange
+        ).forEach { (port, problem) ->
+            form.onEvent(ModifyConnectionsContract.Event.OnPortChanged(port))
+            form.onEvent(ModifyConnectionsContract.Event.SaveConnection)
+
+            assertThat(form.uiState.value.input.port).isEqualTo(port)
+            assertThat(form.uiState.value.problems).containsExactly(problem)
+            assertThat(form.uiState.value.canSave).isFalse()
+        }
+        coVerify(exactly = 0) { generateSessionIdUseCase(any()) }
+
+        form.onEvent(ModifyConnectionsContract.Event.OnPortChanged("8080"))
+        assertThat(form.uiState.value.canSave).isTrue()
+    }
+
+    @Test
+    fun `the saved connection is read once, so that typed text stays when the screen is made again`() = runTest {
+        val saved = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        coEvery { fetchConnectionByIdUseCase(saved.id) } returns Result.success(saved)
+        val form = form(saved.id)
+        assertThat(form.uiState.value.canSave).isFalse()
+        form.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
+        form.onEvent(ModifyConnectionsContract.Event.OnNameChanged("New name"))
+
+        form.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
+
+        assertThat(form.uiState.value.input.name).isEqualTo("New name")
+        assertThat(form.uiState.value.currentConnection).isEqualTo(saved)
+    }
+
+    @Test
+    fun `a connection that is gone does not crash the screen, and nothing can be saved`() = runTest {
+        coEvery { fetchConnectionByIdUseCase(any()) } returns Result.failure(NullPointerException())
+        val form = form(UUID.randomUUID())
+
+        form.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
+        assertThat(form.uiState.value.dialogType).isInstanceOf(FailedToSaveConnection::class.java)
+        form.onEvent(ModifyConnectionsContract.Event.OnDismissDialog)
+
+        assertThat(form.uiState.value.canSave).isFalse()
+    }
 }

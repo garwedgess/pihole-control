@@ -24,9 +24,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
-import eu.wedgess.piholecontrol.presentation.connections.modify.model.ConnectionInputError
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import eu.wedgess.piholecontrol.utils.UiText
 
 @Composable
 fun PasswordTextField(
@@ -40,7 +38,7 @@ fun PasswordTextField(
         imeAction = ImeAction.Next
     ),
     leadingIcon: @Composable (() -> Unit)? = null,
-    error: ConnectionInputError? = null
+    error: String? = null
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -56,6 +54,7 @@ fun PasswordTextField(
             PasswordVisualTransformation()
         },
         singleLine = true,
+        isError = error != null,
         keyboardOptions = keyboardOptions,
         keyboardActions = KeyboardActions(
             onDone = { keyboardController?.hide() }
@@ -74,10 +73,10 @@ fun PasswordTextField(
             }
         },
         supportingText = {
-            error?.run {
+            error?.let {
                 Text(
                     modifier = Modifier.fillMaxWidth(),
-                    text = this.error.asString(),
+                    text = it,
                     color = MaterialTheme.colorScheme.error
                 )
             }
@@ -109,7 +108,7 @@ private data class PasswordTextFieldParams(
     val label: String,
     val value: String,
     val visible: Boolean,
-    val error: ConnectionInputError?,
+    val error: String?,
     val leadingIcon: @Composable () -> Unit = {}
 )
 
@@ -132,7 +131,7 @@ private class PasswordTextFieldPreviewParams : PreviewParameterProvider<Password
                 label = "Api Key",
                 value = "",
                 visible = false,
-                error = ConnectionInputError.ApiKey(UiText.DynamicString("ApiKey cannot be blank"))
+                error = "The Pi-hole refused this password"
             ),
             PasswordTextFieldParams(
                 label = "Password",
@@ -150,7 +149,7 @@ private class PasswordTextFieldPreviewParams : PreviewParameterProvider<Password
                 label = "Password",
                 value = "password",
                 visible = false,
-                error = ConnectionInputError.Password(UiText.DynamicString("Password cannot be blank"))
+                error = "The Pi-hole refused this password"
             )
         )
 }

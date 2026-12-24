@@ -33,7 +33,7 @@ fun ModifyConnectionAdvancedSettings(
         ) {
             Text(stringResource(R.string.modify_connection_label_protocol))
             Switch(
-                checked = uiState.protocol == URLProtocol.HTTPS,
+                checked = uiState.input.protocol == URLProtocol.HTTPS,
                 onCheckedChange = {
                     val protocol = if (it) URLProtocol.HTTPS else URLProtocol.HTTP
                     onEvent(ModifyConnectionsContract.Event.OnProtocolChanged(protocol))
@@ -47,7 +47,7 @@ fun ModifyConnectionAdvancedSettings(
         ) {
             Text(stringResource(R.string.modify_connection_label_trust_all_certificates))
             Switch(
-                checked = uiState.trustAllCerts,
+                checked = uiState.input.trustAllCerts,
                 onCheckedChange = {
                     onEvent(
                         ModifyConnectionsContract.Event.OnTrustAllCertsChanged(it)
@@ -57,12 +57,12 @@ fun ModifyConnectionAdvancedSettings(
         }
         ModifyConnectionTextField(
             label = stringResource(R.string.modify_connection_label_basic_auth_username),
-            value = uiState.authUsername,
+            value = uiState.input.authUsername,
             onValueChanged = { onEvent(ModifyConnectionsContract.Event.OnAuthUsernameChanged(it)) }
         )
         PasswordTextField(
             label = stringResource(R.string.modify_connection_label_basic_auth_password),
-            value = uiState.authPassword,
+            value = uiState.input.authPassword,
             inputVisible = uiState.basicAuthPasswordVisible,
             onValueChanged = { onEvent(ModifyConnectionsContract.Event.OnAuthPasswordChanged(it)) },
             onVisibilityChanged = {
@@ -71,7 +71,7 @@ fun ModifyConnectionAdvancedSettings(
         )
         ModifyConnectionTextField(
             label = stringResource(R.string.modify_connection_label_basic_auth_realm),
-            value = uiState.authRealm,
+            value = uiState.input.authRealm,
             onValueChanged = { onEvent(ModifyConnectionsContract.Event.OnAuthUsernameChanged(it)) },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,

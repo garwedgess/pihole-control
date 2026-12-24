@@ -89,7 +89,7 @@ fun ConnectionListItem(
                     .weight(PiHoleControlTheme.dimens.weight.full)
             ) {
                 Text(
-                    text = "${connectionInfo.protocol.name}://${connectionInfo.host}:${connectionInfo.port}",
+                    text = "${connectionInfo.protocol.name}://${connectionInfo.hostInUrl}:${connectionInfo.port}",
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
