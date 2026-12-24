@@ -1,92 +1,47 @@
 package eu.wedgess.piholecontrol.domain.usecases.statistics
 
-import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.model.TopDomainEntity
 import eu.wedgess.piholecontrol.domain.model.TopQueriesEntity
 import eu.wedgess.piholecontrol.domain.repository.StatisticsRepository
-import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
-import io.mockk.MockKAnnotations
+import eu.wedgess.piholecontrol.fakes.TestPolling
 import io.mockk.coEvery
-import io.mockk.impl.annotations.MockK
-import kotlinx.coroutines.flow.flow
+import io.mockk.mockk
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
 import org.junit.Test
 
 class FetchTopPiHoleSummaryQueriesDataUseCaseTest {
 
-    @MockK
-    private lateinit var repository: StatisticsRepository
-
-    @MockK
-    private lateinit var periodicRefreshUseCase: PeriodicRefreshUseCase
-
-    private lateinit var target: FetchTopQueriesUseCase
-
-    @Before
-    fun setUp() {
-        MockKAnnotations.init(this)
-        target = FetchTopQueriesUseCase(repository, periodicRefreshUseCase)
-    }
+    private val connection = ConnectionEntity.default
+    private val repository = mockk<StatisticsRepository>()
 
     @Test
-    fun `invoke - emits success when repository returns data`() = runTest {
+    fun `invoke - emits what the repository returns`() = runTest {
         val topQueries = TopQueriesEntity(
-            allowed = listOf(
-                TopDomainEntity(domain = "example.com", hits = 120, 60f),
-                TopDomainEntity(domain = "test.com", hits = 80, 40f)
-            ),
-            blocked = listOf(
-                TopDomainEntity(domain = "ads.com", hits = 95, 60f),
-                TopDomainEntity(domain = "trackers.com", hits = 70, 40f)
-            )
+            allowed = listOf(TopDomainEntity(domain = "example.com", hits = 120, 60f)),
+            blocked = listOf(TopDomainEntity(domain = "ads.com", hits = 95, 60f))
         )
-        val connection = ConnectionEntity.default
+        coEvery { repository.fetchTopQueries(connection) } returns Result.success(topQueries)
+        val target = FetchTopQueriesUseCase(repository, TestPolling(testScheduler).loop())
 
-        coEvery {
-            periodicRefreshUseCase<TopQueriesEntity>(any())
-        } answers {
-            flow {
-                val fetchData = arg<suspend (ConnectionEntity) -> Result<TopQueriesEntity>>(0)
-                emit(fetchData(connection))
-            }
-        }
-        coEvery {
-            repository.fetchTopQueries(connection)
-        } returns Result.success(topQueries)
+        val refreshed = target().first { it.lastSuccess != null }
 
-        target().test {
-            val result = requireNotNull(awaitItem())
-            assertThat(result.isSuccess).isTrue()
-            assertThat(result.getOrNull()).isEqualTo(topQueries)
-            awaitComplete()
-        }
+        assertThat(refreshed.lastSuccess?.value).isEqualTo(topQueries)
     }
 
     @Test
-    fun `invoke - emits error when repository returns failure`() = runTest {
-        val connection = ConnectionEntity.default
-        val exception = Exception("Failed to fetch top queries")
+    fun `invoke - emits a failure of the repository, and reads again when asked to`() = runTest {
+        coEvery { repository.fetchTopQueries(connection) } returns Result.failure(Exception())
+        val target = FetchTopQueriesUseCase(repository, TestPolling(testScheduler).loop())
 
-        coEvery {
-            periodicRefreshUseCase<TopQueriesEntity>(any())
-        } answers {
-            flow {
-                val fetchData = arg<suspend (ConnectionEntity) -> Result<TopQueriesEntity>>(0)
-                emit(fetchData(connection))
-            }
-        }
-        coEvery {
-            repository.fetchTopQueries(connection)
-        } returns Result.failure(exception)
+        val refreshed = target().first { it.failure != null }
+        target.retry()
 
-        target().test {
-            val result = requireNotNull(awaitItem())
-            assertThat(result.isFailure).isTrue()
-            assertThat(result.exceptionOrNull()).isEqualTo(exception)
-            awaitComplete()
-        }
+        assertThat(refreshed.failure?.reason).isEqualTo(Reason.Unknown)
+        assertThat(refreshed.lastSuccess).isNull()
+        assertThat(target().first { it.isRetrying }.lastSuccess).isNull()
     }
 }

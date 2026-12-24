@@ -5,6 +5,8 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchUpstreamDestinationsUseCase
+import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
@@ -59,9 +61,7 @@ class UpstreamDestinationsViewModelTest {
     fun `WHEN viewmodel is initialized THEN uiResult should emit Loading state initially`() =
         runTest {
             // Given
-            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(
-                Result.success(emptyList())
-            )
+            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(refreshed(emptyList()))
 
             // When
             viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
@@ -90,11 +90,7 @@ class UpstreamDestinationsViewModelTest {
                     percentage = 30.233f
                 )
             )
-            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(
-                Result.success(
-                    serversChartDataList
-                )
-            )
+            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(refreshed(serversChartDataList))
 
             // When
             viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
@@ -122,7 +118,7 @@ class UpstreamDestinationsViewModelTest {
         runTest {
             // Given
             val exception = Exception("Test Exception")
-            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(Result.failure(exception))
+            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(notRefreshed(exception))
 
             // When
             viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
@@ -137,7 +133,7 @@ class UpstreamDestinationsViewModelTest {
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).title)
                     .isEqualTo(UiText.StringResource(R.string.upstream_destinations_error))
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).subTitle)
-                    .isEqualTo(UiText.DynamicString(exception.message ?: "Unknown error"))
+                    .isEqualTo(UiText.StringResource(R.string.refresh_failure_unknown))
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -156,11 +152,7 @@ class UpstreamDestinationsViewModelTest {
                     coEvery { percentage } returns 30f
                 }
             )
-            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(
-                Result.success(
-                    serversChartDataList
-                )
-            )
+            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(refreshed(serversChartDataList))
             viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
             viewModel.uiResult.first { it is UIResult.Loaded }
 

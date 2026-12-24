@@ -1,132 +1,206 @@
 package eu.wedgess.piholecontrol.domain.usecases
 
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.DataFreshness
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
-import eu.wedgess.piholecontrol.domain.model.RefreshMode
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Recovery
+import eu.wedgess.piholecontrol.domain.model.Refreshed
+import eu.wedgess.piholecontrol.domain.model.SuccessfulRefresh
+import eu.wedgess.piholecontrol.domain.model.toRefreshFailure
 import eu.wedgess.piholecontrol.domain.repository.AuthRepository
 import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
-import eu.wedgess.piholecontrol.presentation.base.RefreshFlow
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
+import kotlin.random.Random
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
-class PeriodicRefreshUseCase @Inject constructor(
+/**
+ * Reads data of the selected Pi-hole again and again, for as long as someone collects the result.
+ *
+ * There is one loop: read, tell, wait. Everything else only ends the wait early, so two reads never overlap. A failure
+ * never ends the loop. It makes the wait longer, or stops it until the user acts when the sign-in was refused.
+ *
+ * One instance serves one screen. It keeps what it last read while nobody collects, so that a screen that comes back
+ * can show it with its real age.
+ */
+class PeriodicRefreshUseCase<T> @Inject constructor(
     private val observeActiveUser: ObserveActiveUserUseCase,
     private val observeNetworkConnectivityUseCase: ObserveNetworkConnectivityUseCase,
     private val settingsRepository: SettingsRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val timeSource: TimeSource.WithComparableMarks,
+    private val random: Random
 ) {
-    private val refreshFlow = RefreshFlow()
-    private var currentRefreshMode: RefreshMode = RefreshMode.Automatic()
-    private var lastResult: LastResult? = null
-    private var userAskedForRefresh = false
+    private var latest: Refreshed<T>? = null
+    private var latestQuestion: Any? = null
 
-    /** Whose data the collector has, or is waiting for. */
-    private var shownConnection: ConnectionEntity? = null
+    /** These count events, so that one that arrives during a read is seen after it. */
+    private val refreshRequests = MutableStateFlow(0)
+    private val networkRestorations = MutableStateFlow(0)
+    private var handledRefreshRequests = 0
+
+    private var signInMayBeRepeated = false
 
     /**
-     * The answers of the selected Pi-hole, and null as soon as another one is selected or it is edited to be another
-     * one: what came before is about the previous Pi-hole then, and must not be shown or used any more.
+     * Starts with an empty value as soon as another Pi-hole is selected, or the connection is edited to be another one:
+     * what came before is about the previous Pi-hole then, and must not be shown or used any more.
+     *
+     * @param question what exactly is asked, when that can change. The answer to another question is not kept as the
+     * last known data of this one. It stays until there is an answer, because the caller may show it until then.
+     * @param timeUntilDue when data has to be read before the interval is over, for example because a timer ends.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun <T> invoke(fetchData: suspend (ConnectionEntity) -> Result<T>): Flow<Result<T>?> {
-        return refreshFlow.flatMapLatest {
-            combine(
-                observeActiveUser(),
-                observeNetworkConnectivityUseCase(),
-                settingsRepository.getRefreshInterval()
-            ) { pihole, networkStatus, delay ->
-                Triple(pihole, networkStatus, delay)
+    operator fun invoke(
+        interval: Flow<Duration> = configuredInterval(),
+        question: Any? = null,
+        timeUntilDue: (T) -> Duration? = { null },
+        readData: suspend (ConnectionEntity) -> Result<T>
+    ): Flow<Refreshed<T>> = channelFlow {
+        launch { countNetworkRestorations() }
+        combine(observeActiveUser(), interval.distinctUntilChanged()) { connection, currentInterval ->
+            connection.getOrNull() to RefreshTiming(currentInterval, random)
+        }.collectLatest { (connection, timing) ->
+            startWith(connection, question, timing)
+            if (connection != null) refreshRepeatedly(connection, timing, timeUntilDue, readData)
+        }
+    }
+
+    /** The interval that the user chose in Settings. */
+    fun configuredInterval(): Flow<Duration> = settingsRepository.getRefreshInterval().map { it.milliseconds }
+
+    /** Reads now, because something may have changed. */
+    fun refresh() = refreshRequests.update { it + 1 }
+
+    /** Reads now, because the user asked for it. That also allows one more try after a refused sign-in. */
+    fun retry() {
+        signInMayBeRepeated = true
+        refresh()
+    }
+
+    private suspend fun SendChannel<Refreshed<T>>.startWith(
+        connection: ConnectionEntity?,
+        question: Any?,
+        timing: RefreshTiming
+    ) {
+        val previous = latest
+        val isSamePiHole = connection != null && previous?.connection?.hasSameAccessAs(connection) == true
+        val isSameQuestion = latestQuestion == question
+        latestQuestion = question
+        val start = if (previous != null && isSamePiHole && isSameQuestion) {
+            previous.copy(
+                connection = connection,
+                lastSuccess = previous.lastSuccess?.withStaleAfter(timing.staleAfter),
+                isRetrying = false
+            )
+        } else {
+            Refreshed(connection)
+        }
+        latest = start
+        if (isSameQuestion || !isSamePiHole) send(start)
+    }
+
+    private suspend fun SendChannel<Refreshed<T>>.refreshRepeatedly(
+        connection: ConnectionEntity,
+        timing: RefreshTiming,
+        timeUntilDue: (T) -> Duration?,
+        readData: suspend (ConnectionEntity) -> Result<T>
+    ) {
+        var failuresInARow = 0
+        while (true) {
+            handledRefreshRequests = refreshRequests.value
+            if (signInMayBeRepeated) {
+                signInMayBeRepeated = false
+                authRepository.allowSignInAgain(connection.id)
+                tell(connection) { copy(isRetrying = true) }
             }
-        }.flatMapLatest { (pihole, networkStatus, delay) ->
-            flow {
-                val activePihole = pihole.getOrNull()
-                if (isSwitchTo(activePihole)) emit(null)
-                shownConnection = activePihole
+            val events = EventsSeen(
+                networkRestorations = networkRestorations.value,
+                signInPermissions = authRepository.signInPermissions(connection.id).first()
+            )
 
-                setRefreshModeBasedOnNetworkStatus(networkStatus)
-                if (userAskedForRefresh && activePihole != null) {
-                    userAskedForRefresh = false
-                    authRepository.allowSignInAgain(activePihole.id)
-                }
+            val answer = readData(connection)
 
-                when (val refreshMode = currentRefreshMode) {
-                    is RefreshMode.Automatic -> {
-                        if (activePihole != null) {
-                            val result = fetchData(activePihole)
-                            emit(result)
-
-                            if (result.isFailure) {
-                                currentRefreshMode = RefreshMode.Manual
-                            } else {
-                                lastResult = LastResult(activePihole, result)
-                                delay(refreshMode.refreshDelay ?: delay)
-                                refreshFlow.refresh()
-                            }
-                        }
-                    }
-
-                    RefreshMode.Manual -> {
-                        if (activePihole != null) {
-                            val result = fetchData(activePihole)
-                            emit(result)
-
-                            if (result.isSuccess) {
-                                lastResult = LastResult(activePihole, result)
-                                currentRefreshMode = RefreshMode.Automatic()
-                            }
-                        }
-                    }
-
-                    RefreshMode.None -> {
-                        lastResult?.takeIf { isShown(it.connection) }?.run {
-                            @Suppress("UNCHECKED_CAST")
-                            emit(result as Result<T>)
-                        } ?: emit(
-                            Result.failure(Exception("Failed to connect to ${activePihole?.host}"))
-                        )
-                    }
-                }
+            val failure = answer.exceptionOrNull()?.toRefreshFailure()
+            val success = answer.getOrNull()?.let {
+                SuccessfulRefresh(it, DataFreshness(timeSource.markNow(), timing.staleAfter))
+            }
+            tell(connection) { Refreshed(connection, success ?: lastSuccess, failure) }
+            if (failure == null) {
+                failuresInARow = 0
+                val wait = timing.waitAfterSuccess(success?.value?.let(timeUntilDue))
+                awaitReasonToRefresh(connection, wait, failure = null, EventsSeen(networkRestorations.value, 0))
+            } else {
+                failuresInARow++
+                awaitReasonToRefresh(connection, timing.waitAfterFailure(failure, failuresInARow), failure, events)
             }
         }
     }
 
-    private fun setRefreshModeBasedOnNetworkStatus(networkStatus: NetworkConnectionState) {
-        when (networkStatus) {
-            NetworkConnectionState.Available -> {
-                if (currentRefreshMode == RefreshMode.None) {
-                    currentRefreshMode = RefreshMode.Automatic()
-                }
-            }
+    private suspend fun SendChannel<Refreshed<T>>.tell(
+        connection: ConnectionEntity,
+        change: Refreshed<T>.() -> Refreshed<T>
+    ) {
+        val news = (latest ?: Refreshed(connection)).change()
+        latest = news
+        send(news)
+    }
 
-            NetworkConnectionState.Unavailable -> {
-                if (currentRefreshMode != RefreshMode.None) {
-                    currentRefreshMode = RefreshMode.None
-                }
-            }
+    private suspend fun awaitReasonToRefresh(
+        connection: ConnectionEntity,
+        wait: Duration,
+        failure: RefreshFailure?,
+        seen: EventsSeen
+    ) {
+        val request = refreshRequests.map { it != handledRefreshRequests }
+        val otherReason = when {
+            // The network is not the problem, and sending the same password again would not help.
+            failure?.reason?.recovery == Recovery.WaitForUser ->
+                authRepository.signInPermissions(connection.id).map { it != seen.signInPermissions }
+
+            // The server asked to be left alone. Only the user may ignore that.
+            failure?.retryAfter != null -> null
+
+            else -> networkRestorations.map { it != seen.networkRestorations }
         }
+        withTimeoutOrNull(wait) { listOfNotNull(request, otherReason).merge().first { hasHappened -> hasHappened } }
     }
 
-    fun setRefreshMode(refreshMode: RefreshMode) {
-        this.currentRefreshMode = refreshMode
+    /**
+     * Counts how often the phone got a network back. Losing it is not used: a Pi-hole at home can be reachable when
+     * Android sees no usable network, and unreachable when it does. Several callbacks within a second count once.
+     */
+    @OptIn(FlowPreview::class)
+    private suspend fun countNetworkRestorations() = observeNetworkConnectivityUseCase()
+        .distinctUntilChanged()
+        .drop(1)
+        .debounce(NETWORK_SETTLING_TIME)
+        .collect { state -> if (state == NetworkConnectionState.Available) networkRestorations.update { it + 1 } }
+
+    private fun SuccessfulRefresh<T>.withStaleAfter(staleAfter: Duration) =
+        copy(freshness = freshness.copy(staleAfter = staleAfter))
+
+    private class EventsSeen(val networkRestorations: Int, val signInPermissions: Int)
+
+    private companion object {
+        val NETWORK_SETTLING_TIME = 1.seconds
     }
-
-    /** Refreshes because the user asked for it, which also allows one more try after a refused sign-in. */
-    fun triggerRefresh(): Boolean {
-        userAskedForRefresh = true
-        return refreshFlow.refresh()
-    }
-
-    private fun isSwitchTo(connection: ConnectionEntity?): Boolean =
-        shownConnection != null && !isShown(connection)
-
-    private fun isShown(connection: ConnectionEntity?): Boolean =
-        connection != null && shownConnection?.hasSameAccessAs(connection) == true
-
-    private class LastResult(val connection: ConnectionEntity, val result: Result<*>)
 }

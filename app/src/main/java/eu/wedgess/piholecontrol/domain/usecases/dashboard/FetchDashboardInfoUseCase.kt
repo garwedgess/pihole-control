@@ -1,52 +1,29 @@
 package eu.wedgess.piholecontrol.domain.usecases.dashboard
 
+import eu.wedgess.piholecontrol.domain.model.ClientOverTimeEntity
 import eu.wedgess.piholecontrol.domain.model.DashboardInfoEntity
+import eu.wedgess.piholecontrol.domain.model.QueriesOverTimeEntity
+import eu.wedgess.piholecontrol.domain.model.SummaryEntity
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
 class FetchDashboardInfoUseCase @Inject constructor(
     private val fetchStatusSummaryUseCase: FetchStatusSummaryUseCase,
     private val fetchOverallTimeDataUseCase: FetchOverallTimeDataUseCase,
     private val fetchClientsOverallTimeDataUseCase: FetchClientsOverallTimeDataUseCase,
-    private val periodicRefreshUseCase: PeriodicRefreshUseCase
+    private val summaryRefresh: PeriodicRefreshUseCase<SummaryEntity>,
+    private val queriesRefresh: PeriodicRefreshUseCase<QueriesOverTimeEntity>,
+    private val clientQueriesRefresh: PeriodicRefreshUseCase<List<ClientOverTimeEntity>>
 ) {
 
-    operator fun invoke(): Flow<Result<DashboardInfoEntity>?> {
-        return periodicRefreshUseCase { connection ->
-            supervisorScope {
-                val deferredSummary =
-                    async { fetchStatusSummaryUseCase(connection) }
-                val deferredOverTimeData =
-                    async { fetchOverallTimeDataUseCase(connection) }
-                val deferredClientsOverTimeData =
-                    async { fetchClientsOverallTimeDataUseCase(connection) }
+    operator fun invoke(): Flow<DashboardInfoEntity> = combine(
+        summaryRefresh { fetchStatusSummaryUseCase(it) },
+        queriesRefresh { fetchOverallTimeDataUseCase(it) },
+        clientQueriesRefresh { fetchClientsOverallTimeDataUseCase(it) },
+        ::DashboardInfoEntity
+    )
 
-                val summaryResult = deferredSummary.await()
-                val overTimeDataResult = deferredOverTimeData.await()
-                val clientsOverTimeDataResult = deferredClientsOverTimeData.await()
-
-                val summaryFailure = summaryResult.exceptionOrNull()
-                if (
-                    summaryFailure != null &&
-                    overTimeDataResult.isFailure &&
-                    clientsOverTimeDataResult.isFailure
-                ) {
-                    Result.failure(summaryFailure)
-                } else {
-                    Result.success(
-                        DashboardInfoEntity(
-                            summaryResult,
-                            overTimeDataResult,
-                            clientsOverTimeDataResult
-                        )
-                    )
-                }
-            }
-        }
-    }
-
-    fun triggerRefresh() = periodicRefreshUseCase.triggerRefresh()
+    fun retry() = listOf(summaryRefresh, queriesRefresh, clientQueriesRefresh).forEach { it.retry() }
 }

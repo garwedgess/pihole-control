@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.DataFreshness
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
+import eu.wedgess.piholecontrol.domain.usecases.RefreshTiming
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.DismissDiagnosisMessagesUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.FetchDiagnosisMessagesUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
@@ -13,8 +15,11 @@ import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.model.selectedItems
+import eu.wedgess.piholecontrol.presentation.compose.RefreshStatus
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.withFailedRefresh
+import eu.wedgess.piholecontrol.presentation.compose.withRefreshStatus
 import eu.wedgess.piholecontrol.presentation.diagnosis.DiagnosisContract
 import eu.wedgess.piholecontrol.presentation.diagnosis.extensions.toInfo
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.DiagnosisDialogType
@@ -32,11 +37,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.time.TimeSource
 
 @HiltViewModel
 class DiagnosisViewModel @Inject constructor(
     private val fetchDiagnosisMessagesUseCase: FetchDiagnosisMessagesUseCase,
     private val dismissDiagnosisMessagesUseCase: DismissDiagnosisMessagesUseCase,
+    private val timeSource: TimeSource.WithComparableMarks,
     observeActiveUserUseCase: ObserveActiveUserUseCase
 ) : ViewModel(),
     EventDrivenViewModel<DiagnosisContract.Event>,
@@ -147,7 +154,10 @@ class DiagnosisViewModel @Inject constructor(
     /** Keeps what is shown until the Pi-hole answers. */
     private fun refreshDiagnosisMessages() {
         updateUiState { copy(isRefreshing = true) }
-        fetchDiagnosisMessages { viewModelScope.emitSideEffect(DiagnosisContract.Effect.Toast.RefreshFailed) }
+        fetchDiagnosisMessages {
+            _messagesResult.update { it.withFailedRefresh() }
+            viewModelScope.emitSideEffect(DiagnosisContract.Effect.Toast.RefreshFailed)
+        }
     }
 
     private fun fetchDiagnosisMessages(onFailure: (Throwable) -> Unit) {
@@ -155,7 +165,11 @@ class DiagnosisViewModel @Inject constructor(
         val connection = selectedConnection ?: return
         loading = viewModelScope.launch {
             fetchDiagnosisMessagesUseCase(connection)
-                .onSuccess { messages -> _messagesResult.update { messages.map { it.toInfo() }.toMessagesResult() } }
+                .onSuccess { messages ->
+                    _messagesResult.update {
+                        messages.map { it.toInfo() }.toMessagesResult().withRefreshStatus(justRefreshed())
+                    }
+                }
                 .onFailure { error ->
                     Timber.e(error, "Failed to fetch diagnosis messages")
                     onFailure(error)
@@ -185,6 +199,13 @@ class DiagnosisViewModel @Inject constructor(
             if (selectedConnection?.hasSameAccessAs(connection) == true) refreshDiagnosisMessages()
         }
     }
+
+    /** This screen has no interval of its own, so the shortest limit applies. */
+    private fun justRefreshed() = RefreshStatus(
+        freshness = DataFreshness(timeSource.markNow(), staleAfter = RefreshTiming.MIN_STALE_AFTER),
+        refreshesItself = false,
+        onRetry = ::refreshDiagnosisMessages
+    )
 
     private fun updateUiState(block: DiagnosisContract.UiState.() -> DiagnosisContract.UiState) {
         _uiState.update { it.block() }

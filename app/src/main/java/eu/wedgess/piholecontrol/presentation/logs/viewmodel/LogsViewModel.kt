@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
+import eu.wedgess.piholecontrol.domain.model.LogsRequest
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
-import eu.wedgess.piholecontrol.domain.model.RefreshMode
 import eu.wedgess.piholecontrol.domain.usecases.filters.AddRuleForQueryUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogFilterSuggestionsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogsUseCase
@@ -15,6 +15,7 @@ import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import eu.wedgess.piholecontrol.presentation.logs.extensions.toInfo
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
@@ -30,9 +31,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -57,58 +60,39 @@ class LogsViewModel @Inject constructor(
     val searchUiState = _searchUiState.asStateFlow()
     private var loadingFilterSuggestions: Job? = null
 
+    private val request = combine(_bottomSheetUiState, _searchUiState) { sheetState, searchState ->
+        LogsRequest(
+            limit = sheetState.logsLimit,
+            status = sheetState.selectedLogEntryStatus,
+            query = searchState.searchQuery,
+            clientIp = sheetState.selectedClientIp,
+            clientName = sheetState.selectedClientName,
+            queryType = sheetState.selectedQueryType,
+            advancedStatus = sheetState.selectedAdvancedStatus,
+            from = sheetState.filterFromTime,
+            until = sheetState.filterToTime
+        )
+    }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiResult =
-        _bottomSheetUiState
-            .combine(searchUiState) { sheetState, searchState ->
-                sheetState to searchState
-            }
-            .onStart { fetchLogFilterSuggestions() }
-            .map { (sheetState, searchState) ->
-                fetchLogsUseCase(
-                    limit = sheetState.logsLimit,
-                    status = sheetState.selectedLogEntryStatus,
-                    query = searchState.searchQuery,
-                    clientIp = sheetState.selectedClientIp,
-                    clientName = sheetState.selectedClientName,
-                    queryType = sheetState.selectedQueryType,
-                    advancedStatus = sheetState.selectedAdvancedStatus,
-                    from = sheetState.filterFromTime,
-                    until = sheetState.filterToTime
-                )
-            }
-            .flatMapLatest { logsFlow ->
-                logsFlow.combine(_uiState) { result, uiState ->
-                    result?.fold(
-                        onSuccess = { logs ->
-                            if (logs.isEmpty()) {
-                                UIResult.Empty(
-                                    ResultType.Empty.WithTitle(
-                                        UiText.StringResource(R.string.logs_msg_empty)
-                                    )
-                                )
-                            } else {
-                                UIResult.Loaded(
-                                    uiState.copy(
-                                        logs = logs.sortBy(uiState.sorting).map { it.toInfo() }
-                                    )
-                                )
-                            }
-                        },
-                        onFailure = { error ->
-                            UIResult.Error(
-                                ResultType.Error.WithTitleAndSubTitleAndRetry(
-                                    title = UiText.DynamicString("Failed to fetch logs"),
-                                    subTitle = UiText.DynamicString(
-                                        error.message ?: "Unknown error"
-                                    ),
-                                    onRetry = fetchLogsUseCase::refresh
-                                )
-                            )
-                        }
-                    ) ?: UIResult.Loading(ResultType.Loading.WithTitle())
+        request
+            .flatMapLatest { fetchLogsUseCase(it, isLive = _uiState.map { state -> state.liveLogging }) }
+            .combine(_uiState) { logs, uiState ->
+                logs.toUIResult(
+                    errorTitle = UiText.StringResource(R.string.logs_error_title),
+                    onRetry = fetchLogsUseCase::retry
+                ) { entries ->
+                    if (entries.isEmpty()) {
+                        UIResult.Empty(ResultType.Empty.WithTitle(UiText.StringResource(R.string.logs_msg_empty)))
+                    } else {
+                        UIResult.Loaded(uiState.copy(logs = entries.sortBy(uiState.sorting).map { it.toInfo() }))
+                    }
                 }
             }
+            .onStart { fetchLogFilterSuggestions() }
+            // Otherwise every visit would leave a copy behind that asks again after each switch.
+            .onCompletion { loadingFilterSuggestions?.cancel() }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5_000),
@@ -174,8 +158,6 @@ class LogsViewModel @Inject constructor(
 
             LogsContract.Event.OnShowSearchView -> _searchUiState.update {
                 it.copy(showSearchView = true)
-            }.also {
-                fetchLogsUseCase.setRefreshMode(RefreshMode.Manual)
             }
 
             is LogsContract.Event.OnDateConfirmed -> {
@@ -239,11 +221,6 @@ class LogsViewModel @Inject constructor(
 
             is LogsContract.Event.OnLiveLoggingChanged -> _uiState.update {
                 it.copy(liveLogging = event.isLive)
-            }.also {
-                fetchLogsUseCase.setRefreshMode(
-                    RefreshMode.Automatic(if (event.isLive) 1_000 else null)
-                )
-                fetchLogsUseCase.refresh()
             }
 
             is LogsContract.Event.OnToggleFiltersBottomSheet -> _bottomSheetUiState.update {
@@ -323,10 +300,6 @@ class LogsViewModel @Inject constructor(
             _searchUiState.update { it.copy(showSearchView = false) }
         } else {
             _searchUiState.update { it.copy(searchQuery = "") }
-        }.also {
-            fetchLogsUseCase.setRefreshMode(
-                RefreshMode.Automatic(if (_uiState.value.liveLogging) 1_000 else null)
-            )
         }
     }
 }

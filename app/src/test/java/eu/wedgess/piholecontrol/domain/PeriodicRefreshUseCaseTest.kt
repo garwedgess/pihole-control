@@ -1,448 +1,487 @@
 package eu.wedgess.piholecontrol.domain
 
-import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
-import eu.wedgess.piholecontrol.domain.model.RefreshMode
-import eu.wedgess.piholecontrol.domain.repository.AuthRepository
-import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
-import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
-import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
-import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
-import io.mockk.MockKAnnotations
-import io.mockk.coVerify
-import io.mockk.every
-import io.mockk.impl.annotations.RelaxedMockK
-import io.mockk.mockk
-import kotlinx.coroutines.CompletableDeferred
+import eu.wedgess.piholecontrol.domain.model.HttpFailure
+import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState.Available
+import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState.Unavailable
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
+import eu.wedgess.piholecontrol.domain.model.Refreshed
+import eu.wedgess.piholecontrol.fakes.TestPolling
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.util.UUID
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
-@ExperimentalCoroutinesApi
+/** PHC-007. The normal interval is five seconds. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class PeriodicRefreshUseCaseTest {
 
-    @RelaxedMockK
-    private lateinit var observeActiveUser: ObserveActiveUserUseCase
+    private val home = ConnectionEntity.default.copy(id = UUID.randomUUID(), name = "Home", host = "home")
+    private val office = ConnectionEntity.default.copy(id = UUID.randomUUID(), name = "Office", host = "office")
 
-    @RelaxedMockK
-    private lateinit var observeNetworkConnectivityUseCase: ObserveNetworkConnectivityUseCase
+    private class ServerError(override val httpStatus: Int, override val retryAfter: Duration? = null) :
+        Exception(),
+        HttpFailure
 
-    @RelaxedMockK
-    private lateinit var settingsRepository: SettingsRepository
+    /** A loop, the Pi-holes it asks, and what it told. */
+    private inner class Polling(private val scope: TestScope) {
+        val outside = TestPolling(scope.testScheduler, home)
+        val loop = outside.loop<String>()
+        val requestTimes = mutableListOf<Duration>()
+        val requestsTo = mutableListOf<ConnectionEntity>()
+        val states = mutableListOf<Refreshed<String>>()
+        var error: Throwable? = null
+        val errorsOf = mutableMapOf<UUID, Throwable>()
+        var answerTime = Duration.ZERO
+        var running = 0
+        var mostRunning = 0
 
-    @RelaxedMockK
-    private lateinit var authRepository: AuthRepository
+        fun start(
+            interval: Duration? = null,
+            question: Any? = null,
+            timeUntilDue: (String) -> Duration? = { null }
+        ): Job = scope.backgroundScope.launch {
+            loop(interval?.let(::flowOf) ?: loop.configuredInterval(), question, timeUntilDue, ::answer)
+                .collect { states += it }
+        }.also { scope.runCurrent() }
 
-    private lateinit var target: PeriodicRefreshUseCase
-
-    @Before
-    fun setUp() {
-        MockKAnnotations.init(this)
-        target = PeriodicRefreshUseCase(
-            observeActiveUser,
-            observeNetworkConnectivityUseCase,
-            settingsRepository,
-            authRepository
-        )
-    }
-
-    @Test
-    fun `invoke - automatic mode fetch success`() = runTest {
-        var fetchDataCallCount = 0
-        val activeConnection = ConnectionEntity.default
-        val expectedData = "Fetched Data"
-        val fetchData: suspend (ConnectionEntity) -> Result<String> = {
-            fetchDataCallCount++
-            Result.success(expectedData)
-        }
-        val refreshInterval = 1000L
-        every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
-
-        target(fetchData).test {
-            repeat(3) {
-                assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-                advanceTimeBy(refreshInterval)
+        private suspend fun answer(connection: ConnectionEntity): Result<String> {
+            requestTimes += scope.currentTime.milliseconds
+            requestsTo += connection
+            running++
+            mostRunning = maxOf(mostRunning, running)
+            try {
+                delay(answerTime)
+            } finally {
+                running--
             }
-            cancelAndConsumeRemainingEvents()
+            val error = errorsOf[connection.id] ?: error
+            return if (error != null) Result.failure(error) else Result.success(connection.name)
         }
 
-        assertThat(fetchDataCallCount).isEqualTo(3)
-    }
-
-    @Test
-    fun `invoke - automatic mode fetch failure transitions to manual mode`() = runTest {
-        var fetchDataCallCount = 0
-        val activeConnection = ConnectionEntity.default
-        val fetchData: suspend (ConnectionEntity) -> Result<String> = {
-            fetchDataCallCount++
-            Result.failure(Exception("Fetch failed"))
-        }
-        val refreshInterval = 1000L
-
-        every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
-
-        target(fetchData).test {
-            val firstResult = requireNotNull(awaitItem())
-            assertThat(firstResult.isFailure).isTrue()
-            cancelAndConsumeRemainingEvents()
+        /** The requests of the next [duration], as the time since now. */
+        fun requestsDuring(duration: Duration): List<Duration> {
+            val start = scope.currentTime.milliseconds
+            requestTimes.clear()
+            scope.advanceTimeBy(duration)
+            scope.runCurrent()
+            return requestTimes.map { it - start }
         }
 
-        assertThat(fetchDataCallCount).isEqualTo(1)
-    }
+        fun runCurrent() = scope.runCurrent()
 
-    @Test
-    fun `invoke - manual mode fetch success transitions to automatic mode`() = runTest {
-        var fetchDataCallCount = 0
-        val activeConnection = ConnectionEntity.default
-        val expectedData = "Fetched Data"
-        val fetchData: suspend (ConnectionEntity) -> Result<String> = {
-            fetchDataCallCount++
-            Result.success(expectedData)
-        }
-        val refreshInterval = 1000L
-        every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
-
-        target(fetchData).test {
-            // First emission: Automatic mode fetch success
-            assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-            // Trigger manual refresh (manual mode fetch also success)
-            target.triggerRefresh()
-            assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-            cancelAndConsumeRemainingEvents()
-        }
-
-        assertThat(fetchDataCallCount).isEqualTo(2)
-    }
-
-    @Test
-    fun `invoke - manual mode fetch failure remains in manual mode`() = runTest {
-        var fetchDataCallCount = 0
-        val activeConnection = ConnectionEntity.default
-        val fetchData: suspend (ConnectionEntity) -> Result<String> = {
-            fetchDataCallCount++
-            // All calls fail
-            Result.failure(Exception("Fetch failed"))
-        }
-        val refreshInterval = 1000L
-
-        every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
-
-        target(fetchData).test {
-            // First emission: Automatic mode fetch fails
-            val firstResult = requireNotNull(awaitItem())
-            assertThat(firstResult.isFailure).isTrue()
-
-            // Trigger manual refresh (manual mode fetch also fails)
-            target.triggerRefresh()
-            val secondResult = requireNotNull(awaitItem())
-            assertThat(secondResult.isFailure).isTrue()
-            // Trigger manual refresh again (still fails)
-            target.triggerRefresh()
-            val thirdResult = requireNotNull(awaitItem())
-            assertThat(thirdResult.isFailure).isTrue()
-
-            cancelAndConsumeRemainingEvents()
-        }
-
-        assertThat(fetchDataCallCount).isEqualTo(3)
-    }
-
-    @Test
-    fun `invoke - manual refresh mode with null active pihole`() = runTest {
-        val fetchData: suspend (ConnectionEntity) -> Result<String> = mockk(relaxed = true)
-        val refreshInterval = 1000L
-        every { observeActiveUser() } returns flowOf(Result.failure(Exception("No active connection")))
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
-
-        target(fetchData).test {
-            expectNoEvents()
-        }
-
-        coVerify(exactly = 0) { fetchData(any()) }
-    }
-
-    @Test
-    fun `invoke - network unavailable transitions to none mode and emits last result`() = runTest {
-        val activeConnection = ConnectionEntity.default
-        val expectedData = "Fetched Data"
-        val fetchData: suspend (ConnectionEntity) -> Result<String> =
-            { Result.success(expectedData) }
-        val refreshInterval = 1000L
-        every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
-        every { observeNetworkConnectivityUseCase() } returns flowOf(
-            NetworkConnectionState.Available,
-            NetworkConnectionState.Unavailable
-        )
-        every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
-
-        target(fetchData).test {
-            assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-            assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-            cancelAndConsumeRemainingEvents()
-        }
-        // Verify that the mode is changed to RefreshMode.None
-        val currentMode = target.javaClass.getDeclaredField("currentRefreshMode")
-        currentMode.isAccessible = true
-        assertThat(currentMode.get(target)).isEqualTo(RefreshMode.None)
-    }
-
-    @Test
-    fun `invoke - network unavailable transitions to none mode and emits failure when no last result`() =
-        runTest {
-            val activeConnection = ConnectionEntity.default
-            val fetchData: suspend (ConnectionEntity) -> Result<String> =
-                { Result.failure(Exception("No data")) }
-            every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
-            every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Unavailable)
-            every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
-
-            target(fetchData).test {
-                val result = requireNotNull(awaitItem())
-                assertThat(result.isFailure).isTrue()
-                assertThat(result.exceptionOrNull()?.message)
-                    .isEqualTo("Failed to connect to ${activeConnection.host}")
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `invoke - network recovers transitions to automatic mode and resumes refresh`() = runTest {
-        var fetchDataCallCount = 0
-        val activeConnection = ConnectionEntity.default
-        val expectedData = "Fetched Data"
-        val fetchData: suspend (ConnectionEntity) -> Result<String> = {
-            fetchDataCallCount++
-            Result.success(expectedData)
-        }
-        val refreshInterval = 1000L
-        every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
-        every { observeNetworkConnectivityUseCase() } returns flowOf(
-            NetworkConnectionState.Available,
-            NetworkConnectionState.Unavailable,
-            NetworkConnectionState.Available
-        )
-        every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
-
-        target(fetchData).test {
-            assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-            assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-            assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-            cancelAndConsumeRemainingEvents()
-        }
-
-        assertThat(fetchDataCallCount).isEqualTo(2)
-    }
-
-    @Test
-    fun `triggerRefresh - forces manual refresh`() = runTest {
-        var fetchDataCallCount = 0
-        val activeConnection = ConnectionEntity.default
-        val expectedData = "Fetched Data"
-        val fetchData: suspend (ConnectionEntity) -> Result<String> = {
-            fetchDataCallCount++
-            Result.success(expectedData)
-        }
-        val refreshInterval = 1000L
-        every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
-
-        target(fetchData).test {
-            assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-            target.triggerRefresh()
-            assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-            cancelAndConsumeRemainingEvents()
-        }
-
-        assertThat(fetchDataCallCount).isEqualTo(2)
-    }
-
-    @Test
-    fun `setRefreshModeBasedOnNetworkStatus - available network transitions to automatic mode`() =
-        runTest {
-            val activeConnection = ConnectionEntity.default
-            val expectedData = "Data"
-            val fetchData: suspend (ConnectionEntity) -> Result<String> =
-                { Result.success(expectedData) }
-            val refreshInterval = 1000L
-            every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
-            every { observeNetworkConnectivityUseCase() } returns flowOf(
-                NetworkConnectionState.Unavailable,
-                NetworkConnectionState.Available
-            )
-            every { settingsRepository.getRefreshInterval() } returns flowOf(refreshInterval)
-
-            target(fetchData).test {
-                assertThat(requireNotNull(awaitItem()).isFailure).isTrue()
-                assertThat(awaitItem()).isEqualTo(Result.success(expectedData))
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `only a refresh the user asked for allows a refused sign-in again`() = runTest {
-        val activeConnection = ConnectionEntity.default
-        every { observeActiveUser() } returns flowOf(Result.success(activeConnection))
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
-
-        target { Result.success("data") }.test {
-            repeat(3) { awaitItem() }
-            coVerify(exactly = 0) { authRepository.allowSignInAgain(any()) }
-
-            target.triggerRefresh()
-            repeat(3) { awaitItem() }
-
-            coVerify(exactly = 1) { authRepository.allowSignInAgain(activeConnection.id) }
-            cancelAndConsumeRemainingEvents()
+        fun breakFor(duration: Duration) {
+            outside.network.value = Unavailable
+            scope.advanceTimeBy(duration)
+            outside.network.value = Available
         }
     }
 
-    @Test
-    fun `a slow answer from the previous Pi-hole is dropped after switching`() = runTest {
-        val slowConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
-        val nextConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
-        val active = MutableStateFlow(Result.success(slowConnection))
-        val slowAnswer = CompletableDeferred<Unit>()
-        every { observeActiveUser() } returns active
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+    private fun pollingTest(test: suspend Polling.() -> Unit) = runTest { Polling(this).test() }
 
-        target { connection ->
-            if (connection == slowConnection) slowAnswer.await()
-            Result.success(connection.id)
-        }.test {
-            active.value = Result.success(nextConnection)
-            assertThat(awaitItem()).isNull()
-            assertThat(requireNotNull(awaitItem()).getOrNull()).isEqualTo(nextConnection.id)
-            slowAnswer.complete(Unit)
-            assertThat(requireNotNull(awaitItem()).getOrNull()).isEqualTo(nextConnection.id)
-            cancelAndConsumeRemainingEvents()
-        }
+    @Test
+    fun `reads at once and then after each interval`() = pollingTest {
+        start()
+
+        assertThat(states.map { it.lastSuccess?.value }).containsExactly(null, "Home").inOrder()
+        assertThat(requestsDuring(15.seconds)).containsExactly(5.seconds, 10.seconds, 15.seconds).inOrder()
     }
 
     @Test
-    fun `without a network the last data of another Pi-hole is not shown`() = runTest {
-        val previousConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
-        val nextConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
-        val active = MutableStateFlow(Result.success(previousConnection))
-        val network = MutableStateFlow<NetworkConnectionState>(NetworkConnectionState.Available)
-        every { observeActiveUser() } returns active
-        every { observeNetworkConnectivityUseCase() } returns network
-        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+    fun `one failure is followed by another attempt after the normal interval`() = pollingTest {
+        error = IOException()
+        start()
+        error = null
 
-        target { Result.success(it.id) }.test {
-            assertThat(requireNotNull(awaitItem()).getOrNull()).isEqualTo(previousConnection.id)
-            network.value = NetworkConnectionState.Unavailable
-            assertThat(requireNotNull(awaitItem()).getOrNull()).isEqualTo(previousConnection.id)
-            active.value = Result.success(nextConnection)
-            assertThat(awaitItem()).isNull()
-            assertThat(requireNotNull(awaitItem()).isFailure).isTrue()
-            cancelAndConsumeRemainingEvents()
-        }
+        assertThat(requestsDuring(10.seconds)).containsExactly(5.seconds, 10.seconds).inOrder()
+        assertThat(states.last().failure).isNull()
     }
 
     @Test
-    fun `a refresh of the same Pi-hole keeps its data on the screen`() = runTest {
-        val connection = ConnectionEntity.default
-        val active = MutableStateFlow(Result.success(connection))
-        every { observeActiveUser() } returns active
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+    fun `the wait doubles with each failure, up to a minute`() = pollingTest {
+        error = IOException()
+        start()
 
-        target { Result.success(it.name) }.test {
-            assertThat(awaitItem()).isEqualTo(Result.success(connection.name))
-            target.triggerRefresh()
-            assertThat(awaitItem()).isEqualTo(Result.success(connection.name))
-            active.value = Result.success(connection.copy(name = "Renamed"))
-            assertThat(awaitItem()).isEqualTo(Result.success("Renamed"))
-            cancelAndConsumeRemainingEvents()
-        }
+        assertThat(requestsDuring(260.seconds))
+            .containsExactly(5.seconds, 15.seconds, 35.seconds, 75.seconds, 135.seconds, 195.seconds, 255.seconds)
+            .inOrder()
     }
 
     @Test
-    fun `data from before the address changed is taken away, also without a network`() = runTest {
-        val connection = ConnectionEntity.default
-        val active = MutableStateFlow(Result.success(connection))
-        val network = MutableStateFlow<NetworkConnectionState>(NetworkConnectionState.Available)
-        every { observeActiveUser() } returns active
-        every { observeNetworkConnectivityUseCase() } returns network
-        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+    fun `after a day without the Pi-hole the data is fresh within a minute, and the interval is normal again`() =
+        pollingTest {
+            error = IOException()
+            start()
+            requestsDuring(24.hoursInMinutes)
+            error = null
 
-        target { Result.success(it.host) }.test {
-            assertThat(awaitItem()).isEqualTo(Result.success(connection.host))
-            network.value = NetworkConnectionState.Unavailable
-            assertThat(awaitItem()).isEqualTo(Result.success(connection.host))
-            active.value = Result.success(connection.copy(host = "other.host"))
-            assertThat(awaitItem()).isNull()
-            assertThat(requireNotNull(awaitItem()).isFailure).isTrue()
-            cancelAndConsumeRemainingEvents()
+            assertThat(requestsDuring(60.seconds)).isNotEmpty()
+            assertThat(states.last().failure).isNull()
+            advanceToNextRequest()
+            assertThat(requestsDuring(10.seconds)).containsExactly(5.seconds, 10.seconds).inOrder()
         }
+
+    @Test
+    fun `a failure keeps the last data and the time it was read`() = pollingTest {
+        start()
+        val success = states.last().lastSuccess
+        error = IOException()
+
+        requestsDuring(30.seconds)
+
+        assertThat(success?.value).isEqualTo("Home")
+        assertThat(states.last().lastSuccess).isEqualTo(success)
+        assertThat(states.last().failure?.reason).isEqualTo(Reason.Unknown)
     }
 
     @Test
-    fun `quickly going to another Pi-hole and back shows only current answers`() = runTest {
-        val first = ConnectionEntity.default.copy(id = UUID.randomUUID())
-        val second = ConnectionEntity.default.copy(id = UUID.randomUUID())
-        val active = MutableStateFlow(Result.success(first))
-        val answers = mutableListOf<CompletableDeferred<String>>()
-        every { observeActiveUser() } returns active
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
+    fun `an outage shorter than the interval is not noticed`() = pollingTest {
+        start()
 
-        target { Result.success(CompletableDeferred<String>().also(answers::add).await()) }.test {
-            runCurrent()
-            active.value = Result.success(second)
-            assertThat(awaitItem()).isNull()
-            runCurrent()
-            active.value = Result.success(first)
-            assertThat(awaitItem()).isNull()
-            runCurrent()
+        error = IOException()
+        advance(4.seconds)
+        error = null
+        advance(10.seconds)
 
-            listOf("first, old", "second", "first").forEachIndexed { index, text -> answers[index].complete(text) }
-
-            assertThat(awaitItem()).isEqualTo(Result.success("first"))
-            cancelAndConsumeRemainingEvents()
-        }
+        assertThat(states.mapNotNull { it.failure }).isEmpty()
     }
 
     @Test
-    fun `a switch while nobody looked is noticed when the screen comes back`() = runTest {
-        val first = ConnectionEntity.default.copy(id = UUID.randomUUID())
-        val second = ConnectionEntity.default.copy(id = UUID.randomUUID())
-        val active = MutableStateFlow(Result.success(first))
-        every { observeActiveUser() } returns active
-        every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
-        every { settingsRepository.getRefreshInterval() } returns flowOf(1000L)
-        val answers = target { Result.success(it.id) }
+    fun `the server decides how long it is left alone, but the user may ask`() = pollingTest {
+        error = ServerError(httpStatus = 429, retryAfter = 90.seconds)
+        start()
 
-        answers.test {
-            assertThat(awaitItem()).isEqualTo(Result.success(first.id))
-            cancelAndConsumeRemainingEvents()
-        }
-        active.value = Result.success(second)
+        breakFor(2.seconds)
+        assertThat(requestsDuring(80.seconds)).isEmpty()
+        assertThat(requestsDuring(10.seconds)).hasSize(1)
 
-        answers.test {
-            assertThat(awaitItem()).isNull()
-            assertThat(awaitItem()).isEqualTo(Result.success(second.id))
-            cancelAndConsumeRemainingEvents()
+        loop.retry()
+        assertThat(requestsDuring(1.seconds)).containsExactly(Duration.ZERO)
+    }
+
+    @Test
+    fun `an answer that will not change by itself is asked for once a minute`() = pollingTest {
+        error = ServerError(httpStatus = 404)
+        start()
+
+        assertThat(requestsDuring(120.seconds)).containsExactly(60.seconds, 120.seconds).inOrder()
+    }
+
+    @Test
+    fun `refreshing ends the wait after a failure, and the wait starts again from there`() = pollingTest {
+        error = IOException()
+        start()
+        requestsDuring(80.seconds)
+        error = null
+
+        loop.refresh()
+
+        assertThat(requestsDuring(10.seconds)).containsExactly(0.seconds, 5.seconds, 10.seconds).inOrder()
+    }
+
+    @Test
+    fun `many requests to refresh during one read cause one more read`() = pollingTest {
+        answerTime = 2.seconds
+        start()
+
+        repeat(10) { loop.refresh() }
+        advance(1.seconds)
+        repeat(10) { loop.retry() }
+
+        assertThat(requestsDuring(8.seconds)).containsExactly(1.seconds, 8.seconds).inOrder()
+        assertThat(mostRunning).isEqualTo(1)
+    }
+
+    @Test
+    fun `a slow Pi-hole is never asked twice at the same time`() = pollingTest {
+        answerTime = 9.seconds
+        start()
+
+        repeat(5) {
+            loop.refresh()
+            breakFor(2.seconds)
+            advance(2.seconds)
         }
+
+        assertThat(mostRunning).isEqualTo(1)
+    }
+
+    @Test
+    fun `the return of the network ends the wait once, however often it is reported`() = pollingTest {
+        error = IOException()
+        start()
+        requestsDuring(80.seconds)
+
+        repeat(5) { breakFor(100.milliseconds) }
+
+        assertThat(requestsDuring(5.seconds)).containsExactly(1.seconds)
+    }
+
+    @Test
+    fun `the return of the network does not add a second loop`() = pollingTest {
+        start()
+
+        repeat(5) {
+            breakFor(2.seconds)
+            advance(2.seconds)
+        }
+        advanceToNextRequest()
+
+        assertThat(requestsDuring(20.seconds)).hasSize(4)
+    }
+
+    /** A Wi-Fi without internet is reported as unavailable on some phones. The Pi-hole is still there. */
+    @Test
+    fun `polling goes on when the phone reports no network`() = pollingTest {
+        outside.network.value = Unavailable
+        start()
+
+        assertThat(states.last().lastSuccess?.value).isEqualTo("Home")
+        assertThat(requestsDuring(15.seconds)).hasSize(3)
+    }
+
+    @Test
+    fun `the first report about the network is not a return`() = pollingTest {
+        start()
+
+        assertThat(requestsDuring(4.seconds)).isEmpty()
+    }
+
+    @Test
+    fun `after a refused sign-in nothing is sent until the user asks`() = pollingTest {
+        error = PiHoleRequestException.SignInRefused("")
+        start()
+
+        assertThat(requestsDuring(24.hoursInMinutes)).isEmpty()
+        breakFor(5.seconds)
+        assertThat(requestsDuring(5.minutes)).isEmpty()
+        assertThat(states.last().failure?.reason).isEqualTo(Reason.SignInRefused)
+
+        loop.retry()
+        assertThat(requestsDuring(5.minutes)).containsExactly(Duration.ZERO)
+    }
+
+    @Test
+    fun `after a refused sign-in the loop goes on when another screen was allowed to try again`() = pollingTest {
+        error = PiHoleRequestException.SignInRefused("")
+        start()
+        error = null
+
+        outside.signInPermissions.value++
+
+        assertThat(requestsDuring(5.seconds)).containsExactly(0.seconds, 5.seconds).inOrder()
+    }
+
+    @Test
+    fun `after a refused sign-in an edited connection is asked at once`() = pollingTest {
+        error = PiHoleRequestException.SignInRefused("")
+        start()
+        error = null
+
+        outside.selected.value = Result.success(home.copy(password = "another one"))
+
+        assertThat(requestsDuring(5.seconds)).containsExactly(0.seconds, 5.seconds).inOrder()
+    }
+
+    @Test
+    fun `only what the user asked for allows a sign-in again and is shown as running`() = pollingTest {
+        error = PiHoleRequestException.SignInRefused("")
+        answerTime = 1.seconds
+        start()
+        advance(2.seconds)
+
+        loop.refresh()
+        advance(100.milliseconds)
+        assertThat(outside.signInPermissions.value).isEqualTo(0)
+        assertThat(states.last().isRetrying).isFalse()
+        advance(2.seconds)
+
+        loop.retry()
+        advance(100.milliseconds)
+        assertThat(outside.signInPermissions.value).isEqualTo(1)
+        assertThat(states.last().isRetrying).isTrue()
+        advance(2.seconds)
+        assertThat(states.last().isRetrying).isFalse()
+    }
+
+    @Test
+    fun `a failure of one Pi-hole does not slow down another one`() = pollingTest {
+        errorsOf[home.id] = PiHoleRequestException.SignInRefused("")
+        start()
+
+        outside.selected.value = Result.success(office)
+
+        assertThat(requestsDuring(10.seconds)).containsExactly(0.seconds, 5.seconds, 10.seconds).inOrder()
+        assertThat(requestsTo.last()).isEqualTo(office)
+    }
+
+    @Test
+    fun `selecting another Pi-hole takes everything known about the previous one away`() = pollingTest {
+        start()
+        error = IOException()
+        requestsDuring(10.seconds)
+        answerTime = 1.seconds
+
+        outside.selected.value = Result.success(office)
+        advance(100.milliseconds)
+
+        assertThat(states.last()).isEqualTo(Refreshed<String>(office))
+    }
+
+    @Test
+    fun `a slow answer of the previous Pi-hole is dropped`() = pollingTest {
+        answerTime = 3.seconds
+        start()
+        advance(1.seconds)
+
+        outside.selected.value = Result.success(office)
+        advance(10.seconds)
+
+        assertThat(states.mapNotNull { it.lastSuccess?.value }.distinct()).containsExactly("Office")
+    }
+
+    @Test
+    fun `going to another Pi-hole and back does not bring old data back`() = pollingTest {
+        start()
+        answerTime = 1.seconds
+
+        outside.selected.value = Result.success(office)
+        advance(100.milliseconds)
+        outside.selected.value = Result.success(home)
+        advance(100.milliseconds)
+
+        assertThat(states.last()).isEqualTo(Refreshed<String>(home))
+    }
+
+    @Test
+    fun `another address is another Pi-hole, another name is not`() = pollingTest {
+        start()
+        answerTime = 1.seconds
+
+        val renamed = home.copy(name = "Renamed")
+        outside.selected.value = Result.success(renamed)
+        advance(100.milliseconds)
+        assertThat(states.last().connection).isEqualTo(renamed)
+        assertThat(states.last().lastSuccess?.value).isEqualTo("Home")
+
+        outside.selected.value = Result.success(renamed.copy(host = "elsewhere"))
+        advance(100.milliseconds)
+        assertThat(states.last().lastSuccess).isNull()
+    }
+
+    @Test
+    fun `without a selected Pi-hole nothing is read`() = pollingTest {
+        outside.selected.value = Result.failure(IllegalStateException())
+        start()
+
+        assertThat(requestsDuring(5.minutes)).isEmpty()
+        assertThat(states).containsExactly(Refreshed<String>())
+    }
+
+    @Test
+    fun `nothing is sent after the screen is gone, and an unfinished read is cancelled`() = pollingTest {
+        answerTime = 3.seconds
+        val screen = start()
+        advance(1.seconds)
+
+        screen.cancel()
+        runCurrent()
+
+        assertThat(running).isEqualTo(0)
+        breakFor(5.seconds)
+        assertThat(requestsDuring(1.minutes)).isEmpty()
+    }
+
+    @Test
+    fun `a screen that comes back shows what it had with its age, and reads at once`() = pollingTest {
+        start().cancel()
+        advance(10.minutes)
+        states.clear()
+        answerTime = 1.seconds
+
+        start()
+
+        assertThat(states.single().lastSuccess?.value).isEqualTo("Home")
+        assertThat(states.single().lastSuccess?.freshness?.isStale).isTrue()
+        assertThat(states.single().lastSuccess?.freshness?.age).isEqualTo(10.minutes)
+        advance(1.seconds)
+        assertThat(states.last().lastSuccess?.freshness?.isStale).isFalse()
+    }
+
+    @Test
+    fun `a screen that comes back shows nothing of a Pi-hole that is not selected any more`() = pollingTest {
+        start().cancel()
+        states.clear()
+        answerTime = 1.seconds
+
+        outside.selected.value = Result.success(office)
+        start()
+
+        assertThat(states).containsExactly(Refreshed<String>(office))
+    }
+
+    @Test
+    fun `another interval counts at once and also decides what is out of date`() = pollingTest {
+        start()
+        assertThat(states.last().lastSuccess?.freshness?.staleAfter).isEqualTo(30.seconds)
+
+        outside.intervalMillis.value = 60_000
+        runCurrent()
+        assertThat(states.last().lastSuccess?.freshness?.staleAfter).isEqualTo(180.seconds)
+
+        assertThat(requestsDuring(120.seconds)).containsExactly(60.seconds, 120.seconds).inOrder()
+    }
+
+    @Test
+    fun `a screen with an interval of its own keeps it through a failure`() = pollingTest {
+        error = IOException()
+        start(interval = 1.seconds)
+        error = null
+
+        assertThat(requestsDuring(3.seconds)).containsExactly(1.seconds, 2.seconds, 3.seconds).inOrder()
+    }
+
+    @Test
+    fun `data that says when it changes is read again just after that`() = pollingTest {
+        start(timeUntilDue = { 2.seconds })
+
+        assertThat(requestsDuring(4.seconds)).containsExactly(3.seconds)
+    }
+
+    @Test
+    fun `the answer to another question is not the last known data of this one`() = pollingTest {
+        start(question = "first").cancel()
+        states.clear()
+        error = IOException()
+
+        start(question = "second")
+
+        assertThat(states.single().lastSuccess).isNull()
+        assertThat(states.single().failure).isNotNull()
+    }
+
+    private val Int.hoursInMinutes get() = (this * 60).minutes
+
+    private fun Polling.advance(duration: Duration) {
+        requestsDuring(duration)
+    }
+
+    private fun Polling.advanceToNextRequest() {
+        while (requestsDuring(1.seconds).isEmpty()) Unit
     }
 }

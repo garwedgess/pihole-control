@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -18,7 +16,6 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -37,8 +34,6 @@ import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.presentation.navigation.bottom.BottomNavigationBar
 import eu.wedgess.piholecontrol.presentation.navigation.graphs.MainNavigationGraph
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun PiHoleControlApp(
@@ -47,7 +42,6 @@ fun PiHoleControlApp(
     viewModel: AppViewModel = hiltViewModel()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val localCoroutineScope = rememberCoroutineScope()
     val navHostController = rememberNavController()
     val backStackEntry = navHostController.currentBackStackEntryAsState()
     val localContext = LocalContext.current
@@ -65,7 +59,11 @@ fun PiHoleControlApp(
 
     CollectSideEffect(viewModel.sideEffect) { effect ->
         when (effect) {
-            is AppContract.Effect.ShowMessage -> snackbarHostState.showSnackbar(effect.message.asString(localContext))
+            is AppContract.Effect.ShowMessage -> {
+                snackbarHostState.showSnackbar(effect.message.asString(localContext))
+                // After a swipe the box stays swiped away, and would hide the next message.
+                dismissSnackbarState.reset()
+            }
         }
     }
 
@@ -143,18 +141,6 @@ fun PiHoleControlApp(
                     navController = navHostController,
                     onComposing = { updateState ->
                         viewModel.onEvent(AppContract.Event.UpdateAppBarState(updateState))
-                    },
-                    showSnackbarMessage = { msg ->
-                        localCoroutineScope.launch {
-                            val result = snackbarHostState.showSnackbar(
-                                message = msg.asString(context = localContext),
-                                duration = SnackbarDuration.Indefinite
-                            )
-                            if (result == SnackbarResult.Dismissed) {
-                                delay(500)
-                                dismissSnackbarState.reset()
-                            }
-                        }
                     }
                 )
                 AppDialogs(uiState.dialogType, onEvent = viewModel::onEvent)

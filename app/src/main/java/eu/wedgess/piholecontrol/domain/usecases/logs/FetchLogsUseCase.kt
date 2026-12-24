@@ -1,47 +1,48 @@
 package eu.wedgess.piholecontrol.domain.usecases.logs
 
+import eu.wedgess.piholecontrol.domain.model.LogsRequest
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
-import eu.wedgess.piholecontrol.domain.model.RefreshMode
+import eu.wedgess.piholecontrol.domain.model.Refreshed
 import eu.wedgess.piholecontrol.domain.repository.LogsRepository
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
-import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 class FetchLogsUseCase @Inject constructor(
     private val logsRepository: LogsRepository,
-    private val periodicRefreshUseCase: PeriodicRefreshUseCase
+    private val periodicRefreshUseCase: PeriodicRefreshUseCase<List<PiHoleLogsEntity>>
 ) {
 
-    operator fun invoke(
-        limit: Int,
-        status: LogEntryStatus,
-        query: String,
-        clientIp: String?,
-        clientName: String?,
-        queryType: String?,
-        advancedStatus: String?,
-        from: Long?,
-        until: Long?
-    ): Flow<Result<List<PiHoleLogsEntity>>?> {
-        return periodicRefreshUseCase { connection ->
+    /** @param isLive whether to ask every second instead of in the interval of the settings. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    operator fun invoke(request: LogsRequest, isLive: Flow<Boolean>): Flow<Refreshed<List<PiHoleLogsEntity>>> {
+        val interval = isLive.distinctUntilChanged().flatMapLatest {
+            if (it) flowOf(LIVE_INTERVAL) else periodicRefreshUseCase.configuredInterval()
+        }
+        return periodicRefreshUseCase(interval, question = request) { connection ->
             logsRepository.fetchLogs(
                 connection = connection,
-                limit = limit,
-                status = status,
-                query = query,
-                clientIp = clientIp,
-                clientName = clientName,
-                queryType = queryType,
-                advancedStatus = advancedStatus,
-                from = from,
-                until = until
+                limit = request.limit,
+                status = request.status,
+                query = request.query,
+                clientIp = request.clientIp,
+                clientName = request.clientName,
+                queryType = request.queryType,
+                advancedStatus = request.advancedStatus,
+                from = request.from,
+                until = request.until
             )
         }
     }
 
-    fun refresh() = periodicRefreshUseCase.triggerRefresh()
+    fun retry() = periodicRefreshUseCase.retry()
 
-    fun setRefreshMode(refreshMode: RefreshMode) =
-        periodicRefreshUseCase.setRefreshMode(refreshMode)
+    private companion object {
+        val LIVE_INTERVAL = 1.seconds
+    }
 }

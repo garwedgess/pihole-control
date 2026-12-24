@@ -1,5 +1,6 @@
 package eu.wedgess.piholecontrol.domain.usecases.statistics
 
+import eu.wedgess.piholecontrol.domain.model.Refreshed
 import eu.wedgess.piholecontrol.domain.model.TopQueriesEntity
 import eu.wedgess.piholecontrol.domain.repository.StatisticsRepository
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
@@ -8,14 +9,14 @@ import javax.inject.Inject
 
 class FetchTopQueriesUseCase @Inject constructor(
     private val repository: StatisticsRepository,
-    private val periodicRefreshUseCase: PeriodicRefreshUseCase
+    private val periodicRefreshUseCase: PeriodicRefreshUseCase<TopQueriesEntity>
 ) {
 
-    operator fun invoke(): Flow<Result<TopQueriesEntity>?> {
+    operator fun invoke(): Flow<Refreshed<TopQueriesEntity>> {
         return periodicRefreshUseCase { connection ->
             repository.fetchTopQueries(connection)
         }
     }
 
-    fun refresh() = periodicRefreshUseCase.triggerRefresh()
+    fun retry() = periodicRefreshUseCase.retry()
 }

@@ -51,9 +51,6 @@
     <string name="summary_title_blocked_queries">Blocked Queries</string>
     <string name="summary_title_percent_blocked">Percent Blocked</string>
     <string name="summary_title_domains_on_blocklist">Domains on Blocklist</string>
-    <string name="dashboard_summary_error">Failed to fetch summary: %s</string>
-    <string name="dashboard_queries_over_time_error">Failed to fetch queries over time: %s</string>
-    <string name="dashboard_client_queries_over_time_error">Failed to fetch client queries over time: %s</string>
     <string name="filter_rules_error">Failed to fetch filter rules: %s</string>
     <string name="filter_regex_rules_error">Failed to fetch regex filter rules: %s</string>
 
@@ -166,7 +163,6 @@
     <string name="filters_label_allowlist_regex">Allow Regex</string>
     <string name="filters_label_denylist_regex">Deny Regex</string>
     <string name="filter_rules_fetch_error">Failed to fetch filter rules</string>
-    <string name="filter_rules_fetch_error_message">Failed to fetch filter rules: %s</string>
     <string name="filters_empty_rules_title">No rules found</string>
     <string name="filters_toast_rule_added">Filter rule added to %s</string>
     <string name="filters_toast_rule_add_failed">Failed to add filter rule to %1$s: %2$s</string>
@@ -350,6 +346,38 @@
     <string name="local_network_permission_btn_allow">Continue</string>
     <string name="local_network_permission_btn_settings">Open settings</string>
     <string name="local_network_permission_btn_skip">Not now</string>
+
+    <!-- Why data could not be read again -->
+    <string name="refresh_failure_unreachable">The Pi-hole cannot be reached. The app keeps trying.</string>
+    <string name="refresh_failure_name_not_found">The address of the Pi-hole was not found on this network. The app keeps trying.</string>
+    <string name="refresh_failure_timed_out">The Pi-hole did not answer in time. The app keeps trying.</string>
+    <string name="refresh_failure_server_error">The server has a problem. The app keeps trying.</string>
+    <string name="refresh_failure_rate_limited">The Pi-hole is getting too many requests. The app tries again later.</string>
+    <string name="refresh_failure_unknown">Something went wrong. The app keeps trying.</string>
+    <string name="refresh_failure_insecure_connection">No secure connection could be made. Check the certificate and the HTTPS setting of this connection.</string>
+    <string name="refresh_failure_not_supported">This Pi-hole does not offer this data. Check its version and the API path of this connection.</string>
+    <string name="refresh_failure_unreadable_answer">The app cannot read the answer. Check the address, and whether a Pi-hole is behind it.</string>
+    <string name="refresh_failure_sign_in_refused">The Pi-hole refused to sign in. Check the password of this connection. With two-factor sign-in, use an app password.</string>
+    <string name="refresh_failure_authentication_required">The server wants a sign-in that this connection does not have. Check its Basic Auth settings.</string>
+
+    <!-- How old data is -->
+    <string name="freshness_not_up_to_date">Not up to date</string>
+    <string name="freshness_last_updated_unknown">It is not known when this was updated</string>
+    <string name="freshness_last_updated_just_now">Last updated less than a minute ago</string>
+    <plurals name="freshness_last_updated_minutes">
+        <item quantity="one">Last updated %1$d minute ago (%2$s)</item>
+        <item quantity="other">Last updated %1$d minutes ago (%2$s)</item>
+    </plurals>
+    <string name="freshness_last_updated_at">Last updated %s</string>
+    <string name="freshness_refreshing">Refreshing</string>
+    <string name="freshness_btn_refresh">Refresh</string>
+
+    <string name="dashboard_part_missing">%s could not be loaded.</string>
+    <string name="dashboard_part_summary">The summary</string>
+    <string name="dashboard_part_queries">The chart of queries</string>
+    <string name="dashboard_part_client_queries">The chart of client queries</string>
+    <string name="dashboard_error_title">The dashboard could not be loaded</string>
+    <string name="logs_error_title">The query log could not be loaded</string>
 
     <string name="network_connected">Connected to network</string>
     <string name="network_disconnected">Disconnected from network</string>

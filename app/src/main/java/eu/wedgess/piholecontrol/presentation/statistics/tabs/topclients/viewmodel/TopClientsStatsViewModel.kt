@@ -7,6 +7,7 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchTopClientsUseCase
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.topclients.TopClientStatsContract
 import eu.wedgess.piholecontrol.utils.UiText
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,19 +21,11 @@ class TopClientsStatsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiResult = fetchTopClientsUseCase()
-        .map { result ->
-            if (result == null) return@map UIResult.Loading(ResultType.Loading.WithTitle())
-            result.getOrElse {
-                return@map UIResult.Error(
-                    ResultType.Error.WithTitleAndSubTitleAndRetry(
-                        title = UiText.StringResource(R.string.top_clients_error),
-                        subTitle = UiText.DynamicString(it.message ?: "Unknown error"),
-                        onRetry = fetchTopClientsUseCase::refresh
-                    )
-                )
-            }.run {
-                return@map UIResult.Loaded(TopClientStatsContract.UiState(topQueries = this))
-            }
+        .map { topList ->
+            topList.toUIResult(
+                errorTitle = UiText.StringResource(R.string.top_clients_error),
+                onRetry = fetchTopClientsUseCase::retry
+            ) { UIResult.Loaded(TopClientStatsContract.UiState(topQueries = it)) }
         }
         .stateIn(
             viewModelScope,

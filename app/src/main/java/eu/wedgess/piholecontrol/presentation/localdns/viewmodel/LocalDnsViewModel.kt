@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.DataFreshness
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OriginalNotRemoved
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
+import eu.wedgess.piholecontrol.domain.usecases.RefreshTiming
 import eu.wedgess.piholecontrol.domain.usecases.localdns.AddLocalDnsRecordUseCase
 import eu.wedgess.piholecontrol.domain.usecases.localdns.DeleteLocalDnsRecordUseCase
 import eu.wedgess.piholecontrol.domain.usecases.localdns.FetchLocalDnsRecordsUseCase
@@ -16,8 +18,11 @@ import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.model.selectedItems
+import eu.wedgess.piholecontrol.presentation.compose.RefreshStatus
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.withFailedRefresh
+import eu.wedgess.piholecontrol.presentation.compose.withRefreshStatus
 import eu.wedgess.piholecontrol.presentation.localdns.LocalDnsContract
 import eu.wedgess.piholecontrol.presentation.localdns.extensions.toDraft
 import eu.wedgess.piholecontrol.presentation.localdns.extensions.toInfo
@@ -38,6 +43,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.time.TimeSource
 
 @HiltViewModel
 class LocalDnsViewModel @Inject constructor(
@@ -45,6 +51,7 @@ class LocalDnsViewModel @Inject constructor(
     private val addLocalDnsRecordUseCase: AddLocalDnsRecordUseCase,
     private val updateLocalDnsRecordUseCase: UpdateLocalDnsRecordUseCase,
     private val deleteLocalDnsRecordUseCase: DeleteLocalDnsRecordUseCase,
+    private val timeSource: TimeSource.WithComparableMarks,
     observeActiveUserUseCase: ObserveActiveUserUseCase
 ) : ViewModel(),
     EventDrivenViewModel<LocalDnsContract.Event>,
@@ -180,7 +187,10 @@ class LocalDnsViewModel @Inject constructor(
     /** Keeps what is shown until the Pi-hole answers. */
     private fun refreshLocalDnsRecords() {
         updateUiState { copy(isRefreshing = true) }
-        fetchLocalDnsRecords { viewModelScope.emitSideEffect(LocalDnsContract.Effect.Toast.RefreshFailed) }
+        fetchLocalDnsRecords {
+            _recordsResult.update { it.withFailedRefresh() }
+            viewModelScope.emitSideEffect(LocalDnsContract.Effect.Toast.RefreshFailed)
+        }
     }
 
     private fun fetchLocalDnsRecords(onFailure: (Throwable) -> Unit) {
@@ -188,7 +198,11 @@ class LocalDnsViewModel @Inject constructor(
         val connection = selectedConnection ?: return
         loading = viewModelScope.launch {
             fetchLocalDnsRecordsUseCase(connection)
-                .onSuccess { records -> _recordsResult.update { records.map { it.toInfo() }.toRecordsResult() } }
+                .onSuccess { records ->
+                    _recordsResult.update {
+                        records.map { it.toInfo() }.toRecordsResult().withRefreshStatus(justRefreshed())
+                    }
+                }
                 .onFailure { error ->
                     Timber.e(error, "Failed to fetch local DNS records")
                     onFailure(error)
@@ -315,6 +329,13 @@ class LocalDnsViewModel @Inject constructor(
         val form = _uiState.value.dialogType as? LocalDnsDialogType.RecordForm ?: return
         if (!form.isSaving) updateUiState { copy(dialogType = form.copy(draft = form.draft.change())) }
     }
+
+    /** This screen has no interval of its own, so the shortest limit applies. */
+    private fun justRefreshed() = RefreshStatus(
+        freshness = DataFreshness(timeSource.markNow(), staleAfter = RefreshTiming.MIN_STALE_AFTER),
+        refreshesItself = false,
+        onRetry = ::refreshLocalDnsRecords
+    )
 
     private fun updateUiState(block: LocalDnsContract.UiState.() -> LocalDnsContract.UiState) {
         _uiState.update { it.block() }

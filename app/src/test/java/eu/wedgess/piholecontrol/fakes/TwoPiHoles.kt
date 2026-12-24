@@ -54,6 +54,7 @@ import org.junit.rules.ExternalResource
 import java.util.concurrent.Executors
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 /**
  * Two Pi-holes with the same rules, records, message numbers and group numbers, whose groups mean something else. The
@@ -67,6 +68,7 @@ class TwoPiHoles : ExternalResource() {
     lateinit var home: ManagedPiHole
     lateinit var office: ManagedPiHole
     lateinit var connections: ConnectionRepositoryImpl
+    val timeSource = TestTimeSource()
     private lateinit var inMemoryDatabase: InMemoryDatabase
     private lateinit var mainThread: ExecutorCoroutineDispatcher
     private lateinit var executor: PiHoleRequestExecutor
@@ -131,12 +133,14 @@ class TwoPiHoles : ExternalResource() {
         AddLocalDnsRecordUseCase(hosts),
         UpdateLocalDnsRecordUseCase(hosts),
         DeleteLocalDnsRecordUseCase(hosts),
+        timeSource,
         ObserveActiveUserUseCase(connections)
     )
 
     fun diagnosisViewModel() = DiagnosisViewModel(
         FetchDiagnosisMessagesUseCase(messages, mockk(relaxed = true)),
         DismissDiagnosisMessagesUseCase(messages),
+        timeSource,
         ObserveActiveUserUseCase(connections)
     )
 

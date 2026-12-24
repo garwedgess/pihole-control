@@ -49,7 +49,7 @@ class FetchAppInfoUseCaseTest {
 
         coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(connections))
         coEvery { observeActiveUserUseCase() } returns flowOf(Result.success(activeConnection))
-        coEvery { fetchStatusUseCase() } returns flowOf(Result.success(ConnectionStatus(activeConnection.id, status)))
+        coEvery { fetchStatusUseCase() } returns flowOf(ConnectionStatus(activeConnection.id, status))
 
         target().test {
             val result = awaitItem()
@@ -75,7 +75,7 @@ class FetchAppInfoUseCaseTest {
             coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyConnections))
             coEvery { observeActiveUserUseCase() } returns flowOf(Result.success(activeConnection))
             coEvery { fetchStatusUseCase() } returns flowOf(
-                Result.success(ConnectionStatus(activeConnection.id, defaultStatus))
+                ConnectionStatus(activeConnection.id, defaultStatus)
             )
 
             target().test {
@@ -97,11 +97,10 @@ class FetchAppInfoUseCaseTest {
         val connection1 = ConnectionEntity.default
         val connections = listOf(connection1)
         val activeConnection = connection1
-        val exception = Exception("Failed to fetch status")
 
         coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(connections))
         coEvery { observeActiveUserUseCase() } returns flowOf(Result.success(activeConnection))
-        coEvery { fetchStatusUseCase() } returns flowOf(Result.failure(exception))
+        coEvery { fetchStatusUseCase() } returns flowOf(null)
 
         target().test {
             val result = awaitItem()
@@ -121,14 +120,14 @@ class FetchAppInfoUseCaseTest {
     fun `invoke - never shows the status of the previous Pi-hole after switching`() = runTest {
         val previousConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
         val activeConnection = ConnectionEntity.default.copy(id = UUID.randomUUID())
-        val status = MutableStateFlow(Result.success(ConnectionStatus(previousConnection.id, StatusEntity.ENABLED)))
+        val status = MutableStateFlow(ConnectionStatus(previousConnection.id, StatusEntity.ENABLED))
         coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(listOf(activeConnection)))
         coEvery { observeActiveUserUseCase() } returns flowOf(Result.success(activeConnection))
         coEvery { fetchStatusUseCase() } returns status
 
         target().test {
             assertThat(awaitItem().status).isEqualTo(StatusEntity.UNKNOWN)
-            status.value = Result.success(ConnectionStatus(activeConnection.id, StatusEntity.DISABLED))
+            status.value = ConnectionStatus(activeConnection.id, StatusEntity.DISABLED)
             assertThat(awaitItem().status).isEqualTo(StatusEntity.DISABLED)
             cancelAndConsumeRemainingEvents()
         }

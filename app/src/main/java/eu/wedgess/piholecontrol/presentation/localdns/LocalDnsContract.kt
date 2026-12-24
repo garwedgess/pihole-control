@@ -35,10 +35,11 @@ interface LocalDnsContract {
                                     R.string.all_msg_no_results_found_for,
                                     searchQuery
                                 )
-                            )
+                            ),
+                            recordsResult.refreshStatus
                         )
                     } else {
-                        UIResult.Loaded(filteredRecords)
+                        recordsResult.copy(data = filteredRecords)
                     }
                 }
                 else -> recordsResult

@@ -1,170 +1,102 @@
 package eu.wedgess.piholecontrol.domain.usecases.logs
 
-import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.LogsRequest
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
-import eu.wedgess.piholecontrol.domain.model.RefreshMode
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.repository.LogsRepository
-import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
+import eu.wedgess.piholecontrol.fakes.TestPolling
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
-import io.mockk.MockKAnnotations
 import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FetchLogsUseCaseTest {
 
-    @MockK
-    private lateinit var logsRepository: LogsRepository
+    private val logsRepository = mockk<LogsRepository>()
+    private val request = LogsRequest(
+        limit = 50,
+        status = LogEntryStatus.ALL,
+        query = "example",
+        clientIp = "192.0.2.1",
+        clientName = "phone",
+        queryType = "AAAA",
+        advancedStatus = "GRAVITY",
+        from = 1,
+        until = 2
+    )
+    private var reads = 0
 
-    @MockK
-    private lateinit var periodicRefreshUseCase: PeriodicRefreshUseCase
-    private lateinit var target: FetchLogsUseCase
-
-    @Before
-    fun setup() {
-        MockKAnnotations.init(this, relaxed = true)
-        target = FetchLogsUseCase(logsRepository, periodicRefreshUseCase)
-    }
-
-    @Test
-    fun `invoke - emits logs successfully`() = runTest {
-        val connection = ConnectionEntity.default
-        val logEntries = listOf<PiHoleLogsEntity>(
-            mockk(relaxed = true),
-            mockk(relaxed = true)
+    private fun answerWith(result: Result<List<PiHoleLogsEntity>>) = coEvery {
+        logsRepository.fetchLogs(
+            ConnectionEntity.default, 50, LogEntryStatus.ALL, "example", "192.0.2.1", "phone", "AAAA", "GRAVITY", 1, 2
         )
-        val expectedResult = Result.success(logEntries)
+    } answers {
+        reads++
+        result
+    }
 
-        coEvery {
-            logsRepository.fetchLogs(
-                connection = connection,
-                limit = any(),
-                status = any(),
-                query = any(),
-                clientIp = any(),
-                clientName = any(),
-                queryType = any(),
-                advancedStatus = any(),
-                from = any(),
-                until = any()
-            )
-        } returns
-            Result.success(logEntries)
-
-        coEvery { periodicRefreshUseCase<List<PiHoleLogsEntity>>(any()) } answers {
-            val fetchData = arg<suspend (ConnectionEntity) -> Result<List<PiHoleLogsEntity>>>(0)
-            flow {
-                emit(fetchData(connection))
-            }
-        }
-
-        target(
-            limit = 50,
-            status = LogEntryStatus.ALL,
-            query = "",
-            clientIp = null,
-            clientName = null,
-            queryType = null,
-            advancedStatus = null,
-            from = null,
-            until = null
-        ).test {
-            assertThat(awaitItem()).isEqualTo(expectedResult)
-            awaitComplete()
-        }
-        coVerify {
-            logsRepository.fetchLogs(
-                connection = connection,
-                limit = 50,
-                status = LogEntryStatus.ALL,
-                query = "",
-                clientIp = null,
-                clientName = null,
-                queryType = null,
-                advancedStatus = null,
-                from = null,
-                until = null
-            )
-        }
+    private fun TestScope.readsDuring(duration: Duration): Int {
+        val before = reads
+        advanceTimeBy(duration)
+        runCurrent()
+        return reads - before
     }
 
     @Test
-    fun `invoke - emits error when repository returns failure`() = runTest {
-        val connection = ConnectionEntity.default
-        val expectedError = Result.failure<List<PiHoleLogsEntity>>(Exception("Error fetching logs"))
+    fun `invoke - asks for exactly the requested entries`() = runTest {
+        val entries = listOf<PiHoleLogsEntity>(mockk())
+        answerWith(Result.success(entries))
+        val target = FetchLogsUseCase(logsRepository, TestPolling(testScheduler).loop())
 
-        coEvery {
-            logsRepository.fetchLogs(
-                connection = connection,
-                limit = any(),
-                status = any(),
-                query = any(),
-                clientIp = any(),
-                clientName = any(),
-                queryType = any(),
-                advancedStatus = any(),
-                from = any(),
-                until = any()
-            )
-        } returns expectedError
+        val refreshed = target(request, isLive = flowOf(false)).first { it.lastSuccess != null }
 
-        coEvery { periodicRefreshUseCase<List<PiHoleLogsEntity>>(any()) } answers {
-            val fetchData = arg<suspend (ConnectionEntity) -> Result<List<PiHoleLogsEntity>>>(0)
-            flow {
-                emit(fetchData(connection))
-            }
-        }
-
-        target(
-            limit = 50,
-            status = LogEntryStatus.ALL,
-            query = "",
-            clientIp = null,
-            clientName = null,
-            queryType = null,
-            advancedStatus = null,
-            from = null,
-            until = null
-        ).test {
-            assertThat(awaitItem()).isEqualTo(expectedError)
-            awaitComplete()
-        }
-        coVerify {
-            logsRepository.fetchLogs(
-                connection = connection,
-                limit = 50,
-                status = LogEntryStatus.ALL,
-                query = "",
-                clientIp = null,
-                clientName = null,
-                queryType = null,
-                advancedStatus = null,
-                from = null,
-                until = null
-            )
-        }
+        assertThat(refreshed.lastSuccess?.value).isEqualTo(entries)
     }
 
     @Test
-    fun `refresh - triggers periodic refresh`() {
-        target.refresh()
+    fun `invoke - emits a failure of the repository`() = runTest {
+        answerWith(Result.failure(Exception()))
+        val target = FetchLogsUseCase(logsRepository, TestPolling(testScheduler).loop())
 
-        coVerify { periodicRefreshUseCase.triggerRefresh() }
+        val refreshed = target(request, isLive = flowOf(false)).first { it.failure != null }
+
+        assertThat(refreshed.failure?.reason).isEqualTo(Reason.Unknown)
     }
 
     @Test
-    fun `setRefreshMode - sets refresh mode on periodic refresh use case`() {
-        val refreshMode = RefreshMode.Manual
+    fun `live means every second, also after a failure and until it is switched off`() = runTest {
+        answerWith(Result.success(emptyList()))
+        val target = FetchLogsUseCase(logsRepository, TestPolling(testScheduler).loop())
+        val isLive = MutableStateFlow(false)
+        backgroundScope.launch { target(request, isLive).collect {} }
+        runCurrent()
 
-        target.setRefreshMode(refreshMode)
+        assertThat(readsDuring(10.seconds)).isEqualTo(2)
+        isLive.value = true
+        assertThat(readsDuring(10.seconds)).isEqualTo(11)
 
-        coVerify { periodicRefreshUseCase.setRefreshMode(refreshMode) }
+        answerWith(Result.failure(Exception()))
+        readsDuring(1.seconds)
+        answerWith(Result.success(emptyList()))
+        assertThat(readsDuring(10.seconds)).isEqualTo(10)
+
+        isLive.value = false
+        assertThat(readsDuring(10.seconds)).isEqualTo(3)
+        target.retry()
+        assertThat(readsDuring(1.seconds)).isEqualTo(1)
     }
 }

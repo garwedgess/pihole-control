@@ -77,7 +77,6 @@
     <ID>LongParameterList:Dimensions.kt$Padding$( val screenContent: Dp, val dialogContent: Dp, val itemContent: Dp, val itemContentSmall: Dp, val itemContentXSmall: Dp, val itemContentXXSmall: Dp, val itemContentLarge: Dp, val itemContentXLarge: Dp )</ID>
     <ID>LongParameterList:Dimensions.kt$Size$( val pieChart: Dp, val lineChartHeight: Dp, val legendIcon: Dp, val cornerRadiusLarge: Dp, val cornerRadius: Dp, val radioGroupSelectedIcon: Dp, val summaryIcon: Dp, val defaultIcon: Dp, val dialogTonalElevation: Dp, val logsStickyHeaderHeight: Dp, val topBarHeight: Dp, val bottomNavHeight: Dp, val statusBarHeight: Dp, val timeButtonWidth: Dp, val listPercentageBarWidth: Dp, val statisticsTitleIcon: Dp, val timeInputWidth: Dp )</ID>
     <ID>LongParameterList:Dimensions.kt$Weight$( val radioGroupUnSelectedBorderAlpha: Float, val minAlpha: Float, val full: Float, val point8: Float, val point2: Float, val half: Float, val bottomNavUnselectedAlpha: Float, val secondaryTextAlpha: Float, val tertiaryTextAlpha: Float, val disabledTextAlpha: Float )</ID>
-    <ID>LongParameterList:FetchLogsUseCase.kt$FetchLogsUseCase$( limit: Int, status: LogEntryStatus, query: String, clientIp: String?, clientName: String?, queryType: String?, advancedStatus: String?, from: Long?, until: Long? )</ID>
     <ID>LongParameterList:FilterDialogs.kt$( dialogType: FilterDialogType, onAddRuleClick: () -&gt; Unit, onUpdateRuleClick: () -&gt; Unit, onEditRuleClick: (FilterRuleInfo) -&gt; Unit, onDomainChange: (String) -&gt; Unit, onGroupsChange: (Set&lt;GroupEntity&gt;) -&gt; Unit, onCommentChange: (String) -&gt; Unit, onEnabledChange: (Boolean) -&gt; Unit, onRegexChange: (Boolean) -&gt; Unit, onDeleteRuleClick: (ModifyFilterRule.Delete) -&gt; Unit, onDeleteSelectedRulesClick: () -&gt; Unit, onDismissDialogClick: () -&gt; Unit )</ID>
     <ID>LongParameterList:FilterTabScreenRoot.kt$( filterScreenTabType: FilterTab, filterByOptions: List&lt;FilterByOption&gt;, selectionMode: SelectionMode&lt;FilterRuleIdentity&gt;, onFilterRuleClick: (FilterRuleInfo) -&gt; Unit, onFilterRuleLongClick: (FilterRuleInfo) -&gt; Unit, onRefreshFilters: (() -&gt; Unit) -&gt; Unit, searchQuery: String? = null )</ID>
     <ID>LongParameterList:FilterTopBarActions.kt$( onSearchClick: () -&gt; Unit, onFilterByClick: () -&gt; Unit, isFilterByMenuVisible: Boolean, selectedFilterByOptions: List&lt;FilterByOption&gt;, availableFilterByOptions: List&lt;FilterByOption&gt;, onFilterByOptionSelected: (FilterByOption) -&gt; Unit, onDismissFiltering: () -&gt; Unit )</ID>
@@ -115,7 +114,6 @@
     <ID>MagicNumber:LogEntryInfo.kt$LogEntryInfo$0.095</ID>
     <ID>MagicNumber:LogEntryInfo.kt$LogEntryInfo$1000</ID>
     <ID>MagicNumber:LogEntryInfo.kt$LogEntryInfo$1000000</ID>
-    <ID>MagicNumber:LogsViewModel.kt$LogsViewModel$1_000</ID>
     <ID>MagicNumber:ModifyConnectionViewModel.kt$ModifyConnectionViewModel$65535</ID>
     <ID>MagicNumber:NetworkModule.kt$NetworkModule$10</ID>
     <ID>MagicNumber:NetworkModule.kt$NetworkModule$1024</ID>

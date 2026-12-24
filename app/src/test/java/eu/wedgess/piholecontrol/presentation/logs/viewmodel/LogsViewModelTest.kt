@@ -9,10 +9,13 @@ import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.LogFilterSuggestionsEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
-import eu.wedgess.piholecontrol.domain.model.RefreshMode
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure
+import eu.wedgess.piholecontrol.domain.model.Refreshed
 import eu.wedgess.piholecontrol.domain.usecases.filters.AddRuleForQueryUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogFilterSuggestionsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogsUseCase
+import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.initThreeTen
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
@@ -29,11 +32,18 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.mockk
+import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -42,6 +52,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.threeten.bp.LocalDate
 import org.threeten.bp.LocalDateTime
+import kotlin.time.Duration.Companion.seconds
 
 @ExperimentalCoroutinesApi
 class LogsViewModelTest {
@@ -129,19 +140,7 @@ class LogsViewModelTest {
                     cname = null
                 )
             )
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(logs))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(logs))
             coEvery { fetchLogFilterSuggestionsUseCase() } returns mockk(relaxed = true)
 
             // When
@@ -166,19 +165,7 @@ class LogsViewModelTest {
         runTest {
             // Given
             val exception = Exception("Test Exception")
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.failure(exception))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(notRefreshed(exception))
 
             // When
             viewModel = LogsViewModel(
@@ -194,9 +181,9 @@ class LogsViewModelTest {
                 assertThat((errorResult as UIResult.Error).errorType)
                     .isInstanceOf(ResultType.Error.WithTitleAndSubTitleAndRetry::class.java)
                 assertThat((errorResult.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).title)
-                    .isEqualTo(UiText.DynamicString("Failed to fetch logs"))
+                    .isEqualTo(UiText.StringResource(R.string.logs_error_title))
                 assertThat((errorResult.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).subTitle)
-                    .isEqualTo(UiText.DynamicString(exception.message ?: "Unknown error"))
+                    .isEqualTo(UiText.StringResource(R.string.refresh_failure_unknown))
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -205,19 +192,7 @@ class LogsViewModelTest {
     fun `GIVEN usecase returns empty list WHEN viewmodel is initialized THEN uiResult should emit Empty state`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(emptyList()))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(emptyList()))
 
             // When
             viewModel = LogsViewModel(
@@ -243,19 +218,7 @@ class LogsViewModelTest {
     fun `WHEN AddToAllowList event is received THEN addRuleForQueryUseCase should be called with correct parameters`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(emptyList()))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(emptyList()))
             coEvery {
                 addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.ALLOW)
             } returns Result.success(Unit)
@@ -277,19 +240,7 @@ class LogsViewModelTest {
     fun `WHEN AddToBlockList event is received THEN addRuleForQueryUseCase should be called with correct parameters`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(emptyList()))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(emptyList()))
             coEvery {
                 addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.DENY)
             } returns Result.success(Unit)
@@ -311,19 +262,7 @@ class LogsViewModelTest {
     fun `WHEN OnLogSelected event is received THEN uiState should be updated with ShowDetailsDialog`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
@@ -349,19 +288,7 @@ class LogsViewModelTest {
     fun `WHEN OnDateConfirmed event is received THEN uiState should be updated with ShowTimePickerDialog`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             val date = LocalDate.now()
             val type = PickerType.FromTime
             viewModel = LogsViewModel(
@@ -392,19 +319,7 @@ class LogsViewModelTest {
     fun `WHEN OnShowDatePicker event is received THEN uiState should be updated with ShowDatePickerDialog`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             val type = PickerType.FromTime
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -433,19 +348,7 @@ class LogsViewModelTest {
     fun `WHEN OnTimeConfirmed THEN uiState should be updated and bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             val time = LocalDateTime.now()
             val type = PickerType.FromTime
             viewModel = LogsViewModel(
@@ -477,19 +380,7 @@ class LogsViewModelTest {
     fun `WHEN OnSortTypeSelected event is received THEN uiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             val sorting = LogSorting.DATE_ASC
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -514,19 +405,7 @@ class LogsViewModelTest {
     fun `WHEN OnClearSearchQuery event is received THEN uiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
@@ -554,19 +433,7 @@ class LogsViewModelTest {
     fun `WHEN OnClearSearchQuery event is received and query is empty THEN uiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
@@ -594,19 +461,7 @@ class LogsViewModelTest {
     fun `WHEN OnSearchExpandedChanged event is received THEN uiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
@@ -636,19 +491,7 @@ class LogsViewModelTest {
     fun `WHEN OnFromTimeCleared event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
@@ -678,19 +521,7 @@ class LogsViewModelTest {
     fun `WHEN OnToTimeCleared event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
@@ -720,19 +551,7 @@ class LogsViewModelTest {
     fun `WHEN OnShowSearchView event is received THEN searchUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
@@ -756,19 +575,7 @@ class LogsViewModelTest {
     fun `WHEN OnSearchQueryChanged event is received THEN uiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
@@ -790,22 +597,10 @@ class LogsViewModelTest {
         }
 
     @Test
-    fun `WHEN OnLiveLoggingChanged event is received THEN uiState should be updated and refresh mode should be set`() =
+    fun `WHEN OnLiveLoggingChanged event is received THEN uiState should be updated and logs are asked for live`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -827,27 +622,14 @@ class LogsViewModelTest {
                 cancelAndConsumeRemainingEvents()
             }
 
-            coVerify { fetchLogsUseCase.setRefreshMode(RefreshMode.Automatic(1_000)) }
-            coVerify { fetchLogsUseCase.refresh() }
+            assertThat(isLivePassedOn().first()).isTrue()
         }
 
     @Test
-    fun `WHEN OnLiveLoggingChanged event is received with false THEN refresh mode should be set to null`() =
+    fun `WHEN OnLiveLoggingChanged event is received with false THEN logs are asked for in the normal interval`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -869,27 +651,14 @@ class LogsViewModelTest {
                 cancelAndConsumeRemainingEvents()
             }
 
-            coVerify { fetchLogsUseCase.setRefreshMode(RefreshMode.Automatic(null)) }
-            coVerify { fetchLogsUseCase.refresh() }
+            assertThat(isLivePassedOn().first()).isFalse()
         }
 
     @Test
     fun `WHEN OnToggleFiltersBottomSheet event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -913,19 +682,7 @@ class LogsViewModelTest {
     fun `WHEN OnToggleAdvancedFilteringOptions event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -950,19 +707,7 @@ class LogsViewModelTest {
     fun `WHEN OnToggleBasicFilteringOptions event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -986,19 +731,7 @@ class LogsViewModelTest {
     @Test
     fun `WHEN AddToAllowList event fails THEN side effect should be emitted`() = runTest {
         // Given
-        coEvery {
-            fetchLogsUseCase(
-                limit = any(),
-                status = any(),
-                query = any(),
-                clientName = any(),
-                clientIp = any(),
-                queryType = any(),
-                advancedStatus = any(),
-                from = any(),
-                until = any()
-            )
-        } returns flowOf(Result.success(emptyList()))
+        coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(emptyList()))
 
         val errorMessage = "Add to allow list failed"
         coEvery {
@@ -1029,19 +762,7 @@ class LogsViewModelTest {
     @Test
     fun `WHEN AddToBlockList event fails THEN side effect should be emitted`() = runTest {
         // Given
-        coEvery {
-            fetchLogsUseCase(
-                limit = any(),
-                status = any(),
-                query = any(),
-                clientName = any(),
-                clientIp = any(),
-                queryType = any(),
-                advancedStatus = any(),
-                from = any(),
-                until = any()
-            )
-        } returns flowOf(Result.success(emptyList()))
+        coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(emptyList()))
 
         val errorMessage = "Add to block list failed"
         coEvery {
@@ -1073,19 +794,7 @@ class LogsViewModelTest {
     fun `WHEN OnStatusChanged event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -1111,19 +820,7 @@ class LogsViewModelTest {
     fun `WHEN OnLogLimitChanged event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -1149,19 +846,7 @@ class LogsViewModelTest {
     fun `WHEN OnAdvancedStatusFilterChanged event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -1187,19 +872,7 @@ class LogsViewModelTest {
     fun `WHEN OnClientIpFilterChanged event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -1225,19 +898,7 @@ class LogsViewModelTest {
     fun `WHEN OnClientNameFilterChanged event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -1263,19 +924,7 @@ class LogsViewModelTest {
     fun `WHEN OnQueryTypeFilterChanged event is received THEN bottomSheetUiState should be updated`() =
         runTest {
             // Given
-            coEvery {
-                fetchLogsUseCase(
-                    limit = any(),
-                    status = any(),
-                    query = any(),
-                    clientName = any(),
-                    clientIp = any(),
-                    queryType = any(),
-                    advancedStatus = any(),
-                    from = any(),
-                    until = any()
-                )
-            } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
@@ -1302,19 +951,7 @@ class LogsViewModelTest {
     @Test
     fun `WHEN OnDismissDialog event is received THEN uiState should be updated`() = runTest {
         // Given
-        coEvery {
-            fetchLogsUseCase(
-                limit = any(),
-                status = any(),
-                query = any(),
-                clientName = any(),
-                clientIp = any(),
-                queryType = any(),
-                advancedStatus = any(),
-                from = any(),
-                until = any()
-            )
-        } returns flowOf(Result.success(mockk(relaxed = true)))
+        coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(mockk(relaxed = true)))
 
         viewModel =
             LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
@@ -1339,19 +976,7 @@ class LogsViewModelTest {
     @Test
     fun `WHEN AddToAllowList event is successful THEN side effect should be emitted`() = runTest {
         // Given
-        coEvery {
-            fetchLogsUseCase(
-                limit = any(),
-                status = any(),
-                query = any(),
-                clientName = any(),
-                clientIp = any(),
-                queryType = any(),
-                advancedStatus = any(),
-                from = any(),
-                until = any()
-            )
-        } returns flowOf(Result.success(emptyList()))
+        coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(emptyList()))
 
         coEvery {
             addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.ALLOW)
@@ -1378,19 +1003,7 @@ class LogsViewModelTest {
     @Test
     fun `WHEN AddToBlockList event is successful THEN side effect should be emitted`() = runTest {
         // Given
-        coEvery {
-            fetchLogsUseCase(
-                limit = any(),
-                status = any(),
-                query = any(),
-                clientName = any(),
-                clientIp = any(),
-                queryType = any(),
-                advancedStatus = any(),
-                from = any(),
-                until = any()
-            )
-        } returns flowOf(Result.success(emptyList()))
+        coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(emptyList()))
 
         coEvery {
             addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.DENY)
@@ -1418,9 +1031,7 @@ class LogsViewModelTest {
     fun `selecting another Pi-hole forgets the clients of the previous one but keeps the other filters`() = runTest {
         val suggestions = MutableSharedFlow<Result<LogFilterSuggestionsEntity>?>()
         coEvery { fetchLogFilterSuggestionsUseCase() } returns suggestions
-        coEvery {
-            fetchLogsUseCase(any(), any(), any(), any(), any(), any(), any(), any(), any())
-        } returns flowOf(null)
+        coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(Refreshed())
         viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
         backgroundScope.launch { viewModel.uiResult.collect {} }
         runCurrent()
@@ -1461,9 +1072,7 @@ class LogsViewModelTest {
         coEvery {
             addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.DENY)
         } coAnswers { answer.await() }
-        coEvery {
-            fetchLogsUseCase(any(), any(), any(), any(), any(), any(), any(), any(), any())
-        } returns flowOf(Result.success(listOf(mockk(relaxed = true))))
+        coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(listOf(mockk(relaxed = true))))
         viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
         backgroundScope.launch { viewModel.uiResult.collect {} }
         viewModel.onEvent(LogsContract.Event.OnLogSelected(log))
@@ -1475,5 +1084,69 @@ class LogsViewModelTest {
         val state = (viewModel.uiResult.value as UIResult.Loaded).data
         assertThat(state.dialogType).isEqualTo(LogsDialogType.None)
         answer.complete(Result.success(Unit))
+    }
+
+    /** Before, every tap in the filter sheet asked the Pi-hole again. */
+    @Test
+    fun `only what changes the question asks the Pi-hole again`() = runTest {
+        coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(listOf(mockk(relaxed = true))))
+        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        backgroundScope.launch { viewModel.uiResult.collect {} }
+        runCurrent()
+
+        viewModel.onEvent(LogsContract.Event.OnToggleFiltersBottomSheet(true))
+        viewModel.onEvent(LogsContract.Event.OnToggleAdvancedFilteringOptions(true))
+        viewModel.onEvent(LogsContract.Event.OnShowSearchView)
+        viewModel.onEvent(LogsContract.Event.OnLiveLoggingChanged(true))
+        runCurrent()
+        verify(exactly = 1) { fetchLogsUseCase(any(), any()) }
+
+        viewModel.onEvent(LogsContract.Event.OnSearchQueryChanged("example"))
+        runCurrent()
+        verify(exactly = 1) { fetchLogsUseCase(match { it.query == "example" }, any()) }
+        verify(exactly = 2) { fetchLogsUseCase(any(), any()) }
+    }
+
+    @Test
+    fun `entries stay on the screen when they cannot be read again`() = runTest {
+        val entries = MutableStateFlow(refreshed(listOf<PiHoleLogsEntity>(mockk(relaxed = true))))
+        coEvery { fetchLogsUseCase(any(), any()) } returns entries
+        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        backgroundScope.launch { viewModel.uiResult.collect {} }
+        runCurrent()
+
+        entries.update { it.copy(failure = RefreshFailure(RefreshFailure.Reason.Unreachable)) }
+        runCurrent()
+
+        val result = viewModel.uiResult.value as UIResult.Loaded
+        assertThat(result.data.logs).hasSize(1)
+        assertThat(result.refreshStatus?.hasFailed).isTrue()
+        result.refreshStatus?.onRetry?.invoke()
+        verify(exactly = 1) { fetchLogsUseCase.retry() }
+    }
+
+    @Test
+    fun `nothing is left running when nobody looks at the log any more`() = runTest {
+        val suggestions = MutableSharedFlow<Result<LogFilterSuggestionsEntity>?>()
+        coEvery { fetchLogFilterSuggestionsUseCase() } returns suggestions
+        val entries = MutableStateFlow(refreshed(emptyList<PiHoleLogsEntity>()))
+        coEvery { fetchLogsUseCase(any(), any()) } returns entries
+        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        val screen = backgroundScope.launch { viewModel.uiResult.collect {} }
+        runCurrent()
+        assertThat(suggestions.subscriptionCount.value).isEqualTo(1)
+
+        screen.cancel()
+        advanceTimeBy(5.seconds)
+        runCurrent()
+
+        assertThat(suggestions.subscriptionCount.value).isEqualTo(0)
+        assertThat(entries.subscriptionCount.value).isEqualTo(0)
+    }
+
+    private fun isLivePassedOn(): Flow<Boolean> {
+        val isLive = slot<Flow<Boolean>>()
+        verify { fetchLogsUseCase(any(), capture(isLive)) }
+        return isLive.captured
     }
 }

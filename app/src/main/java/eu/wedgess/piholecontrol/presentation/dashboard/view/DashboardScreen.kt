@@ -1,19 +1,24 @@
 package eu.wedgess.piholecontrol.presentation.dashboard.view
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ClientOverTimeEntity
 import eu.wedgess.piholecontrol.domain.model.OverTimeEntity
 import eu.wedgess.piholecontrol.domain.model.SummaryEntity
@@ -45,13 +50,7 @@ fun DashboardScreen(uiResult: UIResult<DashboardContract.UiState>) {
         ) {
             uiResult.Compose(
                 onLoading = { LoadingScreen(modifier = Modifier.fillMaxSize(), it) },
-                onLoaded = {
-                    it.summary?.run { SummarySection(summary = this@run) }
-                    it.overtimeLineChart?.run { QueriesOverTimeSection(overTimeData = this@run) }
-                    it.clientQueriesOverTime?.run {
-                        ClientQueriesOverTimeSection(overTimeData = this@run)
-                    }
-                },
+                onLoaded = { DashboardSections(it) },
                 onError = {
                     ErrorScreen(modifier = Modifier.fillMaxSize(), it)
                 }
@@ -59,6 +58,26 @@ fun DashboardScreen(uiResult: UIResult<DashboardContract.UiState>) {
         }
     }
 }
+
+@Composable
+private fun DashboardSections(state: DashboardContract.UiState) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        state.summary?.let { SummarySection(summary = it) } ?: MissingPart(R.string.dashboard_part_summary)
+        state.overtimeLineChart?.let { QueriesOverTimeSection(overTimeData = it) }
+            ?: MissingPart(R.string.dashboard_part_queries)
+        state.clientQueriesOverTime?.let { ClientQueriesOverTimeSection(overTimeData = it) }
+            ?: MissingPart(R.string.dashboard_part_client_queries)
+    }
+}
+
+/** Stands where the part would be. Without it, a missing part would look like one that does not exist. */
+@Composable
+private fun MissingPart(@StringRes nameId: Int) = Text(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(PiHoleControlTheme.dimens.padding.screenContent),
+    text = stringResource(R.string.dashboard_part_missing, stringResource(nameId))
+)
 
 @ThemePreview
 @Composable

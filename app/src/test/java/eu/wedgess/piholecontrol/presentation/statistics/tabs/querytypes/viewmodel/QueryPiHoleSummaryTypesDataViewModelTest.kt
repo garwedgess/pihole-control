@@ -5,6 +5,8 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchQueryTypesUseCase
+import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
@@ -58,7 +60,7 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
     fun `WHEN viewmodel is initialized THEN uiResult should emit Loading state initially`() =
         runTest {
             // Given
-            coEvery { fetchQueryTypesUseCase() } returns flowOf(Result.success(emptyList()))
+            coEvery { fetchQueryTypesUseCase() } returns flowOf(refreshed(emptyList()))
 
             // When
             viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
@@ -87,11 +89,7 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
                     percentage = 40.433f
                 )
             )
-            coEvery { fetchQueryTypesUseCase() } returns flowOf(
-                Result.success(
-                    queryTypeChartDataList
-                )
-            )
+            coEvery { fetchQueryTypesUseCase() } returns flowOf(refreshed(queryTypeChartDataList))
 
             // When
             viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
@@ -129,7 +127,7 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
         runTest {
             // Given
             val exception = Exception("Test Exception")
-            coEvery { fetchQueryTypesUseCase() } returns flowOf(Result.failure(exception))
+            coEvery { fetchQueryTypesUseCase() } returns flowOf(notRefreshed(exception))
 
             // When
             viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
@@ -144,7 +142,7 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).title)
                     .isEqualTo(UiText.StringResource(R.string.query_types_error))
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).subTitle)
-                    .isEqualTo(UiText.DynamicString(exception.message ?: "Unknown error"))
+                    .isEqualTo(UiText.StringResource(R.string.refresh_failure_unknown))
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -163,11 +161,7 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
                     coEvery { percentage } returns 40f
                 }
             )
-            coEvery { fetchQueryTypesUseCase() } returns flowOf(
-                Result.success(
-                    queryTypeChartDataList
-                )
-            )
+            coEvery { fetchQueryTypesUseCase() } returns flowOf(refreshed(queryTypeChartDataList))
             viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
 
             // When
