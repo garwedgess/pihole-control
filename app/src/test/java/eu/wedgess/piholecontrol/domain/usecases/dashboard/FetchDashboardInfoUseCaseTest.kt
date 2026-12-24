@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -89,7 +90,10 @@ class FetchDashboardInfoUseCaseTest {
     }
 
     @Test
-    fun `retry reads every part once`() = runTest {
+    fun `retry reads every part that failed once`() = runTest {
+        coEvery { fetchSummary(connection) } returns Result.failure(IOException())
+        coEvery { fetchQueries(connection) } returns Result.failure(IOException())
+        coEvery { fetchClientQueries(connection) } returns Result.failure(PiHoleRequestException.SignInRefused(""))
         start()
 
         target.retry()

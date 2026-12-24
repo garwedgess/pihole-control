@@ -25,5 +25,6 @@ class FetchDashboardInfoUseCase @Inject constructor(
         ::DashboardInfoEntity
     )
 
-    fun retry() = listOf(summaryRefresh, queriesRefresh, clientQueriesRefresh).forEach { it.retry() }
+    /** One is enough: every other part that waits after a failure is read again as well. */
+    fun retry() = summaryRefresh.retry()
 }

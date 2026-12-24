@@ -28,6 +28,8 @@ import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
 import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
+import eu.wedgess.piholecontrol.domain.usecases.RefreshClock
+import eu.wedgess.piholecontrol.domain.usecases.UserRetries
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchStatusUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.DismissDiagnosisMessagesUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.FetchDiagnosisMessagesUseCase
@@ -145,8 +147,8 @@ class TwoPiHoles : ExternalResource() {
                 mockk { every { this@mockk() } returns network },
                 settingsRepository,
                 AuthRepositoryImpl(mockk(), sessions, dispatchers),
-                scheduler.timeSource,
-                Random.Default
+                UserRetries(),
+                RefreshClock(scheduler.timeSource, Random.Default)
             )
         )
     }

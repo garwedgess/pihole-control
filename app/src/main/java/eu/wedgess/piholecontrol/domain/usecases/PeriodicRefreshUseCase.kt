@@ -1,7 +1,6 @@
 package eu.wedgess.piholecontrol.domain.usecases
 
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import eu.wedgess.piholecontrol.domain.model.DataFreshness
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
 import eu.wedgess.piholecontrol.domain.model.RefreshFailure
 import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Recovery
@@ -28,11 +27,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
-import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 /**
  * Reads data of the selected Pi-hole again and again, for as long as someone collects the result.
@@ -48,8 +45,8 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
     private val observeNetworkConnectivityUseCase: ObserveNetworkConnectivityUseCase,
     private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
-    private val timeSource: TimeSource.WithComparableMarks,
-    private val random: Random
+    private val userRetries: UserRetries,
+    private val clock: RefreshClock
 ) {
     private var latest: Refreshed<T>? = null
     private var latestQuestion: Any? = null
@@ -58,6 +55,7 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
     private val refreshRequests = MutableStateFlow(0)
     private val networkRestorations = MutableStateFlow(0)
     private var handledRefreshRequests = 0
+    private var handledUserRetries = 0
 
     private var signInMayBeRepeated = false
 
@@ -77,7 +75,7 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
     ): Flow<Refreshed<T>> = channelFlow {
         launch { countNetworkRestorations() }
         combine(observeActiveUser(), interval.distinctUntilChanged()) { connection, currentInterval ->
-            connection.getOrNull() to RefreshTiming(currentInterval, random)
+            connection.getOrNull() to clock.timingFor(currentInterval)
         }.collectLatest { (connection, timing) ->
             startWith(connection, question, timing)
             if (connection != null) refreshRepeatedly(connection, timing, timeUntilDue, readData)
@@ -90,9 +88,14 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
     /** Reads now, because something may have changed. */
     fun refresh() = refreshRequests.update { it + 1 }
 
-    /** Reads now, because the user asked for it. That also allows one more try after a refused sign-in. */
+    /**
+     * Reads now, because the user asked for it. That also allows one more try after a refused sign-in. Other data that
+     * waits after a failure is read again too, but this loop must not count its own retry twice.
+     */
     fun retry() {
         signInMayBeRepeated = true
+        handledUserRetries = userRetries.count.value + 1
+        userRetries.add()
         refresh()
     }
 
@@ -127,6 +130,7 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
         var failuresInARow = 0
         while (true) {
             handledRefreshRequests = refreshRequests.value
+            handledUserRetries = userRetries.count.value
             if (signInMayBeRepeated) {
                 signInMayBeRepeated = false
                 authRepository.allowSignInAgain(connection.id)
@@ -141,7 +145,7 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
 
             val failure = answer.exceptionOrNull()?.toRefreshFailure()
             val success = answer.getOrNull()?.let {
-                SuccessfulRefresh(it, DataFreshness(timeSource.markNow(), timing.staleAfter))
+                SuccessfulRefresh(it, clock.freshNow(timing.staleAfter))
             }
             tell(connection) { Refreshed(connection, success ?: lastSuccess, failure) }
             if (failure == null) {
@@ -171,17 +175,21 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
         seen: EventsSeen
     ) {
         val request = refreshRequests.map { it != handledRefreshRequests }
-        val otherReason = when {
+        val userRetry = userRetries.count.map { it != handledUserRetries }
+        val otherReasons = when {
             // The network is not the problem, and sending the same password again would not help.
             failure?.reason?.recovery == Recovery.WaitForUser ->
-                authRepository.signInPermissions(connection.id).map { it != seen.signInPermissions }
+                listOf(authRepository.signInPermissions(connection.id).map { it != seen.signInPermissions })
 
             // The server asked to be left alone. Only the user may ignore that.
-            failure?.retryAfter != null -> null
+            failure?.retryAfter != null -> listOf(userRetry)
 
-            else -> networkRestorations.map { it != seen.networkRestorations }
+            else -> listOfNotNull(
+                networkRestorations.map { it != seen.networkRestorations },
+                userRetry.takeIf { failure != null }
+            )
         }
-        withTimeoutOrNull(wait) { listOfNotNull(request, otherReason).merge().first { hasHappened -> hasHappened } }
+        withTimeoutOrNull(wait) { (otherReasons + request).merge().first { hasHappened -> hasHappened } }
     }
 
     /**

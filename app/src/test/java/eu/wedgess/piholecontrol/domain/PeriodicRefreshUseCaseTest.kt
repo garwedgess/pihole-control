@@ -195,6 +195,42 @@ class PeriodicRefreshUseCaseTest {
     }
 
     @Test
+    fun `Retry on another screen ends the wait after a failure, also one that the server asked for`() = pollingTest {
+        val otherLoop = outside.loop<String>()
+        listOf(IOException(), ServerError(httpStatus = 429, retryAfter = 90.seconds)).forEach {
+            error = it
+            start().run {
+                requestsDuring(80.seconds)
+
+                otherLoop.retry()
+
+                assertThat(requestsDuring(1.seconds)).containsExactly(Duration.ZERO)
+                cancel()
+            }
+        }
+    }
+
+    @Test
+    fun `Retry on another screen changes nothing for data that is read normally`() = pollingTest {
+        start()
+        advance(1.seconds)
+
+        outside.loop<String>().retry()
+
+        assertThat(requestsDuring(5.seconds)).containsExactly(4.seconds)
+    }
+
+    @Test
+    fun `one tap on Retry is one attempt`() = pollingTest {
+        error = IOException()
+        start()
+
+        loop.retry()
+
+        assertThat(requestsDuring(4.seconds)).containsExactly(Duration.ZERO)
+    }
+
+    @Test
     fun `many requests to refresh during one read cause one more read`() = pollingTest {
         answerTime = 2.seconds
         start()
