@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.jakewharton.threetenabp.AndroidThreeTen
 import eu.wedgess.piholecontrol.data.api.AuthApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.DashboardApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.DiagnosisApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.GroupApiServiceImpl
@@ -18,6 +19,7 @@ import eu.wedgess.piholecontrol.data.network.ConnectionSessions
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.data.repository.AuthRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.ConnectionRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.DashboardRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.DiagnosisRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.FilterRulesRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.GroupRepositoryImpl
@@ -108,6 +110,7 @@ class TwoPiHoles : ExternalResource() {
     private val groups by lazy { GroupRepositoryImpl(GroupApiServiceImpl(executor), dispatchers) }
     private val hosts by lazy { LocalDnsRepositoryImpl(LocalDnsApiServiceImpl(executor), dispatchers) }
     val logs by lazy { LogsRepositoryImpl(LogsApiServiceImpl(executor), dispatchers) }
+    val dashboard by lazy { DashboardRepositoryImpl(DashboardApiServiceImpl(executor), dispatchers) }
     val statistics by lazy { StatisticsRepositoryImpl(StatisticsApiServiceImpl(executor), dispatchers) }
     private val messages by lazy { DiagnosisRepositoryImpl(DiagnosisApiServiceImpl(executor), dispatchers) }
 
