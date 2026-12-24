@@ -1,0 +1,10 @@
+Six tests of the polling and the shield on the unchanged code of 4d3dd8a (BatchEDefectProbe.kt.txt), 23 December 2026. Each describes what should happen.
+
+FAIL OriginalPollingProbe | polling goes on after a manual refresh that worked | com.google.common.truth.AssertionErrorWithFacts: expected to be greater than: 1
+FAIL OriginalPollingProbe | one failure does not end the polling | com.google.common.truth.AssertionErrorWithFacts: expected not to be empty
+FAIL OriginalPollingProbe | a status that cannot be read does not look like blocking that is off | com.google.common.truth.AssertionErrorWithFacts: expected not to be: false
+FAIL OriginalPollingProbe | a failure of one Pi-hole does not end the polling of another one | com.google.common.truth.AssertionErrorWithFacts: expected to be greater than: 1
+FAIL OriginalPollingProbe | a status that is not known does not look like blocking that is off | com.google.common.truth.AssertionErrorWithFacts: expected not to be: false
+FAIL OriginalPollingProbe | a Pi-hole at home is asked although the phone reports no network | com.google.common.truth.AssertionErrorWithFacts: expected not to be empty
+
+6 tests, 6 failed. The same behaviour is tested on the corrected code by PeriodicRefreshUseCaseTest, BlockingIndicatorTest and BlockingShieldTest. They use types that the old code does not have, so they cannot run on it.

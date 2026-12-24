@@ -1,0 +1,109 @@
+Journeys of PA-1 Batch E: the app of Batch D (9e0354d)
+Release build signed with a throwaway key, Android 15 (API 35) emulator, two disposable Pi-holes ("Living-room" = A, "Office" = B).
+Written by the test script. "A holds", "A (...)" come from the Pi-hole itself; requests are counted by a proxy in front of each one.
+"note" is the text above old data, "bar" what the app bar says, also to a screen reader. "shield no colour" means grey.
+The address of the test host and the passwords are replaced. Error traces of the script's own proxy are left out.
+
+Android 15 API 35
+install old-d-release
+Success
+form ['Living-room', '<test host>', '/api', '8101', '••••']
+ -> ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries']
+form ['Office', '<test host>', '/api', '8102', '••••']
+ -> ['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office', 'Back']
+['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office', 'Back', 'Connections']
+
+== Journey A: outage of 25 s with blocking enabled
+      before: shield green; bar ['Living-room', '<test host>']; note []
+      requests in 30 s while healthy {'GET history/clients': 6, 'GET history': 6, 'GET stats/summary': 6, 'GET dns/blocking': 6}
+      12 s into the outage: shield red; bar ['Living-room', '<test host>']; note ['Failed to fetch dashboard info', 'The Pi-hole cannot be reached.', 'Retry']
+      attempts during the outage {'GET stats/summary': 2, 'GET dns/blocking': 2, 'GET history/clients': 2, 'GET history': 2} [2.1, 2.6]
+      requests after the return, without touching the phone, in 90 s {} first after []
+      after the return: shield red; bar ['Living-room', '<test host>']; note ['Failed to fetch dashboard info', 'The Pi-hole cannot be reached.', 'Retry']
+      after "Retry", in 20 s {'GET history/clients': 1, 'GET history': 1, 'GET stats/summary': 1}
+      after "Retry": shield red; bar ['Living-room', '<test host>']; note []
+      after starting the app again {'GET stats/summary': 4, 'GET history': 4, 'GET history/clients': 4, 'GET dns/blocking': 4}
+      after starting again: shield green; bar ['Living-room', '<test host>']; note []
+
+== Journey B: outage of 25 s with blocking disabled
+      before: shield red; bar ['Living-room', '<test host>']; note []
+      requests in 30 s while healthy {'GET dns/blocking': 6, 'GET stats/summary': 6, 'GET history': 6, 'GET history/clients': 6}
+      12 s into the outage: shield red; bar ['Living-room', '<test host>']; note ['Failed to fetch dashboard info', 'The Pi-hole cannot be reached.', 'Retry']
+      attempts during the outage {'GET stats/summary': 2, 'GET history': 2, 'GET history/clients': 2, 'GET dns/blocking': 2} [3.8, 4.4]
+      requests after the return, without touching the phone, in 90 s {} first after []
+      after the return: shield red; bar ['Living-room', '<test host>']; note ['Failed to fetch dashboard info', 'The Pi-hole cannot be reached.', 'Retry']
+      after "Retry", in 20 s {'GET history/clients': 1, 'GET history': 1, 'GET stats/summary': 1}
+      after "Retry": shield red; bar ['Living-room', '<test host>']; note []
+      after starting the app again {'GET history': 4, 'GET stats/summary': 4, 'GET dns/blocking': 4, 'GET history/clients': 4}
+      after starting again: shield red; bar ['Living-room', '<test host>']; note []
+
+== Journey H: LAN without validated internet
+      networks as Android sees them [('WIFI', True, False), ('WIFI', False, False), ('WIFI', False, False), ('CELLULAR|WIFI', False, False), ('WIFI', True, False), ('WIFI', False, False), ('WIFI', False, False), ('CELLULAR|WIFI|ETHERNET', True, False), ('CELLULAR|WIFI|ETHERNET', True, False), ('CELLULAR|WIFI|ETHERNET', True, False)] (transport, internet, validated)
+      Pi-hole on that network: shield green; bar ['Living-room', '<test host>']; note []
+      requests in 15 s {'GET stats/summary': 3, 'GET history/clients': 3, 'GET history': 3, 'GET dns/blocking': 3}
+      no network at all, 20 s: shield green; bar ['Disconnected from network', 'Disconnected from network', 'Living-room', '<test host>']; note []
+      arrived {}
+      network back: first request after [] s (the network itself needs a few)
+      network back: shield green; bar ['Disconnected from network', 'Disconnected from network', 'Living-room', '<test host>']; note []
+
+== Journey I: lifecycle
+      Home, 30 s {}
+
+
+== Journey H: LAN without validated internet
+      networks as Android sees them [('WIFI', True, False), ('WIFI', False, False), ('WIFI', False, False), ('CELLULAR|WIFI', False, False), ('WIFI', True, False), ('WIFI', False, False), ('WIFI', False, False), ('CELLULAR|WIFI|ETHERNET', True, False)] (transport, internet, validated)
+      Pi-hole on that network: shield green; bar ['Living-room', '<test host>']; note []
+      requests in 15 s {'GET history': 3, 'GET history/clients': 3, 'GET dns/blocking': 3, 'GET stats/summary': 3}
+      no network at all, 20 s: shield green; bar ['Living-room', '<test host>']; note []
+      arrived {}
+      network back: first request after [4.6] s (the network itself needs a few)
+      network back: shield green; bar ['Living-room', '<test host>']; note []
+
+== Journey I: lifecycle
+      Home, 30 s {'GET stats/summary': 6, 'GET history': 6, 'GET history/clients': 6, 'GET dns/blocking': 6}
+      in the background, 40 s: 4 requests, the last after [2.5] s
+      brought back, 13 s {'GET stats/summary': 3, 'GET history/clients': 3, 'GET dns/blocking': 3, 'GET history': 3}
+      foreground: shield green; bar ['Living-room', '<test host>']; note []
+      rotated 6 times in 20 s {'GET dns/blocking': 4, 'GET history': 4, 'GET history/clients': 4, 'GET stats/summary': 4}
+      Statistics, 20 s {'GET dns/blocking': 4, 'GET stats/query_types': 4}
+      Filters, 20 s {'GET dns/blocking': 4}
+      Logs, 20 s {'GET dns/blocking': 4, 'GET queries': 4}
+      Home, 20 s {'GET dns/blocking': 4, 'GET history': 4, 'GET history/clients': 4, 'GET stats/summary': 4}
+      switched 6 times {'A': 43, 'B': 27} | afterwards in 20 s: A {'GET history/clients': 4, 'GET dns/blocking': 4, 'GET stats/summary': 4, 'GET history': 4} B {}
+      after switching: shield green; bar ['Living-room', '<test host>']; note []
+      down: shield red; bar ['Living-room', '<test host>']; note ['Failed to fetch dashboard info', 'The Pi-hole cannot be reached.', 'Retry']
+      "Retry" tapped 12 times in 2.0 s {'GET history/clients': 12, 'GET stats/summary': 12, 'GET history': 12}
+      back: shield red; bar ['Living-room', '<test host>']; note ['Failed to fetch dashboard info', 'The Pi-hole cannot be reached.', 'Retry']
+
+== Work done: 60 s of Home, healthy
+      requests 48 {'GET stats/summary': 12, 'GET dns/blocking': 12, 'GET history': 12, 'GET history/clients': 12} | cpu ticks 172 | frames 12 | PSS kB 67188 | threads 43
+
+== Journey E: the password of Living-room was changed on the server
+      25 s after the change: shield red; bar ['Living-room', '<test host>']; note ['Failed to fetch dashboard info', 'The Pi-hole refused the password. Edit this connection and enter it again.', 'Retry']
+      sign-ins 1 requests {'GET stats/summary 401': 1, 'GET dns/blocking 401': 1, 'GET history/clients 401': 1, 'GET history 401': 1, 'POST auth 401': 1}
+      in the next 60 s: sign-ins 0 requests {}
+      airplane mode: shield green; bar ['Disconnected from network', 'Disconnected from network', 'Living-room', '<test host>']; note []
+      network back: shield red; bar ['Living-room', '<test host>']; note ['Failed to fetch dashboard info', 'The Pi-hole refused the password. Edit this connection and enter it again.', 'Retry']
+      network lost and back: sign-ins 0 requests {}
+      Office: shield green; bar ['Office', '<test host>']; note []
+      Office {}
+      back: shield red; bar ['Living-room', '<test host>']; note ['Failed to fetch dashboard info', 'The Pi-hole refused the password. Edit this connection and enter it again.', 'Retry']
+      sign-ins for Living-room since the change 1
+
+== the original password again
+      Living-room: shield no colour; bar []; note []
+
+
+Android 15 API 35
+install old-d-release
+Success
+form ['Living-room', '<test host>', '/api', '8101', '••••']
+ -> ['Total Queries', 'Total Queries', '(Clients: 1)', '14', 'Blocked Queries']
+form ['Office', '<test host>', '/api', '8102', '••••']
+ -> ['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office', 'Back']
+['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office', 'Back', 'Connections']
+
+== Memory after 40 visits of each screen and 20 switches
+      start 72779 [('Views', '11'), ('ViewRootImpl', '1'), ('AppContexts', '5'), ('Activities', '1'), ('Views', '0')]
+      end 99654 [('Views', '15'), ('ViewRootImpl', '1'), ('AppContexts', '5'), ('Activities', '1'), ('Views', '0')]
+      requests in 30 s {'GET dns/blocking': 6, 'GET history': 6, 'GET history/clients': 6, 'GET stats/summary': 6} {}

@@ -1,0 +1,593 @@
+Journeys of PA-1 Batch E: the app of Batch E (4a3648d)
+Release build signed with a throwaway key, Android 15 (API 35) emulator, two disposable Pi-holes ("Living-room" = A, "Office" = B).
+Written by the test script. "A holds", "A (...)" come from the Pi-hole itself; requests are counted by a proxy in front of each one.
+"note" is the text above old data, "bar" what the app bar says, also to a screen reader. "shield no colour" means grey.
+The address of the test host and the passwords are replaced. Error traces of the script's own proxy are left out.
+
+Android 15 API 35
+install new-f-release
+Success
+form ['Living-room', '<test host>', '/api', '8101', '••••']
+ -> ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries']
+form ['Office', '<test host>', '/api', '8102', '••••']
+ -> ['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office', 'Back']
+['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office', 'Back', 'Connections']
+
+== Journey A: outage of 25 s with blocking enabled
+      before: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      requests in 30 s while healthy {'GET history/clients': 6, 'GET dns/blocking': 6, 'GET stats/summary': 6, 'GET history': 6}
+      12 s into the outage: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      attempts during the outage {'GET history/clients': 6, 'GET stats/summary': 3, 'GET history': 3, 'GET dns/blocking': 3} [1.3, 6.8, 15.3]
+      requests after the return, without touching the phone, in 20 s {'GET history/clients': 3, 'GET history': 3, 'GET dns/blocking': 2, 'GET stats/summary': 2} first after [10.2]
+      after the return: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+== Journey B: outage of 25 s with blocking disabled
+      before: shield red; bar ['Blocking disabled', 'Living-room', 'Blocking disabled']; note []
+      requests in 30 s while healthy {'GET dns/blocking': 6, 'GET stats/summary': 6, 'GET history': 6, 'GET history/clients': 6}
+      12 s into the outage: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking disabled.', 'Living-room', 'Pi-hole unavailable · was off']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      attempts during the outage {'GET dns/blocking': 5, 'GET history': 3, 'GET stats/summary': 4, 'GET history/clients': 3} [2.4, 2.4, 2.5, 7.5, 17.1]
+      requests after the return, without touching the phone, in 20 s {'GET dns/blocking': 3, 'GET history': 2, 'GET stats/summary': 2, 'GET history/clients': 2} first after [8.8]
+      after the return: shield red; bar ['Blocking disabled', 'Living-room', 'Blocking disabled']; note []
+
+== Journey C: outage of 240 s
+        0 s: shield green; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+       15 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+       30 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+       44 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+       59 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 1 minute ago (1:45 AM)', 'Retry']
+       74 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 1 minute ago (1:45 AM)', 'Retry']
+       89 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 1 minute ago (1:45 AM)', 'Retry']
+      104 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 1 minute ago (1:45 AM)', 'Retry']
+      118 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 2 minutes ago (1:45 AM)', 'Retry']
+      133 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 2 minutes ago (1:45 AM)', 'Retry']
+      148 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 2 minutes ago (1:45 AM)', 'Retry']
+      163 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 2 minutes ago (1:45 AM)', 'Retry']
+      178 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 3 minutes ago (1:45 AM)', 'Retry']
+      193 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 3 minutes ago (1:45 AM)', 'Retry']
+      208 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 3 minutes ago (1:45 AM)', 'Retry']
+      222 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 3 minutes ago (1:45 AM)', 'Retry']
+      237 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated 4 minutes ago (1:45 AM)', 'Retry']
+      attempts for the status after [0.2, 0.2, 0.2, 5.4, 14.3, 33.9, 66.7, 121.7, 171.6, 220.4]
+      all attempts {'GET dns/blocking': 10, 'GET history': 9, 'GET stats/summary': 8, 'GET history/clients': 8}
+      recovered after [25.5] s
+      70 s later: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      requests in the first minute {'GET dns/blocking': 15, 'GET history': 14, 'GET stats/summary': 13, 'GET history/clients': 11}
+
+== Journey D: Living-room is down, Office is well
+      Living-room down: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      Office: shield green; bar ['Blocking enabled', 'Office', '<test host>']; note []
+      Office 30 s later: shield green; bar ['Blocking enabled', 'Office', '<test host>']; note []
+      in those 30 s: to Living-room {} to Office {'GET history': 7, 'GET dns/blocking': 7, 'GET history/clients': 7, 'GET stats/summary': 7}
+      back to Living-room, still down: shield no colour; bar ['Pi-hole unavailable', 'Living-room', 'Pi-hole unavailable']; note ['The dashboard could not be loaded', 'The Pi-hole cannot be reached. The app keeps trying.', 'Retry']
+      after its return: first request after [8.1]
+      15 s after its return: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+== Journey E: the password of Living-room was changed on the server
+      25 s after the change: shield no colour; bar ['Sign-in needed. Last known status: blocking enabled.', 'Living-room', 'Sign-in needed · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      sign-ins 1 requests {'GET history/clients 401': 1, 'GET dns/blocking 401': 1, 'GET stats/summary 401': 1, 'POST auth 401': 1, 'GET history 401': 1}
+      in the next 60 s: sign-ins 0 requests {}
+      airplane mode: shield no colour; bar ['Sign-in needed. Last known status: blocking enabled.', 'Living-room', 'Sign-in needed · was on']; note ['Not up to date', 'Last updated 1 minute ago (1:53 AM)', 'Retry']
+      network back: shield no colour; bar ['Sign-in needed. Last known status: blocking enabled.', 'Living-room', 'Sign-in needed · was on']; note ['Not up to date', 'Last updated 2 minutes ago (1:53 AM)', 'Retry']
+      network lost and back: sign-ins 0 requests {}
+      Office: shield green; bar ['Blocking enabled', 'Office', '<test host>']; note []
+      Office {'GET dns/blocking': 3, 'GET history/clients': 3, 'GET history': 3, 'GET stats/summary': 3}
+      back: shield no colour; bar ['Sign-in needed', 'Living-room', 'Sign-in needed']; note ['The dashboard could not be loaded', 'The Pi-hole refused to sign in. Check the password of this connection. With two-factor sign-in, use an app password.', 'Retry']
+      sign-ins for Living-room since the change 1
+      dialog ['Sign-in needed', 'The app could not sign in to Living-room. Check the password of this connection, or try again.', 'Edit connection', 'Retry', 'Cancel']
+      "Retry": sign-ins 1
+      after Retry: shield no colour; bar ['Sign-in needed', 'Living-room', 'Sign-in needed']; note ['The dashboard could not be loaded', 'The Pi-hole refused to sign in. Check the password of this connection. With two-factor sign-in, use an app password.', 'Retry']
+      form ['Living-room', '<test host>', '/api']
+      screen ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries', 'Blocked Queries']
+      after entering the new password: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      sign-ins 1 requests {'GET dns/blocking 401': 1, 'GET history 401': 1, 'GET history/clients 401': 1, 'GET stats/summary 401': 1, 'POST auth': 1, 'GET stats/summary': 6, 'GET history/clients': 6, 'GET dns/blocking': 6, 'GET history': 6}
+
+== the original password again
+      Living-room: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+
+== Journey F: the status cannot be read (503), but changes work
+      status cannot be read: shield no colour; bar ['Pi-hole unavailable', 'Living-room', 'Pi-hole unavailable']; note []
+      dialog ['Pi-hole unavailable', 'Whether Living-room is blocking now could not be confirmed. You can still attempt to change it.', 'Enable blocking', 'Disable blocking', 'Cancel']
+      changes sent by opening it []
+      then ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room', 'Cancel', 'Confirm']
+      after Confirm ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries', 'Blocked Queries', '0', 'Percent Blocked', 'Percent Blocked', '0.00%', 'Domains on Blocklist', 'Domains on Blocklist']
+      A ('disabled', 293) B ('enabled', None)
+      changes sent [(20.3, 'POST', 'dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')]
+      after a confirmed change, the status still cannot be read: shield no colour; bar ['Pi-hole unavailable', 'Living-room', 'Pi-hole unavailable']; note []
+      read again after [24.6]
+      status can be read again: shield red; bar ['Blocking disabled until 2:04 AM', 'Living-room', 'Blocking disabled · 03:48 left']; note []
+  the answer to a change is lost
+      screen ['Change not confirmed', 'Living-room', 'No confirmation. The change may have been made.', 'Close', 'Retry these']
+      A ('disabled', 289) B ('enabled', None)
+      changes sent in 70 s [(14.5, 'POST', 'dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')]
+      later: shield no colour; bar []; note ['Retry these']
+
+== Journey G: a timed change ends
+      8 s: shield red; bar ['Blocking disabled until 2:03 AM', 'Living-room', 'Blocking disabled · 00:37 left']; note []
+      51 s, no outage: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      status read after [1.4, 6.5, 12.0, 17.1, 22.1, 27.2, 32.2, 37.3, 42.3, 46.2, 51.2]
+  during an outage
+      12 s: shield red; bar ['Blocking disabled until 2:04 AM', 'Living-room', 'Blocking disabled · 00:32 left']; note []
+      25 s, down: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking disabled.', 'Living-room', 'Pi-hole unavailable · was off']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      55 s, down, the timer has ended: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking disabled, until a time that has passed.', 'Living-room', 'Pi-hole unavailable · was off']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      dialog ['Pi-hole unavailable', 'Whether Living-room is blocking now could not be confirmed. You can still attempt to change it.', 'Last known status: blocking disabled, until a time that has passed.', 'Enable blocking', 'Disable blocking', 'Cancel']
+      A ('enabled', None) B ('enabled', None)
+      read again after [22.3]
+      after the return: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+== Journey H: LAN without validated internet
+      networks as Android sees them [('WIFI', True, False), ('WIFI', False, False), ('WIFI', False, False), ('CELLULAR|WIFI', False, False), ('WIFI', True, False), ('WIFI', False, False), ('CELLULAR|WIFI|ETHERNET', True, False), ('CELLULAR|WIFI|ETHERNET', True, False), ('CELLULAR|WIFI|ETHERNET', True, False), ('CELLULAR|WIFI|ETHERNET', True, False), ('CELLULAR|WIFI|ETHERNET', True, False)] (transport, internet, validated)
+      Pi-hole on that network: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      requests in 15 s {'GET history/clients': 3, 'GET stats/summary': 3, 'GET dns/blocking': 3, 'GET history': 3}
+      no network at all, 20 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      arrived {}
+      network back: first request after [3.0] s (the network itself needs a few)
+      network back: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+== Journey I: lifecycle
+      Home, 30 s {'GET stats/summary': 6, 'GET dns/blocking': 6, 'GET history': 6, 'GET history/clients': 6}
+      in the background, 40 s: 4 requests, the last after [1.9] s
+      brought back, 13 s {'GET dns/blocking': 3, 'GET history/clients': 3, 'GET history': 3, 'GET stats/summary': 3}
+      foreground: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      rotated 6 times in 20 s {'GET dns/blocking': 4, 'GET history/clients': 4, 'GET stats/summary': 4, 'GET history': 4}
+      Statistics, 20 s {'GET dns/blocking': 4, 'GET stats/query_types': 4}
+      Filters, 20 s {'GET dns/blocking': 4}
+      Logs, 20 s {'GET dns/blocking': 4, 'GET queries': 4}
+      Home, 20 s {'GET stats/summary': 4, 'GET history': 4, 'GET history/clients': 4, 'GET dns/blocking': 4}
+      switched 6 times {'A': 40, 'B': 24} | afterwards in 20 s: A {'GET stats/summary': 4, 'GET history': 4, 'GET history/clients': 4, 'GET dns/blocking': 4} B {}
+      after switching: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      down: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      "Retry" tapped 12 times in 1.4 s {'GET history/clients': 1, 'GET history': 1, 'GET dns/blocking': 1, 'GET stats/summary': 1}
+      Pi-hole back after 80 s, "Retry" tapped once {'GET history': 1, 'GET history/clients': 1, 'GET stats/summary': 1, 'GET dns/blocking': 1}
+      3 s later: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+== Work done: 60 s of Home, healthy
+      requests 48 {'GET dns/blocking': 12, 'GET history': 12, 'GET stats/summary': 12, 'GET history/clients': 12} | cpu ticks 203 | frames 22 | PSS kB 69604 | threads 43
+
+== Memory after 40 visits of each screen and 20 switches
+      start 69319 [('Views', '9'), ('ViewRootImpl', '1'), ('AppContexts', '5'), ('Activities', '1'), ('Views', '0')]
+      end 90174 [('Views', '15'), ('ViewRootImpl', '1'), ('AppContexts', '5'), ('Activities', '1'), ('Views', '0')]
+      requests in 30 s {'GET dns/blocking': 6, 'GET history/clients': 6, 'GET stats/summary': 6, 'GET history': 6} {}
+
+
+#### The step with "Retry" on the build before df5d49b: the shield stays unavailable
+
+Android 15 API 35
+install new-e-release
+Success
+form ['Living-room', '<test host>', '/api', '8101', '••••']
+ -> ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries']
+form ['Office', '<test host>', '/api', '8102', '••••']
+ -> ['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office', 'Back']
+['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office', 'Back', 'Connections']
+
+== Journey I: lifecycle
+      Home, 30 s {'GET stats/summary': 6, 'GET dns/blocking': 6, 'GET history/clients': 6, 'GET history': 6}
+      in the background, 40 s: 4 requests, the last after [0.5] s
+      brought back, 13 s {'GET stats/summary': 3, 'GET history/clients': 3, 'GET history': 3, 'GET dns/blocking': 3}
+      foreground: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      rotated 6 times in 20 s {'GET stats/summary': 4, 'GET history': 4, 'GET dns/blocking': 4, 'GET history/clients': 4}
+      Statistics, 20 s {'GET dns/blocking': 4, 'GET stats/query_types': 4}
+      Filters, 20 s {'GET dns/blocking': 3}
+      Logs, 20 s {'GET dns/blocking': 4, 'GET queries': 4}
+      Home, 20 s {'GET history': 4, 'GET history/clients': 4, 'GET stats/summary': 4, 'GET dns/blocking': 4}
+      switched 6 times {'A': 40, 'B': 24} | afterwards in 20 s: A {'GET history/clients': 4, 'GET stats/summary': 4, 'GET history': 4, 'GET dns/blocking': 4} B {}
+      after switching: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      down: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      "Retry" tapped 12 times in 1.4 s {'GET stats/summary': 1, 'GET history': 1, 'GET history/clients': 1}
+      Pi-hole back after 80 s, "Retry" tapped once {'GET stats/summary': 1, 'GET history': 1, 'GET history/clients': 1}
+      3 s later: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note []
+
+
+#### Installed again on the final build: outages once more, the journeys of Batch D and the log
+
+In "airplane mode" below, "red" is the banner "Disconnected from network", which covers the measured place. The shield is grey, as its text says.
+In journey S only the data was slowed down, so "Blocking enabled" right after the switch is the answer of Office itself.
+
+Android 15 API 35
+install new-f-release
+Success
+form ['Living-room', '<test host>', '/api', '8101', '••••']
+ -> ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries']
+form ['Office', '<test host>', '/api', '8102', '••••']
+ -> ['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office', 'Back']
+['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office', 'Back', 'Connections']
+
+== Journey A: outage of 25 s with blocking enabled
+      before: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      requests in 30 s while healthy {'GET dns/blocking': 6, 'GET history': 6, 'GET history/clients': 6, 'GET stats/summary': 6}
+      12 s into the outage: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      attempts during the outage {'GET dns/blocking': 5, 'GET history': 3, 'GET history/clients': 3, 'GET stats/summary': 3} [1.0, 1.0, 1.0, 6.1, 15.0]
+      requests after the return, without touching the phone, in 20 s {'GET history': 3, 'GET dns/blocking': 3, 'GET stats/summary': 3, 'GET history/clients': 2} first after [8.6]
+      after the return: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+== Journey B: outage of 25 s with blocking disabled
+      before: shield red; bar ['Blocking disabled', 'Living-room', 'Blocking disabled']; note []
+      requests in 30 s while healthy {'GET stats/summary': 6, 'GET history': 6, 'GET history/clients': 6, 'GET dns/blocking': 6}
+      12 s into the outage: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking disabled.', 'Living-room', 'Pi-hole unavailable · was off']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      attempts during the outage {'GET dns/blocking': 5, 'GET history': 4, 'GET history/clients': 3, 'GET stats/summary': 3} [1.9, 1.9, 2.0, 7.2, 16.7]
+      requests after the return, without touching the phone, in 20 s {'GET dns/blocking': 3, 'GET history/clients': 3, 'GET history': 2, 'GET stats/summary': 2} first after [8.4]
+      after the return: shield red; bar ['Blocking disabled', 'Living-room', 'Blocking disabled']; note []
+
+== Journey D: Living-room is down, Office is well
+      Living-room down: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      Office: shield green; bar ['Blocking enabled', 'Office', '<test host>']; note []
+      Office 30 s later: shield green; bar ['Blocking enabled', 'Office', '<test host>']; note []
+      in those 30 s: to Living-room {} to Office {'GET stats/summary': 7, 'GET dns/blocking': 7, 'GET history': 7, 'GET history/clients': 7}
+      back to Living-room, still down: shield no colour; bar ['Pi-hole unavailable', 'Living-room', 'Pi-hole unavailable']; note ['The dashboard could not be loaded', 'The Pi-hole cannot be reached. The app keeps trying.', 'Retry']
+      after its return: first request after [7.6]
+      15 s after its return: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+== Journey E: the password of Living-room was changed on the server
+      25 s after the change: shield no colour; bar ['Sign-in needed. Last known status: blocking enabled.', 'Living-room', 'Sign-in needed · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      sign-ins 1 requests {'GET dns/blocking 401': 1, 'GET stats/summary 401': 1, 'POST auth 401': 1, 'GET history 401': 1}
+      in the next 60 s: sign-ins 0 requests {}
+      airplane mode: shield red; bar ['Disconnected from network', 'Disconnected from network', 'Sign-in needed. Last known status: blocking enabled.', 'Living-room', 'Sign-in needed · was on']; note ['Not up to date', 'Last updated 1 minute ago (3:23 AM)', 'Retry']
+      network back: shield no colour; bar ['Sign-in needed. Last known status: blocking enabled.', 'Living-room', 'Sign-in needed · was on']; note ['Not up to date', 'Last updated 2 minutes ago (3:23 AM)', 'Retry']
+      network lost and back: sign-ins 0 requests {}
+      Office: shield green; bar ['Blocking enabled', 'Office', '<test host>']; note []
+      Office {'GET stats/summary': 3, 'GET dns/blocking': 3, 'GET history': 3, 'GET history/clients': 3}
+      back: shield no colour; bar ['Sign-in needed', 'Living-room', 'Sign-in needed']; note ['The dashboard could not be loaded', 'The Pi-hole refused to sign in. Check the password of this connection. With two-factor sign-in, use an app password.', 'Retry']
+      sign-ins for Living-room since the change 1
+      dialog ['Sign-in needed', 'The app could not sign in to Living-room. Check the password of this connection, or try again.', 'Edit connection', 'Retry', 'Cancel']
+      "Retry": sign-ins 1
+      after Retry: shield no colour; bar ['Sign-in needed', 'Living-room', 'Sign-in needed']; note ['The dashboard could not be loaded', 'The Pi-hole refused to sign in. Check the password of this connection. With two-factor sign-in, use an app password.', 'Retry']
+      form ['Living-room', '<test host>', '/api']
+      screen ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries', 'Blocked Queries']
+      after entering the new password: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      sign-ins 1 requests {'GET dns/blocking 401': 1, 'GET history/clients 401': 1, 'GET history 401': 1, 'GET stats/summary 401': 1, 'POST auth': 1, 'GET dns/blocking': 6, 'GET history/clients': 6, 'GET history': 6, 'GET stats/summary': 6}
+
+== the original password again
+      Living-room: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+== Journey F: the status cannot be read (503), but changes work
+      status cannot be read: shield no colour; bar ['Pi-hole unavailable', 'Living-room', 'Pi-hole unavailable']; note []
+      dialog ['Pi-hole unavailable', 'Whether Living-room is blocking now could not be confirmed. You can still attempt to change it.', 'Enable blocking', 'Disable blocking', 'Cancel']
+      changes sent by opening it []
+      then ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room', 'Cancel', 'Confirm']
+      after Confirm ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries', 'Blocked Queries', '0', 'Percent Blocked', 'Percent Blocked', '0.00%', 'Domains on Blocklist', 'Domains on Blocklist']
+      A ('disabled', 293) B ('enabled', None)
+      changes sent [(20.6, 'POST', 'dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')]
+      after a confirmed change, the status still cannot be read: shield no colour; bar ['Pi-hole unavailable', 'Living-room', 'Pi-hole unavailable']; note []
+      read again after [23.3]
+      status can be read again: shield red; bar ['Blocking disabled until 3:34 AM', 'Living-room', 'Blocking disabled · 03:47 left']; note []
+  the answer to a change is lost
+      screen ['Change not confirmed', 'Living-room', 'No confirmation. The change may have been made.', 'Close', 'Retry these']
+      A ('disabled', 289) B ('enabled', None)
+      changes sent in 70 s [(14.7, 'POST', 'dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')]
+      later: shield no colour; bar []; note ['Retry these']
+
+== Journey H: LAN without validated internet
+      networks as Android sees them [('WIFI', True, False), ('WIFI', False, False), ('WIFI', False, False), ('CELLULAR|WIFI', False, False), ('WIFI', True, False), ('WIFI', False, False)] (transport, internet, validated)
+      Pi-hole on that network: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      requests in 15 s {'GET dns/blocking': 3, 'GET stats/summary': 3, 'GET history/clients': 3, 'GET history': 3}
+      no network at all, 20 s: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      arrived {}
+      network back: first request after [1.0] s (the network itself needs a few)
+      network back: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+
+== Journey A: Office is selected while it answers slowly, a rule of Living-room is still on the screen
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      switcher Office | rules on the screen: [] | ['Loading']
+      no rule of Living-room can be tapped
+      after the answer ['Office']
+      sent to A []
+      sent to B []
+
+== Journey L: a domain in the query log of Living-room, while Office is selected and answers slowly
+      log of Living-room has logged.example at (440, 724)
+      after tapping there: ['Loading', 'Blocking enabled', 'Office', '<test host>', 'Search logs', 'More options', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+      nothing of Living-room can be tapped
+      sent to A []
+      sent to B []
+
+== Journey B: adding a rule around a change of the selected Pi-hole
+      form while its groups load ['Add rule', 'On Living-room', 'Domain', 'Loading groups…', 'Comment', 'Add as regex', 'Cancel', 'Add']
+      "Add" can be tapped: ['false']
+      form ['Add rule', 'On Living-room', 'added.example', 'Domain', 'Default', 'Group', 'Comment', 'Add as regex', 'Cancel', 'Add']
+  after "Add" for Living-room
+      A holds added.example[Default] second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('POST', '/api/domains/deny/exact', '{\n    "domain": "added.example",\n    "comment": "",\n    "groups": [\n        0\n    ],\n    "enabled": true\n}')]
+      sent to B []
+      form opened right after selecting Office, whose rules have not arrived: ['Add rule', 'On Office', 'Domain', 'Default', 'Group', 'Comment', 'Add as regex', 'Cancel', 'Add']
+  after "Add"
+      A holds added.example[Default] second.example[Kids] shared.example[Default]
+      B holds added.example[Default] second.example[Guests] shared.example[Default]
+      sent to A []
+      sent to B [('POST', '/api/domains/deny/exact', '{\n    "domain": "added.example",\n    "comment": "",\n    "groups": [\n        0\n    ],\n    "enabled": true\n}')]
+      the selected Pi-hole cannot be changed while the form is open: the form covers the switcher
+
+== Journey C: changing the groups of a rule, with the same group numbers on both
+      groups A [(0, 'Default', True), (11, 'Kids', True), (12, 'Tablets', True)] B [(0, 'Default', True), (11, 'Guests', True), (12, 'Printers', True)]
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      details ['Filter rule', 'Pi-hole', 'Pi-hole', 'Living-room', 'Domain', 'Domain', 'second.example', 'Type', 'Type', 'Deny', 'Date Added', 'Date Added', '2026-12-24 03:37:22', 'Date Modified', 'Date Modified', '2026-12-24 03:37:22', 'Status', 'Status', 'Enabled', 'Group', 'Group', 'Kids', 'Comment', 'Comment', 'seed', 'Close', 'Edit', 'Delete rule']
+      groups offered ['Default', 'Kids', 'Tablets']
+      form ['second.example', 'Kids, Tablets', 'seed']
+  after "Update"
+      A holds second.example[Kids,Tablets] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/second.example', '{\n    "domain": "second.example",\n    "comment": "seed",\n    "groups": [\n        11,\n        12\n    ],\n    "enabled": true\n}')]
+      sent to B []
+
+== Journey D: Local DNS, the same record on both
+  before
+      A ['10.0.0.1 nas.home']
+      B ['10.0.0.1 nas.home']
+      screen ['nas.home', '10.0.0.1', 'Add local DNS record', 'Back', 'Local DNS']
+      form ['Add local DNS record', 'On Living-room', 'IP address', 'Domain', 'Cancel', 'Add']
+  added on Living-room
+      A ['10.0.0.1 nas.home', '10.0.0.9 new.home']
+      B ['10.0.0.1 nas.home']
+      sent to A [('PUT', '/api/config/dns%2Fhosts/10.0.0.9%20new.home', '')]
+      sent to B []
+      details ['Local DNS record', 'Pi-hole', 'Living-room', 'Domain', 'nas.home', 'IP address', '10.0.0.1', 'Cancel', 'Delete', 'Edit']
+  nas.home changed on Living-room
+      A ['10.0.0.9 new.home', '10.0.0.2 nas.home']
+      B ['10.0.0.1 nas.home']
+      sent to A [('PUT', '/api/config/dns%2Fhosts/10.0.0.2%20nas.home', ''), ('DELETE', '/api/config/dns%2Fhosts/10.0.0.1%20nas.home', '')]
+      sent to B []
+      asks ['Delete local DNS record', 'Delete nas.home from Living-room? This cannot be undone.', 'Delete']
+  nas.home deleted on Living-room
+      A ['10.0.0.9 new.home']
+      B ['10.0.0.1 nas.home']
+      sent to A [('DELETE', '/api/config/dns%2Fhosts/10.0.0.2%20nas.home', '')]
+      sent to B []
+      records shown for Office ['nas.home', '10.0.0.1', 'Add local DNS record', 'Back', 'Local DNS']
+      asks ['Delete local DNS record', 'Delete nas.home from Office? This cannot be undone.', 'Delete']
+  nas.home deleted on Office
+      A ['10.0.0.9 new.home']
+      B []
+      sent to A []
+      sent to B [('DELETE', '/api/config/dns%2Fhosts/10.0.0.1%20nas.home', '')]
+
+== Journey E2: Diagnosis, message 500 exists on both and means something else (written into both disposable databases)
+      A [(5, 'CONNECTION_ERROR', 'Connection error (8.8.8.8#53): failed to send UDP request (N'), (9, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac'), (500, 'RATE_LIMIT', 'Rate-limiting client of A for at least 30 seconds')]
+      B [(4, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac'), (500, 'RATE_LIMIT', 'Rate-limiting client of B for at least 30 seconds')]
+      details ['Diagnosis message', 'Pi-hole', 'Living-room', 'Type', 'RATE_LIMIT', 'Severity', 'Info', 'Message', 'Rate-limiting client of A for at least 30 seconds', 'Close', 'Dismiss']
+      asks ['Dismiss diagnosis message', 'Dismiss the RATE_LIMIT diagnosis message on Living-room?', 'Cancel', 'Dismiss']
+      A [(5, 'CONNECTION_ERROR', 'Connection error (8.8.8.8#53): failed to send UDP request (N'), (9, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac')]
+      B [(4, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac'), (500, 'RATE_LIMIT', 'Rate-limiting client of B for at least 30 seconds')]
+      sent to A [('DELETE', '/api/info/messages/500', '')]
+      sent to B []
+
+== Journey F: a chosen group is deleted on the server before the change is confirmed
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      groups offered ['Default', 'Kids', 'Tablets']
+      form ['second.example', 'Tablets', 'seed']
+      Tablets deleted on Living-room 204
+      dialog ['Edit rule', 'On Living-room', 'second.example', 'Domain', 'Group', 'No group is chosen. A rule without a group applies to no client.', 'seed', 'Comment', 'Enabled', 'Add as regex', 'The rule was saved, but not with all chosen groups. A group may have been removed from the Pi-hole. Choose the groups again.', 'Cancel', 'Update']
+  after "Update"
+      A holds second.example[] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/second.example', '{\n    "domain": "second.example",\n    "comment": "seed",\n    "groups": [\n        18\n    ],\n    "enabled": true\n}')]
+      sent to B []
+      groups offered ['Default', 'Kids']
+      chosen again ['second.example', 'Kids', 'seed']
+      screen ['shared.example', 'second.example']
+  after choosing again
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/second.example', '{\n    "domain": "second.example",\n    "comment": "seed",\n    "groups": [\n        17\n    ],\n    "enabled": true\n}')]
+      sent to B []
+
+
+== Journey H1: PHC-001, 004, 002, 069
+  before
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      asks ['Delete rule', 'Delete the rule for ^ad[0-9]+\\.x$ from Living-room? This cannot be undone.', 'Delete rule']
+  closed, then cancelled
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      sent to A []
+      sent to B []
+  deleted after 7 s without traffic, with a double tap
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      sent to A [('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', '')]
+      sent to B []
+  deleted on Office after its session ended
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default]
+      answers [('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', 401), ('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', 204)]
+      sent to A []
+      sent to B [('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', ''), ('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', '')]
+
+== Journey H2: PHC-005, 009, 070
+      dialog ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room', 'Cancel', 'Confirm']
+      A ('disabled', 296) B ('enabled', None)
+      sent to A [('POST', '/api/dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')]
+      sent to B []
+      Office cannot be reached: ['Not changed everywhere', 'Living-room', 'Blocking is off.', 'Office', 'No confirmation. The change may have been made.', 'Close', 'Retry these']
+      A ('disabled', 289) B ('enabled', None)
+      sent to A [('POST', '/api/dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')]
+      sent to B []
+      the answer of Office is lost: ['Not changed everywhere', 'Living-room', 'Blocking is off.', 'Office', 'No confirmation. The change may have been made.', 'Close', 'Retry these']
+      A ('disabled', 289) B ('disabled', 289)
+      changes sent to Office so far 1
+      Office before Retry ('disabled', 275) after ('disabled', 265) | changes sent to Office 1
+
+== Journey G: all connections, but their list cannot be read (a damaged third entry in the database of the app)
+      database: Living-room|1 Office|0 x|0
+      A ('enabled', None) B ('enabled', None)
+      dialog ['Nothing was changed', 'Your settings apply this to all Pi-holes, but the list of configured Pi-holes could not be loaded. Try again, or change only Living-room.', 'Cancel', 'Only Living-room', 'Retry']
+      after 3 s
+      sent to A []
+      sent to B []
+      after Retry ['Nothing was changed', 'Your settings apply this to all Pi-holes, but the list of configured Pi-holes could not be loaded. Try again, or change only Living-room.', 'Cancel', 'Only Living-room', 'Retry']
+      sent to A []
+      sent to B []
+      only selected ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room', 'Cancel', 'Confirm']
+      sent to A []
+      sent to B []
+      after Confirm
+      A ('disabled', 296) B ('enabled', None)
+      sent to A [('POST', '/api/dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')]
+      sent to B []
+
+
+== Journey S: Home and Statistics while Office is selected and answers slowly
+      Home  | Living-room showed ['Total Queries', 'Total Queries', '(Clients: 1)', '14', 'Blocked Queries', 'Blocked Queries', '0']
+         right after the switch: ['Loading', 'Blocking enabled'] | of the old Pi-hole still there: ['Blocking enabled']
+      Statistics Queries | Living-room showed ['Query Types', 'A (IPv4)', '92.8%', 'PTR', '7.1%', 'Blocking enabled']
+         right after the switch: ['Loading', 'Blocking enabled'] | of the old Pi-hole still there: ['Blocking enabled']
+      Statistics Servers | Living-room showed ['Forward Destinations', 'cache', '100%', 'blocklist', '0%', 'Blocking enabled']
+         right after the switch: ['Loading', 'Blocking enabled'] | of the old Pi-hole still there: ['Blocking enabled']
+      Statistics Domains | Living-room showed ['Top Permitted', 'Top Permitted', 'only-a.example', 'Requests:', '12', '85.71 %', '1.0.0.127.in-addr.arpa']
+         right after the switch: ['Loading', 'Blocking enabled'] | of the old Pi-hole still there: ['Blocking enabled']
+      Statistics Clients | Living-room showed ['Top Clients (all)', 'Top Clients (all)', 'localhost|127.0.0.1', 'Requests:', '14', '100.0 %', 'Blocking enabled']
+         right after the switch: ['Loading', 'Blocking enabled'] | of the old Pi-hole still there: ['Blocking enabled']
+      sent to A []
+      sent to B []
+
+== Journey M: several at once
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      selected ['Allow List', 'Allow List', 'Deny List', 'Deny List']
+      asks ['Delete selected rules', 'Delete the 2 selected rules from Living-room? This cannot be undone.', 'Delete rules']
+  two rules deleted on Living-room, with a double tap
+      A holds
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('DELETE', '/api/domains/deny/exact/shared.example', ''), ('DELETE', '/api/domains/deny/exact/second.example', '')]
+      sent to B []
+  Local DNS before
+      A ['10.0.0.1 nas.home', '10.0.0.3 tv.home']
+      B ['10.0.0.1 nas.home', '10.0.0.3 tv.home']
+      asks ['Delete selected local DNS records', 'Delete the 2 selected local DNS records from Living-room? This cannot be undone.', 'Delete']
+  two records deleted on Living-room
+      A []
+      B ['10.0.0.1 nas.home', '10.0.0.3 tv.home']
+      sent to A [('DELETE', '/api/config/dns%2Fhosts/10.0.0.1%20nas.home', ''), ('DELETE', '/api/config/dns%2Fhosts/10.0.0.3%20tv.home', '')]
+      sent to B []
+  messages
+      A [(11, 'CONNECTION_ERROR'), (13, 'LIST'), (600, 'RATE_LIMIT'), (601, 'LOAD')]
+      B [(500, 'RATE_LIMIT'), (504, 'LIST'), (600, 'RATE_LIMIT'), (601, 'LOAD')]
+      asks ['Dismiss selected diagnosis messages', 'Dismiss the 2 selected diagnosis messages on Living-room?', 'Cancel', 'Dismiss']
+      A [(11, 'CONNECTION_ERROR'), (13, 'LIST')]
+      B [(500, 'RATE_LIMIT'), (504, 'LIST'), (600, 'RATE_LIMIT'), (601, 'LOAD')]
+      sent to A [('DELETE', '/api/info/messages/600,601', '')]
+      sent to B []
+
+== Journey R: replacing a rule by one with another text, the original exists on both
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+  after "Update"
+      A holds shared.example[Default] third.example[Kids]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('POST', '/api/domains/deny/exact', '{\n    "domain": "third.example",\n    "comment": "seed",\n    "groups": [\n        29\n    ],\n    "enabled": true\n}'), ('DELETE', '/api/domains/deny/exact/second.example', '')]
+      sent to B []
+
+== Log: lines 109739 of the running app 102
+      '<password A>': app 0, all 0 []
+      '<changed password>': app 0, all 0 []
+      '<password B>': app 0, all 0 []
+      '<test host>': app 0, all 0 []
+      '8101': app 0, all 1 ['D/CoreBackPreview(  587): Window{599880b u0 Splash Screen eu.wedgess.piholecontrol}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IO']
+      '8102': app 0, all 0 []
+      '.example': app 0, all 0 []
+      'nas.home': app 0, all 0 []
+      'Living-room': app 0, all 0 []
+      'Office': app 0, all 0 []
+      'Kids': app 0, all 1 ["W/.apps.wellbeing( 1420): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/KidsSupervisionStub/KidsSupervisionStub.apk' with 1 weak refere"]
+      'Tablets': app 0, all 0 []
+      'Guests': app 0, all 0 []
+      'ad[0-9]': app 0, all 0 []
+      'ad%5B0': app 0, all 0 []
+      'X-FTL': app 0, all 0 []
+      '"sid"': app 0, all 0 []
+      'FOREIGN KEY': app 0, all 0 []
+      crashes 0
+
+
+Installed file and versions:
+c10b584e88d52bb22683e76ef5fde41c97396809148232b107feec778da88b92  /output/new-f-release.apk
+c10b584e88d52bb22683e76ef5fde41c97396809148232b107feec778da88b92  installed on the emulator
+Core version is v6.6 (Latest: N/A)
+Web version is v6.6.1 (Latest: N/A)
+FTL version is v6.9 (Latest: N/A)
+
+
+#### Instrumented tests, debug build
+
+Success
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+instrumentation:eu.wedgess.piholecontrol.test/androidx.test.runner.AndroidJUnitRunner (target=eu.wedgess.piholecontrol)
+INSTRUMENTATION_STATUS: class=eu.wedgess.piholecontrol.ExampleInstrumentedTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+eu.wedgess.piholecontrol.ExampleInstrumentedTest:
+INSTRUMENTATION_STATUS: test=useAppContext
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=eu.wedgess.piholecontrol.ExampleInstrumentedTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=useAppContext
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=eu.wedgess.piholecontrol.presentation.compose.EmptyContentTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+eu.wedgess.piholecontrol.presentation.compose.EmptyContentTest:
+INSTRUMENTATION_STATUS: test=emptyContent_displays_icon_and_title_only
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=eu.wedgess.piholecontrol.presentation.compose.EmptyContentTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=emptyContent_displays_icon_and_title_only
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=eu.wedgess.piholecontrol.presentation.compose.EmptyContentTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=emptyContent_displays_icon_title_and_subtitle
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=eu.wedgess.piholecontrol.presentation.compose.EmptyContentTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=emptyContent_displays_icon_title_and_subtitle
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=eu.wedgess.piholecontrol.presentation.compose.EmptyContentTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=emptyContent_displays_icon_with_error_color
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=eu.wedgess.piholecontrol.presentation.compose.EmptyContentTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=4
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=emptyContent_displays_icon_with_error_color
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 4.281
+
+OK (4 tests)
+
+
+INSTRUMENTATION_CODE: -1
