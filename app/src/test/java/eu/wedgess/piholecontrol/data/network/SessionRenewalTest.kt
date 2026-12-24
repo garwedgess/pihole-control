@@ -209,6 +209,21 @@ class SessionRenewalTest {
     }
 
     @Test
+    fun `a session that cannot be stored is ended on the Pi-hole`() = runTest {
+        inMemoryDatabase.driver.execute(
+            null,
+            "CREATE TRIGGER refuse_session BEFORE UPDATE OF EncryptedSid ON Connection " +
+                "BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+            0
+        )
+
+        repeat(2) { assertThat(statusApi.fetchStatus(livingRoomConnection).isFailure).isTrue() }
+
+        assertThat(livingRoom.signIns.get()).isEqualTo(2)
+        assertThat(livingRoom.sessions).isEmpty()
+    }
+
+    @Test
     fun `correcting the password in the connection restores it`() = runTest {
         livingRoom.password = "changed-on-the-server"
         statusApi.fetchStatus(livingRoomConnection)

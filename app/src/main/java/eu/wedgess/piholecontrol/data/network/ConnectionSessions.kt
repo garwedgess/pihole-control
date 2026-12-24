@@ -90,9 +90,15 @@ class ConnectionSessions @Inject constructor(
         val newSessionId = authApiService.generateSessionId(connection)
             .getOrElse { throw rememberIfRefused(connection, it) }
             .session.sid.orEmpty()
-        if (!connectionDao.storeSession(connection, newSessionId)) throw ConnectionChanged()
+        if (!store(connection, newSessionId)) throw ConnectionChanged()
         return newSessionId
     }
+
+    /** A session that could not be written is never used again, so it must not keep one of the Pi-hole's places. */
+    private suspend fun store(connection: ConnectionEntity, sessionId: String): Boolean =
+        resultOf { connectionDao.storeSession(connection, sessionId) }
+            .onFailure { if (sessionId.isNotEmpty()) authApiService.endSession(connection, sessionId) }
+            .getOrThrow()
 
     /** Nothing is sent with passwords that cannot be used, also not without them. */
     private fun requireUsablePasswords(connection: ConnectionEntity) {
