@@ -7,8 +7,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.platform.LocalContext
-import com.jakewharton.threetenabp.AndroidThreeTen
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
@@ -24,15 +22,18 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.ProvideVicoTheme
+import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
 import eu.wedgess.piholecontrol.domain.model.OverTimeEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
+import eu.wedgess.piholecontrol.presentation.dashboard.model.ChartTimeline
 import eu.wedgess.piholecontrol.presentation.dashboard.model.LineChartInfo
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+import eu.wedgess.piholecontrol.utils.rememberClockFormat
 import eu.wedgess.piholecontrol.utils.vico.rememberMarker
-import eu.wedgess.piholecontrol.utils.vico.xDisplayValuesKey
-import eu.wedgess.piholecontrol.utils.vico.yDisplayLabelsKey
+import eu.wedgess.piholecontrol.utils.vico.seriesNamesKey
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 @Composable
 fun LineChart(
@@ -40,38 +41,30 @@ fun LineChart(
     modifier: Modifier = Modifier
 ) {
     // Vico rejects empty series, which a Pi-hole without any recent queries returns
-    val dataList = remember(data) { data.filter { it.entries.any() } }
-    val entries = remember(dataList) { dataList.map { it.entries.toList() } }
-    val colors = dataList.map { it.color() }
-    val xDisplayValues = remember(entries) {
-        entries.firstOrNull()
-            .orEmpty()
-            .associate { it.x.roundToInt() to (it.xDisplayValue ?: it.x.roundToInt().toString()) }
-    }
-    val yDisplayLabels = remember(entries) {
-        entries.map { series -> series.firstOrNull()?.yLabel }
-    }
-    val horizontalLabelSpacing = remember(entries) {
-        maxOf(entries.maxOfOrNull { it.size }?.div(HORIZONTAL_AXIS_LABEL_COUNT) ?: 1, 1)
-    }
+    val series = remember(data) { data.filter { it.samples.isNotEmpty() } }
+    val samples = remember(series) { series.map { it.samples } }
+    val timeline = remember(samples) { ChartTimeline.of(samples.firstOrNull().orEmpty()) }
+    val colors = series.map { it.color() }
+    val names = series.map { it.title.asString() }
+    val clockFormat = rememberClockFormat()
 
     val chartModelProducer = remember { CartesianChartModelProducer() }
 
-    LaunchedEffect(entries, xDisplayValues, yDisplayLabels) {
+    LaunchedEffect(samples, timeline, names) {
         chartModelProducer.runTransaction {
-            if (entries.isNotEmpty()) {
+            if (samples.isNotEmpty()) {
                 lineModel {
-                    entries.forEach { series ->
+                    samples.forEach { ofOneSeries ->
                         series(
-                            x = series.map { it.x },
-                            y = series.map { it.y }
+                            x = ofOneSeries.map { it.timestamp },
+                            y = ofOneSeries.map { it.hits }
                         )
                     }
                 }
             }
             extras {
-                it[xDisplayValuesKey] = xDisplayValues
-                it[yDisplayLabelsKey] = yDisplayLabels
+                it[timelineKey] = timeline
+                it[seriesNamesKey] = names
             }
         }
     }
@@ -102,19 +95,15 @@ fun LineChart(
                 ),
                 bottomAxis = HorizontalAxis.rememberBottom(
                     tick = null,
-                    itemPlacer = remember(horizontalLabelSpacing) {
+                    itemPlacer = remember {
                         HorizontalAxis.ItemPlacer.aligned(
-                            spacing = { horizontalLabelSpacing },
+                            spacing = { it[timelineKey].stepsBetweenLabels(HORIZONTAL_AXIS_LABEL_COUNT) },
                             addExtremeLabelPadding = false
                         )
                     },
                     guideline = null,
-                    valueFormatter = remember {
-                        CartesianValueFormatter { context, value, _ ->
-                            context.model.extraStore.getOrNull(xDisplayValuesKey)
-                                ?.get(value.roundToInt())
-                                ?: value.roundToInt().toString()
-                        }
+                    valueFormatter = remember(clockFormat) {
+                        CartesianValueFormatter { _, timestamp, _ -> clockFormat.format(timestamp.roundToLong()) }
                     }
                 ),
                 startAxis = VerticalAxis.rememberStart(
@@ -126,8 +115,8 @@ fun LineChart(
                         CartesianValueFormatter { _, value, _ -> value.roundToInt().toString() }
                     }
                 ),
-                marker = rememberMarker(),
-                getXStep = { _, _, _ -> 1.0 }
+                marker = rememberMarker(clockFormat),
+                getXStep = { model, _, _ -> model.extraStore[timelineKey].stepSeconds.toDouble() }
             ),
             modelProducer = chartModelProducer,
             scrollState = rememberVicoScrollState(scrollEnabled = false),
@@ -137,13 +126,14 @@ fun LineChart(
     }
 }
 
+/** Changes together with the samples that it describes. */
+private val timelineKey = ExtraStore.Key<ChartTimeline>()
 private const val HORIZONTAL_AXIS_LABEL_COUNT = 6
 private const val VERTICAL_AXIS_LABEL_COUNT = 5
 
 @ThemePreview
 @Composable
 private fun LineChartPreview() {
-    AndroidThreeTen.init(LocalContext.current)
     PiHoleControlTheme {
         Surface {
             LineChart(
