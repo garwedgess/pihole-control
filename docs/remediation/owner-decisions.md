@@ -2,6 +2,31 @@
 
 Decisions about findings and the order of work, newest first. The audit itself does not change.
 
+## 24 December 2026, before Batch F1
+
+| Subject | Decision |
+|---|---|
+| Release verdict | Stays **HOLD** |
+| PHC-014 | **Accepted** after its independent review, with the documented limitations |
+| PHC-029 | **Accepted** after its independent review. It keeps the reassessed severity P1; the audit keeps P2 |
+| PHC-007, PHC-008, PHC-015 | Provisionally accepted, subject to an independent review of Batch E. PHC-015 is closed only if every applicable requirement of the original finding is met |
+| PHC-085, PHC-086, PHC-087 | Accepted, subject to their documented evidence |
+| PHC-088 | Stays open. It has to be checked whether it affects Batch F1 |
+| Batch F | Two batches. **F1:** PHC-013, the rest of PHC-023, PHC-006, PHC-010, PHC-030. **F2:** PHC-016 and PHC-017, directly after F1, subject to review and authorisation |
+| Editing a connection | A change of the address or the sign-in is tried before it is saved. There is no "save anyway" unless the owner approves one. A new name alone needs no network |
+| Unused group code | Removed, once it is verified that nothing uses it |
+| Shared development lock | Approved in principle. The public description names no other project. Adoption in other projects needs its own authorisation |
+
+### Still open
+
+| Question | From | What waits for it |
+|---|---|---|
+| Do connections with "Trust all certificates" stop after the update until their certificate is approved? | Batch F proposal | Batch F2 only |
+| The realm field: repair or remove? | Batch F proposal | PHC-021 only |
+| May Pi-hole Control take the shared lock as a separate small change? | Lock plan | That change only |
+| Which project adopts the lock next, and who changes it? | Lock plan | Adoption elsewhere |
+| Give up at once when the lock is taken, or wait up to half an hour? | Lock plan | The default value only |
+
 ## 23 December 2026, before Batch E
 
 | Subject | Decision |

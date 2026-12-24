@@ -30,7 +30,7 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-011](../audit/13-findings-register.md#phc-011) | P1 | Bottom navigation hides on screens that do not scroll, and can disappear completely | Accepted | `2ceea32` | Accepted by the owner |
 | [PHC-012](../audit/13-findings-register.md#phc-012) | P1 | The refresh interval dialog crashes on empty input and accepts 0 | Accepted | `58058ec` | Accepted by the owner |
 | [PHC-013](../audit/13-findings-register.md#phc-013) | P1 | The connection form crashes on an empty port and rejects valid hosts | Open | – | – |
-| [PHC-014](../audit/13-findings-register.md#phc-014) | P1 | A rule can be saved with no group, so it applies to nobody | Verified | `7a02571`, `53e5486` | Provisionally accepted by the owner. Review of Batch D: accepted with documented limitations |
+| [PHC-014](../audit/13-findings-register.md#phc-014) | P1 | A rule can be saved with no group, so it applies to nobody | Accepted | `7a02571`, `53e5486` | Accepted by the owner with documented limitations |
 | [PHC-015](../audit/13-findings-register.md#phc-015) | P1 | Offline, a newly selected instance shows the previous instance's data | Verified | `5e50b14`, `05b3595`, `5a1c40e` | Awaiting review |
 | [PHC-016](../audit/13-findings-register.md#phc-016) | P1 | Pi-hole and proxy passwords are stored in clear text | Open | – | – |
 | [PHC-017](../audit/13-findings-register.md#phc-017) | P1 | "Trust all certificates" removes all protection from HTTPS | Open | – | – |
@@ -45,7 +45,7 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-026](../audit/13-findings-register.md#phc-026) | P2 | Filter, search and date controls depend on the log having loaded | Open | – | – |
 | [PHC-027](../audit/13-findings-register.md#phc-027) | P2 | Top-list percentages are shares of the list, not of all queries | Open | – | – |
 | [PHC-028](../audit/13-findings-register.md#phc-028) | P2 | Edits and bulk deletes can half-finish | Partially resolved | `8e76a07`, `7a02571` | Awaiting review |
-| [PHC-029](../audit/13-findings-register.md#phc-029) | P2 | Changes are not tied to the instance they were chosen on | Verified | `386ad2a`, `c37e707`, `05b3595`, `7a02571` | Reassessed to **P1** by the owner; provisionally accepted. Review of Batch D: accepted |
+| [PHC-029](../audit/13-findings-register.md#phc-029) | P2 | Changes are not tied to the instance they were chosen on | Accepted | `386ad2a`, `c37e707`, `05b3595`, `7a02571` | Accepted by the owner; reassessed to **P1** |
 | [PHC-030](../audit/13-findings-register.md#phc-030) | P2 | Group requests cannot renew an expired session | Partially resolved | `72f01a0` | Awaiting review |
 | [PHC-031](../audit/13-findings-register.md#phc-031) | P2 | Charts are hard to tell apart and silent to TalkBack | Open | – | – |
 | [PHC-032](../audit/13-findings-register.md#phc-032) | P2 | Key controls have no name for screen readers | Partially resolved | `e0b76f6` | Awaiting review |

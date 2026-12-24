@@ -18,15 +18,15 @@
       "Accepted": 3
     },
     "P1": {
-      "Accepted": 6,
+      "Accepted": 7,
       "Open": 5,
-      "Verified": 4
+      "Verified": 3
     },
     "P2": {
       "Open": 20,
       "Partially resolved": 8,
-      "Verified": 4,
-      "Accepted": 6,
+      "Accepted": 7,
+      "Verified": 3,
       "Implemented": 3
     },
     "P3": {
@@ -214,14 +214,14 @@
       "severity": "P1",
       "title": "A rule can be saved with no group, so it applies to nobody",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "7a02571",
         "53e5486"
       ],
       "remaining": "Pi-hole saves a rule and its groups in two steps. The app reports a rule saved without a group and cannot prevent it.",
       "acceptanceReview": "Batch D review: Accepted with documented limitations",
-      "ownerDecision": "Provisionally accepted, subject to the Batch D review"
+      "ownerDecision": "Accepted with documented limitations"
     },
     {
       "id": "PHC-015",
@@ -400,7 +400,7 @@
       "severity": "P2",
       "title": "Changes are not tied to the instance they were chosen on",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "386ad2a",
         "c37e707",
@@ -409,7 +409,7 @@
       ],
       "remaining": null,
       "acceptanceReview": "Batch D review: Accepted",
-      "ownerDecision": "Reassessed from P2 to P1. Provisionally accepted, subject to the Batch D review",
+      "ownerDecision": "Accepted. Reassessed from P2 to P1; the audit keeps P2",
       "remediationSeverity": "P1"
     },
     {
