@@ -382,6 +382,33 @@ class SaveConnectionTest {
     }
 
     @Test
+    fun `a new name does not overwrite a connection that was changed elsewhere`(): Unit = runBlocking {
+        val form = editing(home)
+        piHoles.edit(home.copy(name = "Changed elsewhere"))
+
+        form.on(Event.OnNameChanged("New name"), Event.SaveConnection)
+
+        assertThat(form.awaitFailure()).isEqualTo(R.string.connection_failure_changed)
+        assertThat(stored(home).Name).isEqualTo("Changed elsewhere")
+    }
+
+    @Test
+    fun `a new connection that cannot be written keeps the form and ends its session`(): Unit = runBlocking {
+        val cannotWrite = object : ConnectionRepository by piHoles.connections {
+            override suspend fun insert(connection: ConnectionEntity, sessionId: String) =
+                Result.failure<Unit>(IllegalStateException("disk full"))
+        }
+        val form = form(repository = cannotWrite)
+        form.enter(newPiHole.connection())
+
+        form.on(Event.OnNameChanged("Attic"), Event.SaveConnection)
+        form.awaitFailure()
+
+        assertThat(form.uiState.value.input.name).isEqualTo("Attic")
+        assertThat(newPiHole.sessions).isEmpty()
+    }
+
+    @Test
     fun `the saved connection goes on working during a test`(): Unit = runBlocking {
         testing()
 
