@@ -500,15 +500,28 @@ class SessionRenewalTest {
     }
 
     @Test
-    fun `a redirect on the same server is followed`() = runTest {
+    fun `a redirect that only adds a slash is followed`() = runTest {
+        livingRoom.answerInstead = {
+            MockResponse.Builder().code(308).addHeader("Location", "/api/dns/blocking/").build()
+                .takeIf { _ -> it.url.encodedPath == "/api/dns/blocking" }
+        }
+
+        statusApi.fetchStatus(livingRoomConnection)
+
+        assertThat(livingRoom.requests).contains("GET /api/dns/blocking/ session-of-living-room-1")
+    }
+
+    /** Another path can be another service behind the same proxy. */
+    @Test
+    fun `a redirect to another path on the same server is not followed with the session`() = runTest {
         livingRoom.answerInstead = {
             MockResponse.Builder().code(308).addHeader("Location", "/moved/api/dns/blocking").build()
                 .takeIf { _ -> it.url.encodedPath == "/api/dns/blocking" }
         }
 
-        assertThat(statusApi.fetchStatus(livingRoomConnection).isSuccess).isTrue()
+        assertThat(statusApi.fetchStatus(livingRoomConnection).isSuccess).isFalse()
 
-        assertThat(livingRoom.requests).contains("GET /moved/api/dns/blocking session-of-living-room-1")
+        assertThat(livingRoom.requests.filter { "/moved/" in it }).isEmpty()
     }
 
     private fun httpClient(okHttpClient: OkHttpClient) =

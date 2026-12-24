@@ -11,8 +11,9 @@ import okio.IOException
  *
  * - OkHttp repeats a request when a connection breaks. For a change that may already have been made, it must not.
  *   A connection that the Pi-hole closed while it was idle would then fail the change, so a change gets a new one.
- * - Ktor follows redirects with the same headers and body, so a redirect to another server would hand it the session or
- *   the password. Only a move to HTTPS on the same host is allowed.
+ * - Ktor follows redirects with the same headers and body, so a redirect elsewhere would hand it the session or the
+ *   password. It may only add or drop a trailing slash, or move to HTTPS on the same host. Another path can be another
+ *   service behind the same proxy, so that is refused too.
  */
 object RequestSafetyInterceptor : Interceptor {
 
@@ -21,19 +22,25 @@ object RequestSafetyInterceptor : Interceptor {
         val isChange = request.method != "GET"
         if (isChange) chain.connectionPool.evictAll()
         val response = chain.withRetryOnConnectionFailure(!isChange).proceed(request)
-        if (response.isRedirectToAnotherServer(request)) {
+        if (response.isRedirectElsewhere(request)) {
             response.close()
-            throw IOException("Redirect to another server refused")
+            throw IOException("Redirect to another address refused")
         }
         return response
     }
 
-    private fun Response.isRedirectToAnotherServer(request: Request): Boolean {
+    private fun Response.isRedirectElsewhere(request: Request): Boolean {
         if (!isRedirect) return false
         val target = header("Location")?.let(request.url::resolve) ?: return false
-        return !request.url.isSameServerAs(target)
+        return !request.url.isSameServerAs(target) || !request.url.isSamePathAs(target)
     }
 
-    private fun HttpUrl.isSameServerAs(target: HttpUrl): Boolean =
-        host == target.host && (port == target.port || (!isHttps && target.isHttps))
+    /** From HTTPS only to the same port over HTTPS. From HTTP also to HTTPS, on any port. */
+    private fun HttpUrl.isSameServerAs(target: HttpUrl): Boolean {
+        if (host != target.host) return false
+        return if (isHttps) target.isHttps && port == target.port else target.isHttps || port == target.port
+    }
+
+    private fun HttpUrl.isSamePathAs(target: HttpUrl): Boolean =
+        encodedPath.removeSuffix("/") == target.encodedPath.removeSuffix("/")
 }

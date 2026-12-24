@@ -31,8 +31,13 @@ class RequestSafetyInterceptorTest {
     }
 
     @Test
-    fun `a redirect may stay on the server or move to HTTPS on the same host`() {
-        listOf("/api/auth/", "http://192.0.2.1/other", "https://192.0.2.1/api", "https://192.0.2.1:8443/api").forEach {
+    fun `a redirect may add or drop a trailing slash and move to HTTPS on the same host`() {
+        listOf(
+            "/api/auth/",
+            "http://192.0.2.1/api/auth?again=1",
+            "https://192.0.2.1/api/auth",
+            "https://192.0.2.1:8443/api/auth/"
+        ).forEach {
             assertThat(answerOf("http://192.0.2.1/api/auth", location = it).code).isEqualTo(307)
         }
     }
@@ -43,10 +48,19 @@ class RequestSafetyInterceptorTest {
             "http://192.0.2.1/api" to "http://192.0.2.2/api",
             "http://192.0.2.1/api/" to "http://192.0.2.1:8080/api",
             "https://192.0.2.1/api" to "http://192.0.2.1/api",
+            "https://192.0.2.1:8443/api" to "http://192.0.2.1:8443/api",
             "https://192.0.2.1/api/" to "https://192.0.2.1:8443/api",
             "https://192.0.2.1/" to "//192.0.2.2/api"
         ).forEach { (url, location) ->
-            assertThrows(IOException::class.java) { answerOf(url, location = location) }
+            assertThrows(url, IOException::class.java) { answerOf(url, location = location) }
+        }
+    }
+
+    /** A proxy can serve other things beside the Pi-hole, which must not be handed its session or password. */
+    @Test
+    fun `a redirect to another path on the same server is refused`() {
+        listOf("/other", "https://192.0.2.1/other/api/auth", "/api", "/api/auth/more").forEach {
+            assertThrows(it, IOException::class.java) { answerOf("http://192.0.2.1/api/auth", location = it) }
         }
     }
 
