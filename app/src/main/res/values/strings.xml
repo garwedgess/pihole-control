@@ -415,6 +415,12 @@
     <string name="network_disconnected">Disconnected from network</string>
     <string name="connection_dialog_title_saving_failed">Not saved</string>
     <string name="connection_loading_dialog_testing_message">Testing the connection&#8230;</string>
+    <string name="connection_failure_password_not_stored">This phone could not store the password safely, so nothing was saved. Try again.</string>
+    <string name="refresh_failure_credentials_unavailable">The saved password cannot be used, so nothing was sent. Open the connection and enter it again.</string>
+    <string name="connection_credentials_not_yet_secured">The password of this connection could not be encrypted yet. It is not used. Enter it again and update, or delete it.</string>
+    <string name="connection_credentials_unreadable">The saved password can no longer be read on this phone. Enter it again, and the password of the proxy if it has one.</string>
+    <string name="connection_credentials_temporarily_unavailable">The phone could not open the saved password just now. Try again, or enter it again.</string>
+    <string name="connection_credentials_delete_old">Delete the old password</string>
     <string name="connection_failure_changed">This connection was changed or removed in the meantime. Go back and open it again.</string>
     <string name="connection_failure_sign_in_refused">The Pi-hole refused to sign in. Check the password. With two-factor sign-in, use an app password.</string>
     <string name="connection_failure_authentication_required">The server wants a sign-in before the Pi-hole can be reached. Check the Basic Auth settings.</string>

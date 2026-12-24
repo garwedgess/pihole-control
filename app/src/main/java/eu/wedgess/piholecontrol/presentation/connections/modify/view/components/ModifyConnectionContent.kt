@@ -83,6 +83,13 @@ fun ModifyConnectionContent(
             onValueChanged = { onEvent(ModifyConnectionsContract.Event.OnPortChanged(it)) }
         )
 
+        uiState.currentConnection?.credentialProblem?.let { problem ->
+            CredentialProblemNote(
+                problem = problem,
+                onDeleteClearText = { onEvent(ModifyConnectionsContract.Event.DeleteClearTextPasswords) }
+            )
+        }
+
         PasswordTextField(
             label = stringResource(R.string.modify_connection_label_password),
             value = uiState.input.password,

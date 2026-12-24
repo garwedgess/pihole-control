@@ -3,6 +3,7 @@ package eu.wedgess.piholecontrol.domain.model
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.model.responses.ApiErrorResponse
 import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsUnavailable
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.SignInRefused
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.UnexpectedAnswer
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.Unreachable
@@ -73,5 +74,14 @@ class RefreshFailureTest {
         first.initCause(second)
 
         assertThat(first.toRefreshFailure().reason).isEqualTo(Reason.Unknown)
+    }
+
+    @Test
+    fun `a password that cannot be read waits for the user, unless the key store may work later`() {
+        fun reasonFor(problem: CredentialProblem) = CredentialsUnavailable(problem).toRefreshFailure().reason
+
+        assertThat(reasonFor(CredentialProblem.NotYetSecured)).isEqualTo(Reason.CredentialsUnavailable)
+        assertThat(reasonFor(CredentialProblem.Unreadable)).isEqualTo(Reason.CredentialsUnavailable)
+        assertThat(reasonFor(CredentialProblem.TemporarilyUnavailable)).isEqualTo(Reason.Unknown)
     }
 }

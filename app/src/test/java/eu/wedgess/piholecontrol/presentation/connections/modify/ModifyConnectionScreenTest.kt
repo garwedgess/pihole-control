@@ -1,5 +1,11 @@
 package eu.wedgess.piholecontrol.presentation.connections.modify
 
+import eu.wedgess.piholecontrol.domain.model.CredentialProblem
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.test.core.app.ApplicationProvider
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -106,4 +112,37 @@ class ModifyConnectionScreenTest {
         show(ModifyConnectionDialogType.FailedToSaveConnection(message, canRetry = false))
         composeRule.onNodeWithText("Retry").assertDoesNotExist()
     }
+
+    @Test
+    fun `a connection whose password cannot be used says why`() {
+        val notes = mapOf(
+            CredentialProblem.NotYetSecured to R.string.connection_credentials_not_yet_secured,
+            CredentialProblem.Unreadable to R.string.connection_credentials_unreadable,
+            CredentialProblem.TemporarilyUnavailable to R.string.connection_credentials_temporarily_unavailable
+        )
+        notes.forEach { (problem, note) ->
+            showSaved(problem)
+
+            composeRule.onNodeWithText(text(note)).performScrollTo().assertExists()
+            composeRule.onAllNodesWithText(text(R.string.connection_credentials_delete_old))
+                .assertCountEquals(if (problem == CredentialProblem.NotYetSecured) 1 else 0)
+        }
+    }
+
+    @Test
+    fun `an old password that is not encrypted can be deleted from the form`() {
+        showSaved(CredentialProblem.NotYetSecured)
+
+        composeRule.onNodeWithText(text(R.string.connection_credentials_delete_old)).performScrollTo().performClick()
+
+        assertThat(events).contains(Event.DeleteClearTextPasswords)
+    }
+
+    private fun showSaved(problem: CredentialProblem) {
+        val connection = ConnectionEntity.default.copy(credentialProblem = problem)
+        uiState = UiState.initial(connection).copy(currentConnection = connection)
+        composeRule.waitForIdle()
+    }
+
+    private fun text(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 }

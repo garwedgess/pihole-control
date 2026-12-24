@@ -68,5 +68,6 @@ interface ModifyConnectionsContract {
         data class OnToggleAdvancedSettingsChanged(val showAdvancedSettings: Boolean) : Event
         data object OnDismissDialog : Event
         data object SaveConnection : Event
+        data object DeleteClearTextPasswords : Event
     }
 }

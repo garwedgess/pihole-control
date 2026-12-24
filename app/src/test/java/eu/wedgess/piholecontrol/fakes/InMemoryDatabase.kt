@@ -6,6 +6,10 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import eu.wedgess.piholecontrol.Connection
 import eu.wedgess.piholecontrol.data.PiHoleControlDatabase
+import eu.wedgess.piholecontrol.data.db.ConnectionDao
+import eu.wedgess.piholecontrol.data.db.ConnectionSecurity
+import eu.wedgess.piholecontrol.data.security.SecretCipher
+import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import eu.wedgess.piholecontrol.data.utils.sqldelight.portAdapter
 import eu.wedgess.piholecontrol.data.utils.sqldelight.protocolAdapter
 import eu.wedgess.piholecontrol.data.utils.sqldelight.uuidAdapter
@@ -25,4 +29,10 @@ class InMemoryDatabase {
             PortAdapter = portAdapter
         )
     )
+
+    val keys = InMemoryKeys()
+    val cipher = SecretCipher(keys)
+    val security = ConnectionSecurity(database, driver, cipher)
+
+    fun connectionDao(dispatchers: DispatcherProvider) = ConnectionDao(database, cipher, security, dispatchers)
 }

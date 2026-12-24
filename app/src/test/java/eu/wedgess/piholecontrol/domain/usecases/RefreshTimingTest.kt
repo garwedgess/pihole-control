@@ -72,7 +72,7 @@ class RefreshTimingTest {
         val waits = Reason.entries.associateWith { timing(5.seconds).waitAfterFailure(RefreshFailure(it), 1) }
 
         assertThat(waits.filterValues { it == Duration.INFINITE }.keys)
-            .containsExactly(Reason.SignInRefused, Reason.AuthenticationRequired)
+            .containsExactly(Reason.SignInRefused, Reason.AuthenticationRequired, Reason.CredentialsUnavailable)
         assertThat(waits.filterValues { it == 60.seconds }.keys)
             .containsExactly(
                 Reason.InsecureConnection,

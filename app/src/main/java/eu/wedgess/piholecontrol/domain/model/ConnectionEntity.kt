@@ -16,7 +16,9 @@ data class ConnectionEntity(
     val authPassword: String,
     val trustAllCerts: Boolean,
     val isDeleted: Boolean,
-    val isActive: Boolean
+    val isActive: Boolean,
+    /** Set on a saved connection whose passwords cannot be used. They are then empty here. */
+    val credentialProblem: CredentialProblem? = null
 ) {
 
     /** An IPv6 address needs brackets in a URL, or its last part would be read as the port. */
@@ -24,9 +26,12 @@ data class ConnectionEntity(
 
     val hasAuthCredentials: Boolean get() = authUsername.isNotBlank() && authPassword.isNotBlank()
 
+    /** This connection without everything that does not affect how the Pi-hole is reached. */
+    fun accessDetailsOnly() = copy(name = "", isDeleted = false, isActive = false)
+
     /** Whether [other] is the same Pi-hole, reached and signed in to in the same way. Its name may differ. */
     fun hasSameAccessAs(other: ConnectionEntity): Boolean =
-        this == other.copy(name = name, isDeleted = isDeleted, isActive = isActive)
+        accessDetailsOnly() == other.accessDetailsOnly()
 
     /** Leaves out the passwords, which the generated version would print. */
     override fun toString(): String = "ConnectionEntity(id=$id)"

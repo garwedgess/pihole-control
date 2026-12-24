@@ -1,5 +1,7 @@
 package eu.wedgess.piholecontrol.presentation.connections.modify.viewmodel
 
+import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
+import eu.wedgess.piholecontrol.domain.model.CredentialProblem
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
@@ -7,6 +9,7 @@ import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.SavedStateHandleRule
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionInputProblem
+import eu.wedgess.piholecontrol.domain.usecases.connections.DeleteClearTextPasswordsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.SaveConnectionUseCase
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
@@ -43,6 +46,9 @@ class ModifyConnectionViewModelTest {
     @RelaxedMockK
     private lateinit var saveConnectionUseCase: SaveConnectionUseCase
 
+    @RelaxedMockK
+    private lateinit var deleteClearTextPasswordsUseCase: DeleteClearTextPasswordsUseCase
+
     private lateinit var viewModel: ModifyConnectionViewModel
 
     @Before
@@ -60,6 +66,7 @@ class ModifyConnectionViewModelTest {
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
+                deleteClearTextPasswordsUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
 
@@ -84,6 +91,7 @@ class ModifyConnectionViewModelTest {
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
+                deleteClearTextPasswordsUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             viewModel.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
@@ -111,6 +119,7 @@ class ModifyConnectionViewModelTest {
         viewModel = ModifyConnectionViewModel(
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
+            deleteClearTextPasswordsUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newApiPath = "/new/api/path"
@@ -134,6 +143,7 @@ class ModifyConnectionViewModelTest {
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
+                deleteClearTextPasswordsUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newAuthUsername = "new_auth_username"
@@ -159,6 +169,7 @@ class ModifyConnectionViewModelTest {
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
+                deleteClearTextPasswordsUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newAuthPassword = "new_auth_password"
@@ -184,6 +195,7 @@ class ModifyConnectionViewModelTest {
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
+                deleteClearTextPasswordsUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newTrustAllCerts = true
@@ -211,6 +223,7 @@ class ModifyConnectionViewModelTest {
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
+                deleteClearTextPasswordsUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newShowAdvancedSettings = true
@@ -237,6 +250,7 @@ class ModifyConnectionViewModelTest {
         viewModel = ModifyConnectionViewModel(
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
+            deleteClearTextPasswordsUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newHost = "new_host"
@@ -259,6 +273,7 @@ class ModifyConnectionViewModelTest {
         viewModel = ModifyConnectionViewModel(
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
+            deleteClearTextPasswordsUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newName = "new_name"
@@ -281,6 +296,7 @@ class ModifyConnectionViewModelTest {
         viewModel = ModifyConnectionViewModel(
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
+            deleteClearTextPasswordsUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newPort = 8080.toString()
@@ -304,6 +320,7 @@ class ModifyConnectionViewModelTest {
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
+                deleteClearTextPasswordsUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newProtocol = URLProtocol.HTTPS
@@ -328,6 +345,7 @@ class ModifyConnectionViewModelTest {
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
+                deleteClearTextPasswordsUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newVisibility = true
@@ -355,6 +373,7 @@ class ModifyConnectionViewModelTest {
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
+                deleteClearTextPasswordsUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newVisibility = true
@@ -382,6 +401,7 @@ class ModifyConnectionViewModelTest {
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
                 saveConnectionUseCase,
+                deleteClearTextPasswordsUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val validPassword = "validPassword"
@@ -403,6 +423,7 @@ class ModifyConnectionViewModelTest {
         return ModifyConnectionViewModel(
             fetchConnectionByIdUseCase,
             saveConnectionUseCase,
+            deleteClearTextPasswordsUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
     }
@@ -454,5 +475,50 @@ class ModifyConnectionViewModelTest {
         form.onEvent(ModifyConnectionsContract.Event.OnDismissDialog)
 
         assertThat(form.uiState.value.canSave).isFalse()
+    }
+
+    @Test
+    fun `deleting an old password reads the connection again and keeps what was typed`() = runTest {
+        val id = UUID.randomUUID()
+        val unsecured = ConnectionEntity.default.copy(id = id, credentialProblem = CredentialProblem.NotYetSecured)
+        val cleared = unsecured.copy(credentialProblem = null)
+        savedStateHandleRule.setRoute(Screens.ModifyConnection(id.toString()))
+        coEvery { fetchConnectionByIdUseCase(id) } returnsMany listOf(
+            Result.success(unsecured),
+            Result.success(cleared)
+        )
+        coEvery { deleteClearTextPasswordsUseCase(id) } returns Result.success(Unit)
+        viewModel = ModifyConnectionViewModel(
+            fetchConnectionByIdUseCase,
+            saveConnectionUseCase,
+            deleteClearTextPasswordsUseCase,
+            savedStateHandleRule.savedStateHandleMock
+        )
+        viewModel.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
+        viewModel.onEvent(ModifyConnectionsContract.Event.OnPasswordChanged("typed"))
+
+        viewModel.onEvent(ModifyConnectionsContract.Event.DeleteClearTextPasswords)
+
+        coVerify(exactly = 1) { deleteClearTextPasswordsUseCase(id) }
+        assertThat(viewModel.uiState.value.currentConnection).isEqualTo(cleared)
+        assertThat(viewModel.uiState.value.input.password).isEqualTo("typed")
+    }
+
+    @Test
+    fun `an old password that could not be deleted is reported`() = runTest {
+        val id = UUID.randomUUID()
+        savedStateHandleRule.setRoute(Screens.ModifyConnection(id.toString()))
+        coEvery { deleteClearTextPasswordsUseCase(id) } returns Result.failure(IllegalStateException())
+        viewModel = ModifyConnectionViewModel(
+            fetchConnectionByIdUseCase,
+            saveConnectionUseCase,
+            deleteClearTextPasswordsUseCase,
+            savedStateHandleRule.savedStateHandleMock
+        )
+
+        viewModel.onEvent(ModifyConnectionsContract.Event.DeleteClearTextPasswords)
+
+        assertThat(viewModel.uiState.value.dialogType)
+            .isInstanceOf(ModifyConnectionDialogType.FailedToSaveConnection::class.java)
     }
 }

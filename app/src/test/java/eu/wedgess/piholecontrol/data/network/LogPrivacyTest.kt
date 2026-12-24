@@ -13,7 +13,6 @@ import eu.wedgess.piholecontrol.data.api.LocalDnsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.LogsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
-import eu.wedgess.piholecontrol.data.mappers.toData
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType
 import eu.wedgess.piholecontrol.di.NetworkModule
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
@@ -46,7 +45,7 @@ class LogPrivacyTest {
     private val httpClient = NetworkModule.provideHttpClient(NetworkModule.provideOkHttpClient())
     private val authApi = AuthApiServiceImpl(httpClient, httpClient)
     private val inMemoryDatabase = InMemoryDatabase()
-    private val connectionDao = ConnectionDao(inMemoryDatabase.database, TestDispatcherProvider())
+    private val connectionDao = inMemoryDatabase.connectionDao(TestDispatcherProvider())
 
     @Before
     fun setUp() {
@@ -60,7 +59,7 @@ class LogPrivacyTest {
             authUsername = "marker-user",
             authPassword = "marker-proxy-password"
         )
-        connectionDao.insert(connection.toData(sessionId = "marker-old-session"))
+        connectionDao.insert(connection, sessionId = "marker-old-session")
         requestExecutor = PiHoleRequestExecutor(
             defaultHttpClient = httpClient,
             trustAllCertificatesHttpClient = httpClient,
@@ -110,7 +109,7 @@ class LogPrivacyTest {
         StatusApiServiceImpl(requestExecutor).fetchStatus(connection)
 
         assertThat(server.requestCount).isEqualTo(3)
-        assertThat(connectionDao.fetchById(connection.id).Sid).isEqualTo("marker-session")
+        assertThat(connectionDao.sessionId(connectionDao.fetchById(connection.id))).isEqualTo("marker-session")
         assertLogIsPrivate()
         assertThat(log()).contains("GET /api/dns/blocking returned 200")
     }

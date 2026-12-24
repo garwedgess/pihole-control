@@ -10,7 +10,6 @@ import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.GroupApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
-import eu.wedgess.piholecontrol.data.mappers.toData
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType
 import eu.wedgess.piholecontrol.data.repository.ConnectionRepositoryImpl
 import eu.wedgess.piholecontrol.di.NetworkModule
@@ -53,7 +52,7 @@ class SessionRenewalTest {
 
     private val inMemoryDatabase = InMemoryDatabase()
     private val dispatchers = TestDispatcherProvider(io = Dispatchers.IO)
-    private val connectionDao = ConnectionDao(inMemoryDatabase.database, dispatchers)
+    private val connectionDao = inMemoryDatabase.connectionDao(dispatchers)
     private val okHttpClient = NetworkModule.provideOkHttpClient()
     private val httpClient = httpClient(okHttpClient)
     private val sessions = ConnectionSessions(connectionDao, AuthApiServiceImpl(httpClient, httpClient), dispatchers)
@@ -64,8 +63,8 @@ class SessionRenewalTest {
 
     @Before
     fun storeBothWithExpiredSessions() {
-        connectionDao.insert(livingRoomConnection.toData(sessionId = "expired"))
-        connectionDao.insert(officeConnection.toData(sessionId = "expired"))
+        connectionDao.insert(livingRoomConnection, sessionId = "expired")
+        connectionDao.insert(officeConnection, sessionId = "expired")
         connectionDao.setActive(officeConnection.id)
     }
 
@@ -128,7 +127,7 @@ class SessionRenewalTest {
         assertThat(status.await().isFailure).isTrue()
 
         livingRoom.password = livingRoomConnection.password
-        connectionDao.insert(livingRoomConnection.toData(sessionId = "expired"))
+        connectionDao.insert(livingRoomConnection, sessionId = "expired")
 
         assertThat(statusApi.fetchStatus(livingRoomConnection).isSuccess).isTrue()
     }
@@ -163,7 +162,7 @@ class SessionRenewalTest {
         assertThat(livingRoom.awaitSignIn()).isTrue()
         val editedConnection = livingRoomConnection.copy(password = "new-password")
         connectionRepository.edit(editedConnection)
-        assertThat(connectionDao.storeSession(editedConnection.toData(), "session-with-new-password")).isTrue()
+        assertThat(connectionDao.storeSession(editedConnection, "session-with-new-password")).isTrue()
         livingRoom.releaseSignIns()
 
         assertThat(oldRequest.await().exceptionOrNull())
@@ -487,7 +486,8 @@ class SessionRenewalTest {
         withTimeout(WAIT_SECONDS.seconds, test)
     }
 
-    private fun storedSession(connection: ConnectionEntity) = connectionDao.fetchById(connection.id).Sid
+    private fun storedSession(connection: ConnectionEntity) =
+        connectionDao.sessionId(connectionDao.fetchById(connection.id))
 
     /** Runs [action] after the Pi-hole received the sign-in and before it answers. */
     private suspend fun FakePiHole.duringSignIn(action: suspend () -> Unit) {

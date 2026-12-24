@@ -1,5 +1,6 @@
 package eu.wedgess.piholecontrol.domain.model
 
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsUnavailable
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.NotFound
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.SignInRefused
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.UnexpectedAnswer
@@ -30,6 +31,9 @@ data class RefreshFailure(val reason: Reason, val retryAfter: Duration? = null) 
         /** The Pi-hole refused the password, or wants a code that the app cannot give. */
         SignInRefused(Recovery.WaitForUser),
 
+        /** The saved password cannot be used, so nothing is sent until the user acts. */
+        CredentialsUnavailable(Recovery.WaitForUser),
+
         /** Something, most likely a proxy, wants credentials that were not sent or not accepted. */
         AuthenticationRequired(Recovery.WaitForUser)
     }
@@ -58,6 +62,8 @@ fun Throwable.toRefreshFailure(): RefreshFailure {
     val httpFailure = this as? HttpFailure
     val reason = when {
         this is SignInRefused -> RefreshFailure.Reason.SignInRefused
+        this is CredentialsUnavailable && problem != CredentialProblem.TemporarilyUnavailable ->
+            RefreshFailure.Reason.CredentialsUnavailable
         httpFailure?.httpStatus != null -> reasonForStatus(httpFailure.httpStatus)
         this is UnexpectedAnswer -> RefreshFailure.Reason.UnreadableAnswer
         // Reading and signing in ask for no item that could be gone, so it is the address that does not exist.

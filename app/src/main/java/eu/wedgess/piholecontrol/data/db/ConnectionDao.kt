@@ -5,50 +5,68 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import eu.wedgess.piholecontrol.Connection
 import eu.wedgess.piholecontrol.data.PiHoleControlDatabase
+import eu.wedgess.piholecontrol.data.mappers.toEntity
+import eu.wedgess.piholecontrol.data.security.SecretCipher
+import eu.wedgess.piholecontrol.data.security.SecretException
+import eu.wedgess.piholecontrol.data.security.SecretField
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsNotStored
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import java.util.UUID
-import javax.inject.Inject
 
-class ConnectionDao @Inject constructor(
+/**
+ * The only way to the stored connections. It takes and gives connections with readable passwords, and stores them
+ * encrypted. Every read first makes sure that passwords of an earlier version were dealt with.
+ */
+class ConnectionDao(
     db: PiHoleControlDatabase,
+    private val cipher: SecretCipher,
+    private val security: ConnectionSecurity,
     private val dispatcherProvider: DispatcherProvider
 ) {
     private val queries = db.connectionQueries
 
-    fun insert(miHole: Connection) = with(miHole) {
+    /** Stores a new connection and makes it the active one. */
+    fun insert(connection: ConnectionEntity, sessionId: String) = with(connection) {
+        val secrets = encrypt(connection, sessionId)
         queries.insert(
-            Id = Id,
-            Name = Name,
-            Protocol = Protocol,
-            Host = Host,
-            Port = Port,
-            Password = Password,
-            ApiPath = ApiPath,
-            Sid = Sid,
-            AuthUserName = AuthUserName,
-            AuthPassword = AuthPassword,
-            AuthRealm = AuthRealm,
-            TrustAllCerts = TrustAllCerts,
-            IsDeleted = false,
-            Active = true
+            id = id,
+            name = name,
+            protocol = protocol,
+            host = host,
+            port = port,
+            apiPath = apiPath,
+            authUsername = authUsername,
+            trustAllCerts = trustAllCerts,
+            encryptedPassword = secrets.password,
+            encryptedAuthPassword = secrets.authPassword,
+            encryptedSid = secrets.sessionId
         )
     }
 
-    fun fetchAll() = queries.selectAll().executeAsList()
+    fun fetchAll(): List<ConnectionEntity> = read { queries.selectAll().executeAsList().map { it.toEntity(cipher) } }
 
-    fun fetchAllAsFlow() = queries.selectAll().asFlow().mapToList(dispatcherProvider.io)
+    fun fetchAllAsFlow(): Flow<List<ConnectionEntity>> = observe {
+        queries.selectAll().asFlow().mapToList(dispatcherProvider.io)
+            .map { rows -> rows.map { it.toEntity(cipher) } }
+    }
 
-    fun fetchById(id: UUID) = queries.selectById(id).executeAsOne()
+    fun fetchById(id: UUID): ConnectionEntity = read { queries.selectById(id).executeAsOne().toEntity(cipher) }
 
-    fun fetchByIdOrNull(id: UUID): Connection? = queries.selectById(id).executeAsOneOrNull()
+    fun fetchByIdOrNull(id: UUID): ConnectionEntity? = read { storedRow(id)?.toEntity(cipher) }
 
-    fun fetchActive() = queries.selectActive().executeAsOneOrNull()
+    fun fetchActive(): ConnectionEntity? = read { queries.selectActive().executeAsOneOrNull()?.toEntity(cipher) }
 
-    fun fetchActiveFlow() = queries.selectActive().asFlow().mapToOneOrNull(dispatcherProvider.io)
+    fun fetchActiveFlow(): Flow<ConnectionEntity?> = observe {
+        queries.selectActive().asFlow().mapToOneOrNull(dispatcherProvider.io).map { it?.toEntity(cipher) }
+    }
 
     fun checkNotEmpty(): Boolean = queries.checkNotEmpty().executeAsOne()
-
-    fun exists(id: UUID) = queries.exists(id).executeAsOne()
 
     fun setActive(id: UUID) = queries.updateAsActive(id)
 
@@ -57,37 +75,61 @@ class ConnectionDao @Inject constructor(
      *
      * @return false when the stored connection is not [original] any more, in which case nothing is changed.
      */
-    fun replace(original: Connection, replacement: Connection): Boolean = ifUnchanged(original) {
-        with(replacement) {
-            queries.update(
-                id = original.Id,
-                name = Name,
-                protocol = Protocol,
-                host = Host,
-                port = Port,
-                password = Password,
-                apiPath = ApiPath,
-                sid = Sid,
-                authUsername = AuthUserName,
-                authPassword = AuthPassword,
-                trustAllCerts = TrustAllCerts,
-                realm = ""
-            )
+    fun replace(original: ConnectionEntity, replacement: ConnectionEntity, sessionId: String): Boolean {
+        val secrets = encrypt(replacement.copy(id = original.id), sessionId)
+        val isReplaced = ifUnchanged(original) { row ->
+            with(replacement) {
+                queries.update(
+                    id = original.id,
+                    name = name,
+                    protocol = protocol,
+                    host = host,
+                    port = port,
+                    apiPath = apiPath,
+                    authUsername = authUsername,
+                    trustAllCerts = trustAllCerts,
+                    encryptedPassword = secrets.password,
+                    encryptedAuthPassword = secrets.authPassword,
+                    encryptedSid = secrets.sessionId
+                )
+            }
+            if (row.hasClearText) queries.requireCleanup()
         }
+        security.removeLeftovers()
+        return isReplaced
     }
 
     /** Changes the name and nothing else, under the same condition as [replace]. */
-    fun rename(original: Connection, name: String): Boolean = ifUnchanged(original) {
-        queries.updateName(name = name, id = original.Id)
+    fun rename(original: ConnectionEntity, name: String): Boolean = ifUnchanged(original) {
+        queries.updateName(name = name, id = original.id)
     }
 
     /** A connection that the user removed counts as changed, although it stays stored until Undo is gone. */
-    private fun ifUnchanged(original: Connection, change: () -> Unit): Boolean = queries.transactionWithResult {
-        val stored = queries.selectById(original.Id).executeAsOneOrNull()
-        val isUnchanged = stored != null &&
-            stored.hasSameAccessAs(original) && stored.Name == original.Name && !stored.IsDeleted
-        if (isUnchanged) change()
-        isUnchanged
+    private fun ifUnchanged(original: ConnectionEntity, change: (Connection) -> Unit): Boolean =
+        queries.transactionWithResult {
+            val row = storedRow(original.id)
+            val stored = row?.toEntity(cipher)
+            val isUnchanged = stored != null &&
+                stored.hasSameAccessAs(original) && stored.name == original.name && !stored.isDeleted
+            if (isUnchanged) change(checkNotNull(row))
+            isUnchanged
+        }
+
+    /**
+     * The stored session of [connection], empty when there is none that can be read.
+     *
+     * @return null when that connection was edited or removed since.
+     */
+    fun sessionId(connection: ConnectionEntity): String? = read {
+        val row = storedRow(connection.id)
+        val stored = row?.toEntity(cipher)
+        if (stored == null || stored.isDeleted || !stored.hasSameAccessAs(connection)) return@read null
+        try {
+            cipher.decrypt(row.EncryptedSid, connection.id, SecretField.Session)
+        } catch (_: SecretException) {
+            // A session that cannot be read is replaced by signing in again.
+            ""
+        }
     }
 
     /**
@@ -96,23 +138,75 @@ class ConnectionDao @Inject constructor(
      * @param connection the connection that was used to sign in.
      * @return false when that connection was edited or removed since, in which case nothing is stored.
      */
-    fun storeSession(connection: Connection, sessionId: String): Boolean = queries.transactionWithResult {
-        val storedConnection = queries.selectById(connection.Id).executeAsOneOrNull()
-        val isUnchanged = storedConnection?.hasSameAccessAs(connection) == true
-        if (isUnchanged) queries.updateSession(sid = sessionId, id = connection.Id)
-        isUnchanged
+    fun storeSession(connection: ConnectionEntity, sessionId: String): Boolean {
+        val encrypted = storing { cipher.encrypt(sessionId, connection.id, SecretField.Session) }
+        return queries.transactionWithResult {
+            val isUnchanged = storedRow(connection.id)?.toEntity(cipher)?.hasSameAccessAs(connection) == true
+            if (isUnchanged) queries.updateSession(encryptedSid = encrypted, id = connection.id)
+            isUnchanged
+        }
     }
+
+    /**
+     * Tries again to make the passwords of a connection usable, and has everything that watches it read it again.
+     *
+     * @return false when they still cannot be used.
+     */
+    fun recover(id: UUID): Boolean {
+        val row = storedRow(id) ?: return false
+        if (row.hasClearText) return security.secure(id).also { if (it) security.removeLeftovers() }
+        val isReadable = row.toEntity(cipher).credentialProblem == null
+        if (isReadable) queries.touch(id)
+        return isReadable
+    }
+
+    /** Gives up passwords that could not be encrypted. The rest of the connection stays. */
+    fun deleteClearTextPasswords(id: UUID) = security.deleteClearText(id)
 
     fun markAsDeleted(id: UUID) = queries.markAsDeleted(id)
 
     fun unmarkAsDeleted(id: UUID) = queries.unmarkAsDeleted(id)
 
-    fun delete(id: UUID) = queries.delete(id)
+    fun idsMarkedForDeletion(): List<UUID> = queries.selectAll().executeAsList().filter { it.IsDeleted }.map { it.Id }
 
-    fun deleteMarkedForDeletion() = queries.deleteAllMarkedAsDeleted()
+    fun delete(id: UUID) = remove(listOf(id)) { queries.delete(id) }
+
+    fun deleteMarkedForDeletion() = remove(idsMarkedForDeletion()) { queries.deleteAllMarkedAsDeleted() }
+
+    /** A removed row can leave clear text behind like a changed one. */
+    private fun remove(ids: List<UUID>, delete: () -> Unit) {
+        queries.transaction {
+            if (ids.any { storedRow(it)?.hasClearText == true }) queries.requireCleanup()
+            delete()
+        }
+        security.removeLeftovers()
+    }
+
+    private fun storedRow(id: UUID): Connection? = queries.selectById(id).executeAsOneOrNull()
+
+    private fun <T> read(query: () -> T): T {
+        security.secureStoredPasswordsOnce()
+        return query()
+    }
+
+    private fun <T> observe(query: () -> Flow<T>): Flow<T> = flow {
+        security.secureStoredPasswordsOnce()
+        emitAll(query())
+    }.flowOn(dispatcherProvider.io)
+
+    private fun encrypt(connection: ConnectionEntity, sessionId: String) = storing {
+        EncryptedSecrets(
+            password = cipher.encrypt(connection.password, connection.id, SecretField.Password),
+            authPassword = cipher.encrypt(connection.authPassword, connection.id, SecretField.ProxyPassword),
+            sessionId = cipher.encrypt(sessionId, connection.id, SecretField.Session)
+        )
+    }
+
+    private fun <T> storing(encryption: () -> T): T = try {
+        encryption()
+    } catch (failure: SecretException) {
+        throw CredentialsNotStored(failure)
+    }
+
+    private class EncryptedSecrets(val password: ByteArray?, val authPassword: ByteArray?, val sessionId: ByteArray?)
 }
-
-/** The same connection with everything removed that does not affect how the Pi-hole is reached. */
-internal fun Connection.withAccessDetailsOnly() = copy(Name = "", Sid = "", IsDeleted = false, Active = false)
-
-internal fun Connection.hasSameAccessAs(other: Connection) = withAccessDetailsOnly() == other.withAccessDetailsOnly()

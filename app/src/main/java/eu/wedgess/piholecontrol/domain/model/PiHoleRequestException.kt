@@ -13,6 +13,14 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
         "This connection was changed or removed, so nothing was sent. Go back and try again."
     )
 
+    /** The saved passwords of the connection cannot be used, so nothing was sent. */
+    class CredentialsUnavailable(val problem: CredentialProblem) :
+        PiHoleRequestException("The saved password of this connection cannot be used.")
+
+    /** The key store of the phone did not encrypt, and nothing is ever stored in clear text instead. */
+    class CredentialsNotStored(cause: Throwable) :
+        PiHoleRequestException("The password could not be stored safely, so nothing was saved.", cause)
+
     /** Nothing was changed: the request never arrived, or it only asked for data. */
     class Unreachable(cause: Throwable) : PiHoleRequestException("The Pi-hole cannot be reached.", cause)
 

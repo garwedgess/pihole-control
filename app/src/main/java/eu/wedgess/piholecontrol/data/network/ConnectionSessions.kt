@@ -1,17 +1,16 @@
 package eu.wedgess.piholecontrol.data.network
 
-import eu.wedgess.piholecontrol.Connection
 import eu.wedgess.piholecontrol.data.api.AuthApiService
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
-import eu.wedgess.piholecontrol.data.db.hasSameAccessAs
-import eu.wedgess.piholecontrol.data.db.withAccessDetailsOnly
-import eu.wedgess.piholecontrol.data.mappers.toData
-import eu.wedgess.piholecontrol.data.mappers.toEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionChanged
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsUnavailable
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.SignInRefused
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import eu.wedgess.piholecontrol.utils.extensions.resultOf
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -21,9 +20,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
-import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Reads and renews the session of the connection it is given. It never looks at which connection is selected.
@@ -51,8 +47,9 @@ class ConnectionSessions @Inject constructor(
 
     /** @throws ConnectionChanged when [connection] is not what is stored any more. */
     suspend fun currentSessionId(connection: ConnectionEntity): String = withContext(dispatcherProvider.io) {
-        throwIfSignInWasRefused(connection.toData())
-        storedSessionId(connection.toData())
+        requireUsablePasswords(connection)
+        throwIfSignInWasRefused(connection)
+        storedSessionId(connection)
     }
 
     /**
@@ -61,7 +58,7 @@ class ConnectionSessions @Inject constructor(
      * @param rejectedSessionId the session the Pi-hole refused. If another one is stored by now, that one is returned.
      */
     suspend fun renewSession(connection: ConnectionEntity, rejectedSessionId: String): String {
-        val renewal = Renewal(connection.toData().withAccessDetailsOnly(), rejectedSessionId)
+        val renewal = Renewal(connection.accessDetailsOnly(), rejectedSessionId)
         return joinOrStart(renewal).await().getOrThrow()
     }
 
@@ -90,37 +87,42 @@ class ConnectionSessions @Inject constructor(
         if (storedSessionId != renewal.rejectedSessionId) return storedSessionId
 
         throwIfSignInWasRefused(connection)
-        val newSessionId = authApiService.generateSessionId(connection.toEntity())
+        val newSessionId = authApiService.generateSessionId(connection)
             .getOrElse { throw rememberIfRefused(connection, it) }
             .session.sid.orEmpty()
         if (!connectionDao.storeSession(connection, newSessionId)) throw ConnectionChanged()
         return newSessionId
     }
 
-    private fun storedSessionId(connection: Connection): String =
-        (storedConnectionOrNull(connection) ?: throw ConnectionChanged()).Sid
+    /** Nothing is sent with passwords that cannot be used, also not without them. */
+    private fun requireUsablePasswords(connection: ConnectionEntity) {
+        val problem = connection.credentialProblem ?: return
+        // It works now: the connection is read again, and whoever asked starts over with its passwords.
+        if (connectionDao.recover(connection.id)) throw ConnectionChanged()
+        throw CredentialsUnavailable(problem)
+    }
 
     /** A connection that the user removed is not used any more, although it stays stored until Undo is gone. */
-    private fun storedConnectionOrNull(connection: Connection): Connection? =
-        connectionDao.fetchByIdOrNull(connection.Id)?.takeIf { it.hasSameAccessAs(connection) && !it.IsDeleted }
+    private fun storedSessionId(connection: ConnectionEntity): String =
+        connectionDao.sessionId(connection) ?: throw ConnectionChanged()
 
-    private fun rememberIfRefused(connection: Connection, error: Throwable): Throwable {
+    private fun rememberIfRefused(connection: ConnectionEntity, error: Throwable): Throwable {
         val refusal = error.toSignInRefusalOrNull() ?: return error
-        synchronized(lock) { refusedSignIns[connection.Id] = RefusedSignIn(connection, refusal.message.orEmpty()) }
+        synchronized(lock) { refusedSignIns[connection.id] = RefusedSignIn(connection, refusal.message.orEmpty()) }
         // Looked up afterwards: whoever edits or removes the connection from now on forgets the refusal as well.
-        if (storedConnectionOrNull(connection) == null) {
-            forgetRefusedSignIn(connection.Id)
+        if (connectionDao.sessionId(connection) == null) {
+            forgetRefusedSignIn(connection.id)
             throw ConnectionChanged()
         }
         return refusal
     }
 
-    private fun throwIfSignInWasRefused(connection: Connection) {
-        val refusedSignIn = synchronized(lock) { refusedSignIns[connection.Id] } ?: return
+    private fun throwIfSignInWasRefused(connection: ConnectionEntity) {
+        val refusedSignIn = synchronized(lock) { refusedSignIns[connection.id] } ?: return
         if (refusedSignIn.connection.hasSameAccessAs(connection)) throw SignInRefused(refusedSignIn.reason)
     }
 
-    private data class Renewal(val connection: Connection, val rejectedSessionId: String)
+    private data class Renewal(val connection: ConnectionEntity, val rejectedSessionId: String)
 
-    private class RefusedSignIn(val connection: Connection, val reason: String)
+    private class RefusedSignIn(val connection: ConnectionEntity, val reason: String)
 }

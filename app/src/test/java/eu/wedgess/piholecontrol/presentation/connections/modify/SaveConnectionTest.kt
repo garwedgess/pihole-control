@@ -5,10 +5,10 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.SavedStateHandleRule
-import eu.wedgess.piholecontrol.data.mappers.toEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
+import eu.wedgess.piholecontrol.domain.usecases.connections.DeleteClearTextPasswordsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
 import eu.wedgess.piholecontrol.fakes.FakePiHole
 import eu.wedgess.piholecontrol.fakes.FakePiHole.Companion.json
@@ -57,6 +57,7 @@ class SaveConnectionTest {
         return ModifyConnectionViewModel(
             FetchConnectionByIdUseCase(piHoles.connections),
             piHoles.saveConnectionUseCase(repository),
+            DeleteClearTextPasswordsUseCase(repository),
             savedStateHandleRule.savedStateHandleMock
         )
     }
@@ -84,6 +85,8 @@ class SaveConnectionTest {
 
     private fun stored(connection: ConnectionEntity) = checkNotNull(piHoles.storedConnection(connection))
 
+    private fun session(connection: ConnectionEntity) = checkNotNull(piHoles.storedSession(connection))
+
     // Creating
 
     @Test
@@ -96,8 +99,8 @@ class SaveConnectionTest {
         val saved = piHoles.connections.fetchActive().getOrThrow()
         assertThat(saved.name).isEqualTo("Attic")
         assertThat(saved.hasSameAccessAs(newPiHole.connection().copy(id = saved.id))).isTrue()
-        assertThat(newPiHole.sessions).containsExactly(stored(saved).Sid)
-        assertThat(newPiHole.requests).containsExactly("GET /api/dns/blocking ${stored(saved).Sid}")
+        assertThat(newPiHole.sessions).containsExactly(session(saved))
+        assertThat(newPiHole.requests).containsExactly("GET /api/dns/blocking ${session(saved)}")
         assertThat(piHoles.home.server.requestCount + piHoles.office.server.requestCount).isEqualTo(0)
     }
 
@@ -123,12 +126,14 @@ class SaveConnectionTest {
     @Test
     fun `a new name is saved without a request, and the session stays`(): Unit = runBlocking {
         val before = stored(home)
+        val sessionBefore = session(home)
         val form = editing(home)
 
         form.on(Event.OnNameChanged("New name"), Event.SaveConnection)
         form.awaitSaved()
 
-        assertThat(stored(home)).isEqualTo(before.copy(Name = "New name"))
+        assertThat(stored(home)).isEqualTo(before.copy(name = "New name"))
+        assertThat(session(home)).isEqualTo(sessionBefore)
         assertThat(piHoles.home.server.requestCount).isEqualTo(0)
     }
 
@@ -141,9 +146,9 @@ class SaveConnectionTest {
         form.on(Event.SaveConnection)
         form.awaitSaved()
 
-        assertThat(stored(home).toEntity().hasSameAccessAs(target.copy(id = home.id))).isTrue()
-        assertThat(stored(home).Active).isTrue()
-        assertThat(newPiHole.sessions).containsExactly(stored(home).Sid)
+        assertThat(stored(home).hasSameAccessAs(target.copy(id = home.id))).isTrue()
+        assertThat(stored(home).isActive).isTrue()
+        assertThat(newPiHole.sessions).containsExactly(session(home))
         assertThat(piHoles.home.server.requestCount).isEqualTo(0)
         assertThat(piHoles.home.server.sessions).containsExactly("session-id")
     }
@@ -219,7 +224,7 @@ class SaveConnectionTest {
         form.on(Event.SaveConnection)
         form.awaitSaved()
 
-        assertThat(stored(home).Password).isEqualTo("wrong")
+        assertThat(stored(home).password).isEqualTo("wrong")
         assertThat(newPiHole.signIns.get()).isEqualTo(2)
     }
 
@@ -238,7 +243,7 @@ class SaveConnectionTest {
         form.on(Event.OnPasswordChanged("wrong2"))
 
         assertThat(form.uiState.value.isPasswordRefused).isFalse()
-        assertThat(stored(home).Password).isEqualTo(home.password)
+        assertThat(stored(home).password).isEqualTo(home.password)
     }
 
     @Test
@@ -328,7 +333,7 @@ class SaveConnectionTest {
         form.awaitSaved()
 
         assertThat(newPiHole.signIns.get()).isEqualTo(2)
-        assertThat(newPiHole.sessions).containsExactly(stored(home).Sid)
+        assertThat(newPiHole.sessions).containsExactly(session(home))
     }
 
     @Test
@@ -389,7 +394,7 @@ class SaveConnectionTest {
         form.on(Event.OnNameChanged("New name"), Event.SaveConnection)
 
         assertThat(form.awaitFailure()).isEqualTo(R.string.connection_failure_changed)
-        assertThat(stored(home).Name).isEqualTo("Changed elsewhere")
+        assertThat(stored(home).name).isEqualTo("Changed elsewhere")
     }
 
     @Test

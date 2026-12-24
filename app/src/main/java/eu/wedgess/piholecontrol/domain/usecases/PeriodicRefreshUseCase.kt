@@ -184,8 +184,8 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
             authRepository.signInPermissions(connection.id).map { it != seen.signInPermissions }
         }
         val otherReasons = when {
-            // The network is not the problem, and sending the same password again would not help.
-            failure?.reason == RefreshFailure.Reason.SignInRefused -> listOf(signInPermitted)
+            // The network is not the problem, and doing the same again would not help.
+            failure?.reason in endedByRetryOnly -> listOf(signInPermitted)
 
             // In another network another device can have the same address, and that one wanted the sign-in.
             failure?.reason?.recovery == Recovery.WaitForUser -> listOf(signInPermitted, networkRestored)
@@ -219,6 +219,8 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
     private data class EventsSeen(val networkRestorations: Int, val recoveries: Int, val signInPermissions: Int)
 
     private companion object {
+        val endedByRetryOnly =
+            setOf(RefreshFailure.Reason.SignInRefused, RefreshFailure.Reason.CredentialsUnavailable)
         val NETWORK_SETTLING_TIME = 1.seconds
     }
 }

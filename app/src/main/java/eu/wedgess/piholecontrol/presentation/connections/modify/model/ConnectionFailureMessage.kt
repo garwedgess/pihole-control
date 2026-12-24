@@ -3,6 +3,7 @@ package eu.wedgess.piholecontrol.presentation.connections.modify.model
 import androidx.annotation.StringRes
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionChanged
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsNotStored
 import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.model.toRefreshFailure
 
@@ -10,8 +11,15 @@ import eu.wedgess.piholecontrol.domain.model.toRefreshFailure
 @StringRes
 fun Throwable.toConnectionFailureMessage(): Int {
     if (this is ConnectionChanged) return R.string.connection_failure_changed
-    return when (toRefreshFailure().reason) {
+    if (this is CredentialsNotStored) return R.string.connection_failure_password_not_stored
+    return toRefreshFailure().reason.connectionMessage()
+}
+
+@StringRes
+private fun Reason.connectionMessage(): Int =
+    when (this) {
         Reason.SignInRefused -> R.string.connection_failure_sign_in_refused
+        Reason.CredentialsUnavailable -> R.string.refresh_failure_credentials_unavailable
         Reason.AuthenticationRequired -> R.string.connection_failure_authentication_required
         Reason.AccessDenied -> R.string.connection_failure_access_denied
         Reason.NameNotFound -> R.string.connection_failure_name_not_found
@@ -23,4 +31,3 @@ fun Throwable.toConnectionFailureMessage(): Int {
         Reason.ServerError -> R.string.connection_failure_server_error
         Reason.Unknown -> R.string.connection_failure_unknown
     }
-}

@@ -9,6 +9,7 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionInput
 import eu.wedgess.piholecontrol.domain.model.ConnectionInputValidation
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
+import eu.wedgess.piholecontrol.domain.usecases.connections.DeleteClearTextPasswordsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.SaveConnectionUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
@@ -32,6 +33,7 @@ import javax.inject.Inject
 class ModifyConnectionViewModel @Inject constructor(
     private val fetchConnectionByIdUseCase: FetchConnectionByIdUseCase,
     private val saveConnectionUseCase: SaveConnectionUseCase,
+    private val deleteClearTextPasswordsUseCase: DeleteClearTextPasswordsUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel(),
     EventDrivenViewModel<ModifyConnectionsContract.Event>,
@@ -59,6 +61,7 @@ class ModifyConnectionViewModel @Inject constructor(
         when (event) {
             ModifyConnectionsContract.Event.FetchCurrentConnection -> fetchConnection()
             ModifyConnectionsContract.Event.SaveConnection -> saveConnection()
+            ModifyConnectionsContract.Event.DeleteClearTextPasswords -> deleteClearTextPasswords()
 
             ModifyConnectionsContract.Event.OnDismissDialog -> {
                 cancelSaving()
@@ -125,6 +128,17 @@ class ModifyConnectionViewModel @Inject constructor(
                 saveConnectionUseCase(form.currentConnection, validation.connection, onSaved = ::close)
                     .onFailure(::showFailure)
             }
+        }
+    }
+
+    /** What was typed stays. Only the saved connection is read again. */
+    private fun deleteClearTextPasswords() {
+        val id = existingConnectionId ?: return
+        viewModelScope.launch {
+            deleteClearTextPasswordsUseCase(id)
+                .mapCatching { fetchConnectionByIdUseCase(id).getOrThrow() }
+                .onSuccess { updateUiState { copy(currentConnection = it) } }
+                .onFailure(::showFailure)
         }
     }
 

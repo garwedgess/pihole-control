@@ -65,4 +65,6 @@ class FakeConnectionRepository(vararg connections: ConnectionEntity) : Connectio
     private fun find(id: UUID): Result<ConnectionEntity> = runCatching {
         storedConnections.value.first { it.id == id }
     }
+
+    override suspend fun deleteClearTextPasswords(id: UUID): Result<Unit> = Result.success(Unit)
 }

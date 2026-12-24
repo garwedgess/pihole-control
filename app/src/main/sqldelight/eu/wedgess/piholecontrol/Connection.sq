@@ -3,6 +3,8 @@ import java.util.UUID;
 import kotlin.Boolean;
 import kotlin.Int;
 
+-- Password, Sid, AuthPassword and AuthRealm are always empty. They held clear text, and stay because removing them
+-- would have to happen after the app has encrypted every row, which a schema migration cannot wait for.
 CREATE TABLE Connection(
     Id TEXT AS UUID PRIMARY KEY NOT NULL,
     Name TEXT NOT NULL,
@@ -17,12 +19,22 @@ CREATE TABLE Connection(
     AuthRealm TEXT NOT NULL DEFAULT "",
     TrustAllCerts INTEGER AS Boolean NOT NULL DEFAULT 0,
     IsDeleted INTEGER AS Boolean NOT NULL DEFAULT 0,
-    Active INTEGER AS Boolean NOT NULL DEFAULT 0
+    Active INTEGER AS Boolean NOT NULL DEFAULT 0,
+    EncryptedPassword BLOB,
+    EncryptedAuthPassword BLOB,
+    EncryptedSid BLOB
+);
+
+-- A row while clear text may still be in free pages or journals of the database file.
+CREATE TABLE PendingCleanup(
+    Id INTEGER PRIMARY KEY
 );
 
 insert:
-INSERT OR FAIL INTO Connection (Id, Name, Protocol, Host, Port, Password, ApiPath, Sid, AuthUserName, AuthPassword, AuthRealm, TrustAllCerts, IsDeleted, Active)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR FAIL INTO Connection (Id, Name, Protocol, Host, Port, Password, ApiPath, AuthUserName, TrustAllCerts,
+    IsDeleted, Active, EncryptedPassword, EncryptedAuthPassword, EncryptedSid)
+VALUES (:id, :name, :protocol, :host, :port, '', :apiPath, :authUsername, :trustAllCerts,
+    0, 1, :encryptedPassword, :encryptedAuthPassword, :encryptedSid);
 
 selectAll:
 SELECT * FROM Connection;
@@ -62,13 +74,15 @@ SET Name = :name,
 Protocol = :protocol,
 Host = :host,
 Port = :port,
-Password = :password,
+Password = '',
 ApiPath = :apiPath,
-Sid = :sid,
+Sid = '',
 AuthUserName = :authUsername,
-AuthPassword = :authPassword,
+AuthPassword = '',
 TrustAllCerts = :trustAllCerts,
-AuthRealm = :realm
+EncryptedPassword = :encryptedPassword,
+EncryptedAuthPassword = :encryptedAuthPassword,
+EncryptedSid = :encryptedSid
 WHERE Id = :id;
 
 updateName:
@@ -78,10 +92,42 @@ WHERE Id = :id;
 
 updateSession:
 UPDATE Connection
-SET Sid = :sid
+SET EncryptedSid = :encryptedSid
 WHERE Id = :id;
 
 updateAsActive:
 UPDATE Connection
 SET Active = 1
 WHERE Id = :id;
+
+replaceClearText:
+UPDATE Connection
+SET EncryptedPassword = :encryptedPassword,
+EncryptedAuthPassword = :encryptedAuthPassword,
+Password = '',
+AuthPassword = ''
+WHERE Id = :id;
+
+deleteClearText:
+UPDATE Connection
+SET Password = '',
+AuthPassword = ''
+WHERE Id = :id;
+
+hasClearText:
+SELECT EXISTS(SELECT 1 FROM Connection WHERE Password != '' OR AuthPassword != '' OR Sid != '');
+
+-- Changes nothing, so that everything that watches the table reads it again.
+touch:
+UPDATE Connection
+SET Name = Name
+WHERE Id = :id;
+
+requireCleanup:
+INSERT OR IGNORE INTO PendingCleanup(Id) VALUES (1);
+
+isCleanupRequired:
+SELECT EXISTS(SELECT 1 FROM PendingCleanup);
+
+cleanupDone:
+DELETE FROM PendingCleanup;

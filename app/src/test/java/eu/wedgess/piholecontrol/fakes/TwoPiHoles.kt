@@ -14,7 +14,6 @@ import eu.wedgess.piholecontrol.data.api.LogsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.StatisticsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
-import eu.wedgess.piholecontrol.data.mappers.toData
 import eu.wedgess.piholecontrol.data.network.ConnectionSessions
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.data.repository.AuthRepositoryImpl
@@ -119,11 +118,11 @@ class TwoPiHoles : ExternalResource() {
         home = ManagedPiHole("Home", "Kids")
         office = ManagedPiHole("Office", "Guests")
         inMemoryDatabase = InMemoryDatabase()
-        connectionDao = ConnectionDao(inMemoryDatabase.database, dispatchers)
+        connectionDao = inMemoryDatabase.connectionDao(dispatchers)
         sessions = ConnectionSessions(connectionDao, AuthApiServiceImpl(httpClient, httpClient), dispatchers)
         connections = ConnectionRepositoryImpl(connectionDao, sessions, dispatchers)
         executor = PiHoleRequestExecutor(httpClient, httpClient, sessions)
-        listOf(home, office).forEach { connectionDao.insert(it.connection.toData(sessionId = "session-id")) }
+        listOf(home, office).forEach { connectionDao.insert(it.connection, sessionId = "session-id") }
         select(home)
     }
 
@@ -144,6 +143,9 @@ class TwoPiHoles : ExternalResource() {
         SaveConnectionUseCase(repository, authentication)
 
     fun storedConnection(connection: ConnectionEntity) = connectionDao.fetchByIdOrNull(connection.id)
+
+    fun storedSession(connection: ConnectionEntity) =
+        connectionDao.sessionId(checkNotNull(storedConnection(connection)))
 
     fun remove(connection: ConnectionEntity) = connectionDao.markAsDeleted(connection.id)
 
