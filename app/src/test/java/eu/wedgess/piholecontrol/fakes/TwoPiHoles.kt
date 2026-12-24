@@ -31,6 +31,7 @@ import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
 import eu.wedgess.piholecontrol.domain.usecases.RefreshClock
 import eu.wedgess.piholecontrol.domain.usecases.RefreshSignals
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchStatusUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.SaveConnectionUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.DismissDiagnosisMessagesUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.FetchDiagnosisMessagesUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
@@ -130,7 +131,13 @@ class TwoPiHoles : ExternalResource() {
 
     fun select(piHole: ManagedPiHole) = connectionDao.setActive(piHole.connection.id)
 
-    fun edit(connection: ConnectionEntity) = runBlocking { connections.update(connection).getOrThrow() }
+    fun edit(connection: ConnectionEntity) = runBlocking { connections.edit(connection) }
+
+    fun saveConnectionUseCase() = SaveConnectionUseCase(connections, authentication)
+
+    fun storedConnection(connection: ConnectionEntity) = connectionDao.fetchByIdOrNull(connection.id)
+
+    fun remove(connection: ConnectionEntity) = connectionDao.markAsDeleted(connection.id)
 
     fun filtersViewModel() = FiltersViewModel(
         AddFilterRuleUseCase(rules),

@@ -9,10 +9,10 @@ import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.mappers.toData
 import eu.wedgess.piholecontrol.data.network.ConnectionSessions
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionChanged
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.impl.annotations.RelaxedMockK
@@ -158,26 +158,29 @@ class ConnectionRepositoryImplTest {
     }
 
     @Test
-    fun `update - success`() = runTest {
+    fun `replace and rename - success`() = runTest {
         val connection = ConnectionEntity.default
-        coEvery { connectionVersion6Dao.update(any()) } returns Unit
+        val replacement = connection.copy(host = "new.host")
+        every { connectionVersion6Dao.replace(any(), any()) } returns true
+        every { connectionVersion6Dao.rename(any(), any()) } returns true
 
-        val result = target.update(connection)
+        assertThat(target.replace(connection, replacement, "session-id").isSuccess).isTrue()
+        assertThat(target.rename(connection, "New name").isSuccess).isTrue()
 
-        assertThat(result.isSuccess).isTrue()
-        verify { connectionVersion6Dao.update(connection.toData()) }
+        verify { connectionVersion6Dao.replace(connection.toData(), replacement.toData("session-id")) }
+        verify { connectionVersion6Dao.rename(connection.toData(), "New name") }
     }
 
     @Test
-    fun `update - failure`() = runTest {
+    fun `replace and rename - say that the connection was changed in the meantime`() = runTest {
         val connection = ConnectionEntity.default
-        coEvery { connectionVersion6Dao.update(any()) } throws RuntimeException("Update failed")
+        every { connectionVersion6Dao.replace(any(), any()) } returns false
+        every { connectionVersion6Dao.rename(any(), any()) } returns false
 
-        val result = target.update(connection)
-
-        assertThat(result.isFailure).isTrue()
-        assertThat(result.exceptionOrNull()).isInstanceOf(RuntimeException::class.java)
-        coVerify { connectionVersion6Dao.update(connection.toData()) }
+        listOf(target.replace(connection, connection, ""), target.rename(connection, "New name")).forEach {
+            assertThat(it.exceptionOrNull()).isInstanceOf(ConnectionChanged::class.java)
+        }
+        verify(exactly = 0) { connectionSessions.forgetRefusedSignIn(any()) }
     }
 
     @Test
@@ -344,12 +347,12 @@ class ConnectionRepositoryImplTest {
         val edited = ConnectionEntity.default.copy(id = UUID.randomUUID())
         val removed = ConnectionEntity.default.copy(id = UUID.randomUUID())
         val markedForDeletion = ConnectionEntity.default.copy(id = UUID.randomUUID(), isDeleted = true)
-        every { connectionVersion6Dao.update(any()) } returns Unit
+        every { connectionVersion6Dao.replace(any(), any()) } returns true
         every { connectionVersion6Dao.delete(any()) } returns QueryResult.Value(1L)
         every { connectionVersion6Dao.fetchAll() } returns listOf(edited, markedForDeletion).map { it.toConnection() }
         every { connectionVersion6Dao.deleteMarkedForDeletion() } returns QueryResult.Value(1L)
 
-        target.update(edited)
+        target.replace(edited, edited.copy(password = "new"), "session-id")
         target.deleteById(removed.id)
         target.deleteAllMarkedForDeletion()
 

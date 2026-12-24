@@ -11,7 +11,17 @@ interface ConnectionRepository {
     suspend fun checkHasConnections(): Result<Boolean>
     suspend fun fetchById(id: UUID): Result<ConnectionEntity>
     suspend fun fetchActive(): Result<ConnectionEntity>
-    suspend fun update(connection: ConnectionEntity): Result<Unit>
+
+    /**
+     * Changes how a connection is reached or signed in to. Fails with `ConnectionChanged`, and changes nothing, unless
+     * the saved connection is still [original].
+     *
+     * @param sessionId a session that belongs to [replacement].
+     */
+    suspend fun replace(original: ConnectionEntity, replacement: ConnectionEntity, sessionId: String): Result<Unit>
+
+    /** Changes only the name, under the same condition as [replace]. The session stays. */
+    suspend fun rename(original: ConnectionEntity, name: String): Result<Unit>
     suspend fun setActiveById(id: UUID): Result<Unit>
     suspend fun deleteById(id: UUID): Result<Unit>
     suspend fun deleteAllMarkedForDeletion(): Result<Unit>

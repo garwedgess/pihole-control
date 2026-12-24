@@ -71,6 +71,11 @@ TrustAllCerts = :trustAllCerts,
 AuthRealm = :realm
 WHERE Id = :id;
 
+updateName:
+UPDATE Connection
+SET Name = :name
+WHERE Id = :id;
+
 updateSession:
 UPDATE Connection
 SET Sid = :sid

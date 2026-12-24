@@ -1,5 +1,6 @@
 package eu.wedgess.piholecontrol.domain.model
 
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.NotFound
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.SignInRefused
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.UnexpectedAnswer
 import java.net.SocketTimeoutException
@@ -59,6 +60,8 @@ fun Throwable.toRefreshFailure(): RefreshFailure {
         this is SignInRefused -> RefreshFailure.Reason.SignInRefused
         httpFailure?.httpStatus != null -> reasonForStatus(httpFailure.httpStatus)
         this is UnexpectedAnswer -> RefreshFailure.Reason.UnreadableAnswer
+        // Reading and signing in ask for no item that could be gone, so it is the address that does not exist.
+        this is NotFound -> RefreshFailure.Reason.NotSupported
         else -> reasonForConnectionProblem()
     }
     return RefreshFailure(reason, httpFailure?.retryAfter)

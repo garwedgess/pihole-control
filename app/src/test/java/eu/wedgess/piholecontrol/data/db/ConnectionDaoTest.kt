@@ -77,7 +77,7 @@ class ConnectionDaoTest {
             Name = "Updated Name",
             Host = "updated.host"
         )
-        dao.update(updatedConnection)
+        assertThat(dao.replace(connection, updatedConnection)).isTrue()
 
         // Then the connection is updated
         val storedConnection = dao.fetchAll().first { it.Id == connection.Id }
@@ -217,14 +217,14 @@ class ConnectionDaoTest {
         val connection = ConnectionEntity.default
         dao.insert(connection.toData(sessionId = "session-id"))
 
-        dao.update(connection.copy(name = "New name").toData())
+        assertThat(dao.rename(connection.toData(), "New name")).isTrue()
 
         assertThat(dao.fetchById(connection.id).Name).isEqualTo("New name")
         assertThat(dao.fetchById(connection.id).Sid).isEqualTo("session-id")
     }
 
     @Test
-    fun `changing the server or a password removes the session`() {
+    fun `changing the server or a password replaces the session`() {
         listOf<ConnectionEntity.() -> ConnectionEntity>(
             { copy(host = "other.host") },
             { copy(port = port + 1) },
@@ -236,10 +236,36 @@ class ConnectionDaoTest {
             val connection = ConnectionEntity.default.copy(id = UUID.randomUUID())
             dao.insert(connection.toData(sessionId = "session-id"))
 
-            dao.update(connection.change().toData())
+            val replacement = connection.change().toData(sessionId = "new-session")
+            assertThat(dao.replace(connection.toData(), replacement)).isTrue()
 
-            assertThat(dao.fetchById(connection.id).Sid).isEmpty()
+            assertThat(dao.fetchById(connection.id)).isEqualTo(replacement.copy(Active = true))
         }
+    }
+
+    @Test
+    fun `an edit changes nothing when the connection was edited or removed since it was read`() {
+        val connection = ConnectionEntity.default
+        val replacement = connection.copy(host = "new.host").toData(sessionId = "new-session")
+        fun assertRefused() {
+            val stored = dao.fetchByIdOrNull(connection.id)
+            assertThat(dao.replace(connection.toData(), replacement)).isFalse()
+            assertThat(dao.rename(connection.toData(), "New name")).isFalse()
+            assertThat(dao.fetchByIdOrNull(connection.id)).isEqualTo(stored)
+        }
+
+        assertRefused()
+        listOf(
+            connection.copy(host = "other.host"),
+            connection.copy(name = "Other name")
+        ).forEach { stored ->
+            dao.insert(stored.toData(sessionId = "session"))
+            assertRefused()
+            dao.delete(connection.id)
+        }
+        dao.insert(connection.toData(sessionId = "session"))
+        dao.markAsDeleted(connection.id)
+        assertRefused()
     }
 
     @Test
@@ -261,7 +287,7 @@ class ConnectionDaoTest {
         val connection = ConnectionEntity.default
         assertThat(dao.storeSession(connection.toData(), "new")).isFalse()
         dao.insert(connection.toData(sessionId = "old"))
-        dao.update(connection.copy(host = "other.host").toData())
+        dao.replace(connection.toData(), connection.copy(host = "other.host").toData())
 
         assertThat(dao.storeSession(connection.toData(), "new")).isFalse()
 

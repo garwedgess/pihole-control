@@ -18,6 +18,7 @@ import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import eu.wedgess.piholecontrol.fakes.FakePiHole
 import eu.wedgess.piholecontrol.fakes.InMemoryDatabase
+import eu.wedgess.piholecontrol.fakes.edit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -146,7 +147,7 @@ class SessionRenewalTest {
         val movedConnection = livingRoomConnection.copy(port = officeConnection.port)
         livingRoom.holdSignIns()
         val disabling = async { statusApi.disableAdBlocking(livingRoomConnection, 30.seconds) }
-        livingRoom.duringSignIn { connectionRepository.update(movedConnection) }
+        livingRoom.duringSignIn { connectionRepository.edit(movedConnection) }
 
         assertThat(disabling.await().exceptionOrNull())
             .isInstanceOf(PiHoleRequestException.ConnectionChanged::class.java)
@@ -161,7 +162,7 @@ class SessionRenewalTest {
         val oldRequest = async { statusApi.fetchStatus(livingRoomConnection) }
         assertThat(livingRoom.awaitSignIn()).isTrue()
         val editedConnection = livingRoomConnection.copy(password = "new-password")
-        connectionRepository.update(editedConnection)
+        connectionRepository.edit(editedConnection)
         assertThat(connectionDao.storeSession(editedConnection.toData(), "session-with-new-password")).isTrue()
         livingRoom.releaseSignIns()
 
@@ -217,7 +218,7 @@ class SessionRenewalTest {
         statusApi.fetchStatus(livingRoomConnection)
         val correctedConnection = livingRoomConnection.copy(password = "changed-on-the-server")
 
-        connectionRepository.update(correctedConnection)
+        connectionRepository.edit(correctedConnection)
 
         assertThat(statusApi.fetchStatus(correctedConnection).isSuccess).isTrue()
     }

@@ -5,6 +5,7 @@ import eu.wedgess.piholecontrol.data.mappers.toData
 import eu.wedgess.piholecontrol.data.mappers.toEntity
 import eu.wedgess.piholecontrol.data.network.ConnectionSessions
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionChanged
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import eu.wedgess.piholecontrol.utils.extensions.resultOf
@@ -58,13 +59,24 @@ class ConnectionRepositoryImpl @Inject constructor(
             resultOf { connectionDao.fetchActive()?.toEntity() ?: ConnectionEntity.default }
         }
 
-    override suspend fun update(
-        connection: ConnectionEntity
+    override suspend fun replace(
+        original: ConnectionEntity,
+        replacement: ConnectionEntity,
+        sessionId: String
     ): Result<Unit> = withContext(dispatcherProvider.io) {
         resultOf {
-            connectionDao.update(connection.toData())
-            connectionSessions.forgetRefusedSignIn(connection.id)
-            Unit
+            val isReplaced = connectionDao.replace(original.toData(), replacement.toData(sessionId))
+            if (!isReplaced) throw ConnectionChanged()
+            connectionSessions.forgetRefusedSignIn(original.id)
+        }
+    }
+
+    override suspend fun rename(
+        original: ConnectionEntity,
+        name: String
+    ): Result<Unit> = withContext(dispatcherProvider.io) {
+        resultOf {
+            if (!connectionDao.rename(original.toData(), name)) throw ConnectionChanged()
         }
     }
 

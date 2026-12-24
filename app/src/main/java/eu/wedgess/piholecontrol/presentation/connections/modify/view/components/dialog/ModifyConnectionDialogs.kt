@@ -19,12 +19,15 @@ fun ModifyConnectionDialogs(
         is ModifyConnectionDialogType.FailedToSaveConnection -> AlertMessageDialog(
             titleText = stringResource(R.string.connection_dialog_title_saving_failed),
             messageText = dialogType.message.asString(),
-            dismissText = stringResource(R.string.all_btn_ok),
-            onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) }
+            dismissText = stringResource(R.string.all_btn_cancel),
+            onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) },
+            confirmText = stringResource(R.string.all_btn_retry).takeIf { dialogType.canRetry },
+            onConfirm = { onEvent(ModifyConnectionsContract.Event.SaveConnection) }
         )
 
         is ModifyConnectionDialogType.LoadingDialog -> LoadingDialog(
             message = dialogType.message.asString(),
+            cancelText = stringResource(R.string.all_btn_cancel),
             onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) }
         )
     }

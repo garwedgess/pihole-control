@@ -7,8 +7,6 @@ import eu.wedgess.piholecontrol.data.db.hasSameAccessAs
 import eu.wedgess.piholecontrol.data.db.withAccessDetailsOnly
 import eu.wedgess.piholecontrol.data.mappers.toData
 import eu.wedgess.piholecontrol.data.mappers.toEntity
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleErrorResponseData
-import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionChanged
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.SignInRefused
@@ -107,14 +105,14 @@ class ConnectionSessions @Inject constructor(
         connectionDao.fetchByIdOrNull(connection.Id)?.takeIf { it.hasSameAccessAs(connection) && !it.IsDeleted }
 
     private fun rememberIfRefused(connection: Connection, error: Throwable): Throwable {
-        val refusal = (error as? ApiErrorThrowable)?.apiErrorResponse?.serverError?.signInRefusal() ?: return error
-        synchronized(lock) { refusedSignIns[connection.Id] = RefusedSignIn(connection, refusal) }
+        val refusal = error.toSignInRefusalOrNull() ?: return error
+        synchronized(lock) { refusedSignIns[connection.Id] = RefusedSignIn(connection, refusal.message.orEmpty()) }
         // Looked up afterwards: whoever edits or removes the connection from now on forgets the refusal as well.
         if (storedConnectionOrNull(connection) == null) {
             forgetRefusedSignIn(connection.Id)
             throw ConnectionChanged()
         }
-        return SignInRefused(refusal)
+        return refusal
     }
 
     private fun throwIfSignInWasRefused(connection: Connection) {
@@ -122,19 +120,7 @@ class ConnectionSessions @Inject constructor(
         if (refusedSignIn.connection.hasSameAccessAs(connection)) throw SignInRefused(refusedSignIn.reason)
     }
 
-    /** Why the Pi-hole refused to sign in, or null when the same sign-in may work later. */
-    private fun PiHoleErrorResponseData.signInRefusal(): String? = when {
-        session?.valid == false -> "The Pi-hole refused the password. Edit this connection and enter it again."
-        error?.message.orEmpty().contains(TWO_FACTOR_MARKER) ->
-            "This Pi-hole asks for a two-factor code, which the app does not support. Use an app password instead."
-        else -> null
-    }
-
     private data class Renewal(val connection: Connection, val rejectedSessionId: String)
 
     private class RefusedSignIn(val connection: Connection, val reason: String)
-
-    private companion object {
-        const val TWO_FACTOR_MARKER = "2FA"
-    }
 }

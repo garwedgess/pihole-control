@@ -40,9 +40,16 @@ class FakeConnectionRepository(vararg connections: ConnectionEntity) : Connectio
 
     override suspend fun fetchActive(): Result<ConnectionEntity> = find(activeConnectionId.value)
 
-    override suspend fun update(connection: ConnectionEntity): Result<Unit> = Result.success(
-        storedConnections.run { value = value.map { if (it.id == connection.id) connection else it } }
+    override suspend fun replace(
+        original: ConnectionEntity,
+        replacement: ConnectionEntity,
+        sessionId: String
+    ): Result<Unit> = Result.success(
+        storedConnections.run { value = value.map { if (it == original) replacement else it } }
     )
+
+    override suspend fun rename(original: ConnectionEntity, name: String): Result<Unit> =
+        replace(original, original.copy(name = name), sessionId = "")
 
     override suspend fun setActiveById(id: UUID): Result<Unit> = Result.success(activeConnectionId.run { value = id })
 

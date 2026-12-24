@@ -52,26 +52,42 @@ class ConnectionDao @Inject constructor(
 
     fun setActive(id: UUID) = queries.updateAsActive(id)
 
-    /** Saves an edited connection. Its session is kept only while it still belongs to the same server and login. */
-    fun update(connection: Connection) = queries.transaction {
-        val storedConnection = queries.selectById(connection.Id).executeAsOneOrNull()
-        val sessionId = storedConnection?.takeIf { it.hasSameAccessAs(connection) }?.Sid.orEmpty()
-        with(connection) {
+    /**
+     * Saves an edited connection together with its new session.
+     *
+     * @return false when the stored connection is not [original] any more, in which case nothing is changed.
+     */
+    fun replace(original: Connection, replacement: Connection): Boolean = ifUnchanged(original) {
+        with(replacement) {
             queries.update(
-                id = Id,
+                id = original.Id,
                 name = Name,
                 protocol = Protocol,
                 host = Host,
                 port = Port,
                 password = Password,
                 apiPath = ApiPath,
-                sid = sessionId,
+                sid = Sid,
                 authUsername = AuthUserName,
                 authPassword = AuthPassword,
                 trustAllCerts = TrustAllCerts,
                 realm = AuthRealm
             )
         }
+    }
+
+    /** Changes the name and nothing else, under the same condition as [replace]. */
+    fun rename(original: Connection, name: String): Boolean = ifUnchanged(original) {
+        queries.updateName(name = name, id = original.Id)
+    }
+
+    /** A connection that the user removed counts as changed, although it stays stored until Undo is gone. */
+    private fun ifUnchanged(original: Connection, change: () -> Unit): Boolean = queries.transactionWithResult {
+        val stored = queries.selectById(original.Id).executeAsOneOrNull()
+        val isUnchanged = stored != null &&
+            stored.hasSameAccessAs(original) && stored.Name == original.Name && !stored.IsDeleted
+        if (isUnchanged) change()
+        isUnchanged
     }
 
     /**

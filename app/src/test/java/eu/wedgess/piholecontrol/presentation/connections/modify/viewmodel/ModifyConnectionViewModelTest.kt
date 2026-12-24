@@ -5,24 +5,18 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.SavedStateHandleRule
-import eu.wedgess.piholecontrol.domain.model.AuthSessionStatusEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionInputProblem
-import eu.wedgess.piholecontrol.domain.usecases.auth.GenerateSessionIdUseCase
-import eu.wedgess.piholecontrol.domain.usecases.connections.AddConnectionUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
-import eu.wedgess.piholecontrol.domain.usecases.connections.UpdateConnectionUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.SaveConnectionUseCase
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
-import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType.FailedToSaveConnection
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import io.ktor.http.URLProtocol
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
-import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -47,13 +41,7 @@ class ModifyConnectionViewModelTest {
     private lateinit var fetchConnectionByIdUseCase: FetchConnectionByIdUseCase
 
     @RelaxedMockK
-    private lateinit var addConnectionUseCase: AddConnectionUseCase
-
-    @RelaxedMockK
-    private lateinit var updateConnectionUseCase: UpdateConnectionUseCase
-
-    @RelaxedMockK
-    private lateinit var generateSessionIdUseCase: GenerateSessionIdUseCase
+    private lateinit var saveConnectionUseCase: SaveConnectionUseCase
 
     private lateinit var viewModel: ModifyConnectionViewModel
 
@@ -71,9 +59,7 @@ class ModifyConnectionViewModelTest {
             // When
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
 
@@ -97,9 +83,7 @@ class ModifyConnectionViewModelTest {
             // When
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             viewModel.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
@@ -122,100 +106,12 @@ class ModifyConnectionViewModelTest {
         }
 
     @Test
-    fun `WHEN SaveConnection for adding THEN addConnectionUseCase should be called and Navigation Back is emitted`() =
-        runTest {
-            // Given
-            savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
-            val sessionResponse = mockk<AuthSessionStatusEntity>(relaxed = true).apply {
-                every { this@apply.sid } returns "test_session_id"
-            }
-            coEvery { generateSessionIdUseCase(any()) } returns Result.success(sessionResponse)
-            coEvery { addConnectionUseCase(any(), any()) } returns Result.success(Unit)
-            viewModel = ModifyConnectionViewModel(
-                fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
-                savedStateHandleRule.savedStateHandleMock
-            )
-
-            // When
-            viewModel.onEvent(ModifyConnectionsContract.Event.SaveConnection)
-
-            // Then
-            coVerify { addConnectionUseCase(any(), any()) }
-            viewModel.sideEffect.test {
-                assertThat(awaitItem())
-                    .isInstanceOf(ModifyConnectionsContract.Effect.Navigation.Back::class.java)
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `WHEN SaveConnection for updating THEN updateConnectionUseCase is called and Navigation Back is emitted`() =
-        runTest {
-            // Given
-            savedStateHandleRule.setRoute(Screens.ModifyConnection(UUID.randomUUID().toString()))
-            coEvery { fetchConnectionByIdUseCase(any()) } returns Result.success(ConnectionEntity.default)
-            coEvery { updateConnectionUseCase(any()) } returns Result.success(Unit)
-            viewModel = ModifyConnectionViewModel(
-                fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
-                savedStateHandleRule.savedStateHandleMock
-            )
-
-            viewModel.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
-
-            // When
-            viewModel.onEvent(ModifyConnectionsContract.Event.SaveConnection)
-
-            // Then
-            coVerify { updateConnectionUseCase(any()) }
-            viewModel.sideEffect.test {
-                assertThat(awaitItem())
-                    .isInstanceOf(ModifyConnectionsContract.Effect.Navigation.Back::class.java)
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `WHEN OnDismissDialog event is received THEN uiState should update dialogType to None`() =
-        runTest {
-            // Given
-            coEvery { fetchConnectionByIdUseCase(any()) } returns Result.success(ConnectionEntity.default)
-            coEvery { updateConnectionUseCase(any()) } returns Result.failure(RuntimeException())
-            savedStateHandleRule.setRoute(Screens.ModifyConnection(UUID.randomUUID().toString()))
-            viewModel = ModifyConnectionViewModel(
-                fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
-                savedStateHandleRule.savedStateHandleMock
-            )
-            viewModel.onEvent(ModifyConnectionsContract.Event.SaveConnection)
-
-            // When
-            viewModel.onEvent(ModifyConnectionsContract.Event.OnDismissDialog)
-
-            // Then
-            viewModel.uiState.test {
-                val result = awaitItem()
-                assertThat(result.dialogType).isEqualTo(ModifyConnectionDialogType.None)
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
     fun `WHEN OnApiPathChanged event is received THEN uiState should update apiPath`() = runTest {
         // Given
         savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
         viewModel = ModifyConnectionViewModel(
             fetchConnectionByIdUseCase,
-            addConnectionUseCase,
-            updateConnectionUseCase,
-            generateSessionIdUseCase,
+            saveConnectionUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newApiPath = "/new/api/path"
@@ -238,9 +134,7 @@ class ModifyConnectionViewModelTest {
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newAuthUsername = "new_auth_username"
@@ -265,9 +159,7 @@ class ModifyConnectionViewModelTest {
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newAuthPassword = "new_auth_password"
@@ -292,9 +184,7 @@ class ModifyConnectionViewModelTest {
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newAuthRealm = "new_auth_realm"
@@ -317,9 +207,7 @@ class ModifyConnectionViewModelTest {
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newTrustAllCerts = true
@@ -346,9 +234,7 @@ class ModifyConnectionViewModelTest {
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newShowAdvancedSettings = true
@@ -374,9 +260,7 @@ class ModifyConnectionViewModelTest {
         savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
         viewModel = ModifyConnectionViewModel(
             fetchConnectionByIdUseCase,
-            addConnectionUseCase,
-            updateConnectionUseCase,
-            generateSessionIdUseCase,
+            saveConnectionUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newHost = "new_host"
@@ -398,9 +282,7 @@ class ModifyConnectionViewModelTest {
         savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
         viewModel = ModifyConnectionViewModel(
             fetchConnectionByIdUseCase,
-            addConnectionUseCase,
-            updateConnectionUseCase,
-            generateSessionIdUseCase,
+            saveConnectionUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newName = "new_name"
@@ -422,9 +304,7 @@ class ModifyConnectionViewModelTest {
         savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
         viewModel = ModifyConnectionViewModel(
             fetchConnectionByIdUseCase,
-            addConnectionUseCase,
-            updateConnectionUseCase,
-            generateSessionIdUseCase,
+            saveConnectionUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
         val newPort = 8080.toString()
@@ -447,9 +327,7 @@ class ModifyConnectionViewModelTest {
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newProtocol = URLProtocol.HTTPS
@@ -473,9 +351,7 @@ class ModifyConnectionViewModelTest {
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newVisibility = true
@@ -502,9 +378,7 @@ class ModifyConnectionViewModelTest {
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val newVisibility = true
@@ -531,9 +405,7 @@ class ModifyConnectionViewModelTest {
             savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
             viewModel = ModifyConnectionViewModel(
                 fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
+                saveConnectionUseCase,
                 savedStateHandleRule.savedStateHandleMock
             )
             val validPassword = "validPassword"
@@ -550,107 +422,11 @@ class ModifyConnectionViewModelTest {
             }
         }
 
-    @Test
-    fun `WHEN saving Version6 connection fails with password error THEN uiState should update with password error`() =
-        runTest {
-            // Given
-            savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
-            viewModel = ModifyConnectionViewModel(
-                fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
-                savedStateHandleRule.savedStateHandleMock
-            )
-
-            // Mock generate session failure
-            coEvery { generateSessionIdUseCase(any()) } returns Result.failure(
-                Exception("password incorrect")
-            )
-
-            // When
-            viewModel.onEvent(ModifyConnectionsContract.Event.SaveConnection)
-
-            // Then
-            viewModel.uiState.test {
-                val result = awaitItem()
-                assertThat(result.dialogType).isInstanceOf(FailedToSaveConnection::class.java)
-                assertThat(result.isPasswordRefused).isTrue()
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `WHEN saving Version6 connection fails with other error THEN error dialog is shown without password error`() =
-        runTest {
-            // Given
-            savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
-            viewModel = ModifyConnectionViewModel(
-                fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
-                savedStateHandleRule.savedStateHandleMock
-            )
-
-            // Mock generate session failure
-            coEvery { generateSessionIdUseCase(any()) } returns Result.failure(
-                Exception("network error")
-            )
-
-            // When
-            viewModel.onEvent(ModifyConnectionsContract.Event.SaveConnection)
-
-            // Then
-            viewModel.uiState.test {
-                val result = awaitItem()
-                assertThat(result.dialogType).isInstanceOf(FailedToSaveConnection::class.java)
-                assertThat(result.isPasswordRefused).isFalse()
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `WHEN saving Version6 connection succeeds THEN connection should be saved with session ID`() =
-        runTest {
-            // Given
-            savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
-            viewModel = ModifyConnectionViewModel(
-                fetchConnectionByIdUseCase,
-                addConnectionUseCase,
-                updateConnectionUseCase,
-                generateSessionIdUseCase,
-                savedStateHandleRule.savedStateHandleMock
-            )
-
-            // Mock successful session generation
-            val sessionResponse = mockk<AuthSessionStatusEntity>(relaxed = true).apply {
-                every { this@apply.sid } returns "test_session_id"
-            }
-            coEvery { generateSessionIdUseCase(any()) } returns Result.success(sessionResponse)
-            coEvery { addConnectionUseCase(any(), any()) } returns Result.success(Unit)
-
-            // When
-            viewModel.onEvent(ModifyConnectionsContract.Event.SaveConnection)
-
-            // Then
-            coVerify {
-                generateSessionIdUseCase(any())
-                addConnectionUseCase(any(), "test_session_id")
-            }
-            viewModel.sideEffect.test {
-                assertThat(awaitItem()).isInstanceOf(ModifyConnectionsContract.Effect.Navigation.Back::class.java)
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
     private fun form(connectionId: UUID? = null): ModifyConnectionViewModel {
         savedStateHandleRule.setRoute(Screens.ModifyConnection(connectionId?.toString()))
         return ModifyConnectionViewModel(
             fetchConnectionByIdUseCase,
-            addConnectionUseCase,
-            updateConnectionUseCase,
-            generateSessionIdUseCase,
+            saveConnectionUseCase,
             savedStateHandleRule.savedStateHandleMock
         )
     }
@@ -671,7 +447,7 @@ class ModifyConnectionViewModelTest {
             assertThat(form.uiState.value.problems).containsExactly(problem)
             assertThat(form.uiState.value.canSave).isFalse()
         }
-        coVerify(exactly = 0) { generateSessionIdUseCase(any()) }
+        coVerify(exactly = 0) { saveConnectionUseCase(any(), any()) }
 
         form.onEvent(ModifyConnectionsContract.Event.OnPortChanged("8080"))
         assertThat(form.uiState.value.canSave).isTrue()

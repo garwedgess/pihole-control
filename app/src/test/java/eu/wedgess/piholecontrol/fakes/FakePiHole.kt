@@ -9,6 +9,7 @@ import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -35,8 +36,8 @@ class FakePiHole(private val name: String, var password: String = "password-of-$
     @Volatile
     var answerSignedIn: (RecordedRequest) -> MockResponse? = { null }
 
-    @Volatile
-    private var validSessionId: String? = null
+    /** The sessions that are open. A sign-in adds one and ends none, as on a real Pi-hole. */
+    val sessions = CopyOnWriteArraySet<String>()
 
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
@@ -59,11 +60,12 @@ class FakePiHole(private val name: String, var password: String = "password-of-$
     )
 
     fun acceptSession(sessionId: String) {
-        validSessionId = sessionId
+        sessions.clear()
+        sessions += sessionId
     }
 
     fun expireSession() {
-        validSessionId = null
+        sessions.clear()
     }
 
     /** From now on sign-ins are received but not answered, until [releaseSignIns]. */
@@ -83,7 +85,8 @@ class FakePiHole(private val name: String, var password: String = "password-of-$
     }
 
     private fun answer(request: RecordedRequest): MockResponse {
-        val isSignIn = request.url.encodedPath == "/api/auth"
+        val isAuthentication = request.url.encodedPath == "/api/auth"
+        val isSignIn = isAuthentication && request.method == "POST"
         if (isSignIn) signIns.incrementAndGet() else requests += "${request.line()} ${request.headers["sid"]}"
         if (isSignIn) {
             signInReceived.countDown()
@@ -92,7 +95,8 @@ class FakePiHole(private val name: String, var password: String = "password-of-$
         answerInstead(request)?.let { return it }
         return when {
             isSignIn -> answerSignIn(request)
-            request.headers["sid"] != validSessionId || validSessionId == null -> unauthorized()
+            request.headers["sid"] !in sessions -> unauthorized()
+            isAuthentication -> MockResponse(code = 204).also { sessions -= request.headers["sid"] }
             else -> {
                 if (request.method != "GET") changes += request.line()
                 answerSignedIn(request) ?: answerWithSession(request)
@@ -104,7 +108,7 @@ class FakePiHole(private val name: String, var password: String = "password-of-$
         val isPasswordRight = request.jsonBody().contains("\"password\":\"$password\"")
         if (!isPasswordRight) return json(401, REFUSED_SIGN_IN)
         val sessionId = "session-of-$name-${signIns.get()}"
-        validSessionId = sessionId
+        sessions += sessionId
         return json(200, """{"session":{"valid":true,"totp":false,"sid":"$sessionId","validity":1800},"took":0.1}""")
     }
 

@@ -6,13 +6,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
-import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionInput
 import eu.wedgess.piholecontrol.domain.model.ConnectionInputValidation
-import eu.wedgess.piholecontrol.domain.usecases.auth.GenerateSessionIdUseCase
-import eu.wedgess.piholecontrol.domain.usecases.connections.AddConnectionUseCase
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
-import eu.wedgess.piholecontrol.domain.usecases.connections.UpdateConnectionUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.SaveConnectionUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
@@ -20,8 +18,10 @@ import eu.wedgess.piholecontrol.presentation.base.UiStateViewModel
 import eu.wedgess.piholecontrol.presentation.base.UiStateViewModelImpl
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
+import eu.wedgess.piholecontrol.presentation.connections.modify.model.toConnectionFailureMessage
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.utils.UiText
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -29,9 +29,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ModifyConnectionViewModel @Inject constructor(
     private val fetchConnectionByIdUseCase: FetchConnectionByIdUseCase,
-    private val addConnectionUseCase: AddConnectionUseCase,
-    private val updateConnectionUseCase: UpdateConnectionUseCase,
-    private val generateSessionIdUseCase: GenerateSessionIdUseCase,
+    private val saveConnectionUseCase: SaveConnectionUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel(),
     EventDrivenViewModel<ModifyConnectionsContract.Event>,
@@ -45,6 +43,9 @@ class ModifyConnectionViewModel @Inject constructor(
             UUID.fromString(this@run)
         }
 
+    private val newConnectionId = UUID.randomUUID()
+    private var saving: Job? = null
+
     init {
         updateUiState { copy(isLoading = existingConnectionId != null) }
     }
@@ -54,8 +55,9 @@ class ModifyConnectionViewModel @Inject constructor(
             ModifyConnectionsContract.Event.FetchCurrentConnection -> fetchConnection()
             ModifyConnectionsContract.Event.SaveConnection -> saveConnection()
 
-            ModifyConnectionsContract.Event.OnDismissDialog -> updateUiState {
-                copy(dialogType = ModifyConnectionDialogType.None)
+            ModifyConnectionsContract.Event.OnDismissDialog -> {
+                cancelSaving()
+                updateUiState { copy(dialogType = ModifyConnectionDialogType.None) }
             }
 
             is ModifyConnectionsContract.Event.OnToggleAdvancedSettingsChanged -> updateUiState {
@@ -75,7 +77,14 @@ class ModifyConnectionViewModel @Inject constructor(
     }
 
     /** Keeps what was typed as it is, also while it is wrong. */
-    private fun changeInput(event: ModifyConnectionsContract.Event.InputChanged) = updateUiState {
+    private fun changeInput(event: ModifyConnectionsContract.Event.InputChanged) {
+        cancelSaving()
+        updateUiState { withChangedInput(event) }
+    }
+
+    private fun ModifyConnectionsContract.UiState.withChangedInput(
+        event: ModifyConnectionsContract.Event.InputChanged
+    ): ModifyConnectionsContract.UiState {
         val newInput = when (event) {
             is ModifyConnectionsContract.Event.OnNameChanged -> input.copy(name = event.name)
             is ModifyConnectionsContract.Event.OnHostChanged -> input.copy(host = event.host)
@@ -88,118 +97,49 @@ class ModifyConnectionViewModel @Inject constructor(
             is ModifyConnectionsContract.Event.OnAuthRealmChanged -> input.copy(authRealm = event.authRealm)
             is ModifyConnectionsContract.Event.OnTrustAllCertsChanged -> input.copy(trustAllCerts = event.trustAllCerts)
         }
-        copy(input = newInput, isPasswordRefused = isPasswordRefused && newInput.password == input.password)
+        return copy(
+            input = newInput,
+            isPasswordRefused = isPasswordRefused && newInput.password == input.password,
+            dialogType = ModifyConnectionDialogType.None
+        )
     }
 
+    /** Saves exactly what is in the form now, after testing it. Another request while that runs is ignored. */
     private fun saveConnection() {
-        if (!uiState.value.canSave) return
-        val validation = uiState.value.input.validate(existingConnectionId ?: UUID.randomUUID())
-        val connection = (validation as? ConnectionInputValidation.Valid)?.connection ?: return
-        viewModelScope.launch {
-            if (existingConnectionId != null) {
-                updateUiState {
-                    copy(
-                        dialogType = ModifyConnectionDialogType.LoadingDialog(
-                            UiText.StringResource(
-                                R.string.connection_loading_dialog_updating_message
-                            )
-                        )
-                    )
-                }
-                updateConnection(connection)
-            } else {
-                generateSessionAndInsert(connection)
-            }
-        }
-    }
-
-    private fun generateSessionAndInsert(newConnection: ConnectionEntity) {
+        val form = uiState.value
+        val validation = form.input.validate(existingConnectionId ?: newConnectionId)
+        if (form.isLoading || saving?.isActive == true || validation !is ConnectionInputValidation.Valid) return
         updateUiState {
             copy(
                 dialogType = ModifyConnectionDialogType.LoadingDialog(
-                    UiText.StringResource(
-                        R.string.connection_loading_dialog_validating_password_message
-                    )
+                    UiText.StringResource(R.string.connection_loading_dialog_testing_message)
                 )
             )
         }
-        viewModelScope.launch {
-            generateSessionIdUseCase.invoke(newConnection)
-                .onSuccess { response ->
-                    insertConnection(newConnection, sessionId = response.sid)
+        saving = viewModelScope.launch {
+            saveConnectionUseCase(original = form.currentConnection, candidate = validation.connection)
+                .onSuccess {
+                    updateUiState { copy(dialogType = ModifyConnectionDialogType.None) }
+                    viewModelScope.emitSideEffect(ModifyConnectionsContract.Effect.Navigation.Back)
                 }
-                .onFailure {
-                    val errorMessage = it.message ?: "unknown error"
-                    updateUiState {
-                        copy(
-                            dialogType = ModifyConnectionDialogType.FailedToSaveConnection(
-                                UiText.StringResourceWithArgs(
-                                    R.string.connection_dialog_message_saving_failed,
-                                    errorMessage
-                                )
-                            ),
-                            isPasswordRefused = errorMessage.contains("password incorrect")
-                        )
-                    }
-                }
+                .onFailure(::showFailure)
         }
     }
 
-    private suspend fun insertConnection(connectionEntity: ConnectionEntity, sessionId: String) {
-        updateUiState {
-            copy(
-                dialogType = ModifyConnectionDialogType.LoadingDialog(
-                    UiText.StringResource(
-                        R.string.connection_loading_dialog_saving_message
-                    )
-                )
+    private fun showFailure(error: Throwable) = updateUiState {
+        copy(
+            isPasswordRefused = error is PiHoleRequestException.SignInRefused,
+            dialogType = ModifyConnectionDialogType.FailedToSaveConnection(
+                message = UiText.StringResource(error.toConnectionFailureMessage()),
+                canRetry = error !is PiHoleRequestException.ConnectionChanged
             )
-        }
-        addConnectionUseCase(connectionEntity, sessionId)
-            .onFailure {
-                updateUiState {
-                    copy(
-                        dialogType = ModifyConnectionDialogType.FailedToSaveConnection(
-                            UiText.StringResourceWithArgs(
-                                R.string.connection_dialog_message_saving_failed,
-                                it.message ?: "unknown error"
-                            )
-                        )
-                    )
-                }
-            }
-            .onSuccess {
-                updateUiState {
-                    copy(dialogType = ModifyConnectionDialogType.None)
-                }
-                navigateTo(ModifyConnectionsContract.Effect.Navigation.Back)
-            }
+        )
     }
 
-    private suspend fun updateConnection(connectionEntity: ConnectionEntity) {
-        updateConnectionUseCase(connectionEntity)
-            .onSuccess {
-                updateUiState {
-                    copy(dialogType = ModifyConnectionDialogType.None)
-                }
-                navigateTo(ModifyConnectionsContract.Effect.Navigation.Back)
-            }
-            .onFailure {
-                updateUiState {
-                    copy(
-                        dialogType = ModifyConnectionDialogType.FailedToSaveConnection(
-                            UiText.StringResourceWithArgs(
-                                R.string.connection_dialog_message_update_failed,
-                                it.message ?: "unknown error"
-                            )
-                        )
-                    )
-                }
-            }
-    }
-
-    private fun navigateTo(destination: ModifyConnectionsContract.Effect.Navigation) {
-        viewModelScope.emitSideEffect(destination)
+    /** What was tested is not what the user wants any more, so its result must not be saved. */
+    private fun cancelSaving() {
+        saving?.cancel()
+        saving = null
     }
 
     /** Only once. The screen asks again after it was rotated, and what was typed by then must stay. */
@@ -214,7 +154,8 @@ class ModifyConnectionViewModel @Inject constructor(
                     updateUiState {
                         copy(
                             dialogType = ModifyConnectionDialogType.FailedToSaveConnection(
-                                UiText.StringResource(R.string.connection_error_not_stored)
+                                message = UiText.StringResource(R.string.connection_error_not_stored),
+                                canRetry = false
                             )
                         )
                     }
