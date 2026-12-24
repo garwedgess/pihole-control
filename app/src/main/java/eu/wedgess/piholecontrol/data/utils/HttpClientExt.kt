@@ -8,10 +8,13 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.request
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** Turns the answer into [T], or every failure into an exception whose message can be shown. */
 internal suspend inline fun <reified T> apiResult(sendRequest: () -> HttpResponse): Result<T> = try {
@@ -32,13 +35,23 @@ internal suspend fun Exception.toShowableException(): Throwable = when (this) {
 
 private suspend fun ResponseException.toApiError(): Throwable {
     val explanation = response.errorBodyOrNull()?.takeIf { it.error != null || it.session != null }
+    val retryAfter = response.retryAfter()
     val isChange = response.request.method != HttpMethod.Get
     return when {
-        explanation != null -> ApiErrorThrowable(ApiErrorResponse(explanation))
+        explanation != null -> ApiErrorThrowable(ApiErrorResponse(explanation), response.status.value, retryAfter)
         isChange && response.status == HttpStatusCode.NotFound -> PiHoleRequestException.NotFound(this)
-        else -> PiHoleRequestException.UnexpectedAnswer("The server answered with HTTP ${response.status.value}.", this)
+        else -> PiHoleRequestException.UnexpectedAnswer(
+            message = "The server answered with HTTP ${response.status.value}.",
+            cause = this,
+            httpStatus = response.status.value,
+            retryAfter = retryAfter
+        )
     }
 }
+
+/** The header can also hold a date, which would need the clocks of both sides to agree. That form is ignored. */
+private fun HttpResponse.retryAfter(): Duration? =
+    headers[HttpHeaders.RetryAfter]?.trim()?.toIntOrNull()?.takeIf { it > 0 }?.seconds
 
 @PublishedApi
 internal suspend inline fun <reified T> HttpResponse.handleResponse(): T = when (status) {

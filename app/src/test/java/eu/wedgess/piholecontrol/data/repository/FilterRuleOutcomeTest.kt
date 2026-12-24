@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.jakewharton.threetenabp.AndroidThreeTen
 import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.requestExecutor
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType.DENY
@@ -51,6 +52,7 @@ class FilterRuleOutcomeTest {
 
     @Before
     fun setUp() {
+        AndroidThreeTen.init(ApplicationProvider.getApplicationContext())
         piHole.acceptSession("session-id")
         piHole.answerSignedIn = filterRules::answer
         filterRules.store(REGEX_DENY, ORIGINAL, "^other+$")

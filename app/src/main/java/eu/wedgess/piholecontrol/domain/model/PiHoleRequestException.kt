@@ -1,5 +1,7 @@
 package eu.wedgess.piholecontrol.domain.model
 
+import kotlin.time.Duration
+
 /** Why a request to a Pi-hole did not succeed, for the cases the app treats differently. The messages can be shown. */
 sealed class PiHoleRequestException(message: String, cause: Throwable? = null) : Exception(message, cause) {
 
@@ -15,7 +17,12 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
     class Unreachable(cause: Throwable) : PiHoleRequestException("The Pi-hole cannot be reached.", cause)
 
     /** Something answered, but not in the way a Pi-hole does. A proxy in front of it may have. */
-    class UnexpectedAnswer(message: String, cause: Throwable? = null) : PiHoleRequestException(message, cause)
+    class UnexpectedAnswer(
+        message: String,
+        cause: Throwable? = null,
+        override val httpStatus: Int? = null,
+        override val retryAfter: Duration? = null
+    ) : PiHoleRequestException(message, cause), HttpFailure
 
     /** The connection was lost after a change was sent, so the Pi-hole may have applied it. */
     class OutcomeUnknown(cause: Throwable) :

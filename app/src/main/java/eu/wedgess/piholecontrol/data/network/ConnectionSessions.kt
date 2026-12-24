@@ -19,6 +19,9 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
@@ -43,6 +46,10 @@ class ConnectionSessions @Inject constructor(
     private val lock = Any()
     private val runningRenewals = mutableMapOf<Renewal, Deferred<Result<String>>>()
     private val refusedSignIns = mutableMapOf<UUID, RefusedSignIn>()
+    private val signInPermissionCounts = MutableStateFlow(emptyMap<UUID, Int>())
+
+    /** How often [forgetRefusedSignIn] was called for each connection. */
+    val signInPermissions: Flow<Map<UUID, Int>> = signInPermissionCounts
 
     /** @throws ConnectionChanged when [connection] is not what is stored any more. */
     suspend fun currentSessionId(connection: ConnectionEntity): String = withContext(dispatcherProvider.io) {
@@ -63,6 +70,7 @@ class ConnectionSessions @Inject constructor(
     /** Lets the next request sign in again. For when the user retries, or edits or removes the connection. */
     fun forgetRefusedSignIn(connectionId: UUID) {
         synchronized(lock) { refusedSignIns.remove(connectionId) }
+        signInPermissionCounts.update { it + (connectionId to it.getOrDefault(connectionId, 0) + 1) }
     }
 
     private fun joinOrStart(renewal: Renewal): Deferred<Result<String>> = synchronized(lock) {
