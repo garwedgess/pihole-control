@@ -1,0 +1,138 @@
+package eu.wedgess.piholecontrol
+
+import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
+import eu.wedgess.piholecontrol.data.mappers.toEntity
+import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogsResponseData
+import eu.wedgess.piholecontrol.data.model.responses.PiHoleOverTimeResponseData
+import eu.wedgess.piholecontrol.domain.model.LogAnswerCategoryEntity
+import eu.wedgess.piholecontrol.domain.usecases.connections.AddConnectionUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.UpdateConnectionUseCase
+import eu.wedgess.piholecontrol.fakes.TwoPiHoles
+import eu.wedgess.piholecontrol.fakes.awaitFirst
+import eu.wedgess.piholecontrol.fakes.onMainThread
+import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract.Event
+import eu.wedgess.piholecontrol.presentation.connections.modify.viewmodel.ModifyConnectionViewModel
+import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
+import eu.wedgess.piholecontrol.presentation.navigation.Screens
+import eu.wedgess.piholecontrol.utils.extensions.isValidHost
+import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.threeten.bp.Instant
+import org.threeten.bp.ZoneId
+
+/** What PHC-006, 010, 013 and 023 ask for, on the code before Batch F1. Every test here fails. */
+@RunWith(RobolectricTestRunner::class)
+class BatchF1DefectProbe {
+
+    @get:Rule
+    val piHoles = TwoPiHoles()
+
+    @get:Rule
+    val savedStateHandleRule = SavedStateHandleRule()
+
+    private val json = Json {
+        isLenient = true
+        ignoreUnknownKeys = true
+    }
+
+    private fun editHome(): ModifyConnectionViewModel {
+        savedStateHandleRule.setRoute(Screens.ModifyConnection(piHoles.home.connection.id.toString()))
+        return ModifyConnectionViewModel(
+            FetchConnectionByIdUseCase(piHoles.connections),
+            AddConnectionUseCase(piHoles.connections),
+            UpdateConnectionUseCase(piHoles.connections),
+            mockk(relaxed = true),
+            savedStateHandleRule.savedStateHandleMock
+        )
+    }
+
+    @Test
+    fun `013 an empty port does not crash`() {
+        savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
+        val form = editHome().uiState.value.copy(port = "")
+        form.toPiHoleConnectionEntity()
+    }
+
+    @Test
+    fun `013 ordinary addresses are valid`() {
+        val rejected = listOf(
+            "192.168.1.250", "192.168.1.255", "raspberrypi", "fe80::1", "[fd00::53]", "localhost"
+        ).filterNot { it.isValidHost() }
+        assertThat(rejected).isEmpty()
+    }
+
+    @Test
+    fun `013 typing a wrong port keeps what was typed`() = runBlocking {
+        val viewModel = editHome()
+        onMainThread { viewModel.onEvent(Event.OnPortChanged("80a")) }
+        assertThat(viewModel.uiState.value.port).isEqualTo("80a")
+    }
+
+    @Test
+    fun `023 an edit with a wrong password is not saved`() = runBlocking {
+        val viewModel = editHome()
+        onMainThread { viewModel.onEvent(Event.FetchCurrentConnection) }
+        viewModel.uiState.awaitFirst { it.currentConnection != null }
+        onMainThread { viewModel.onEvent(Event.OnPasswordChanged("wrong")) }
+        onMainThread { viewModel.onEvent(Event.SaveConnection) }
+        viewModel.sideEffect.awaitFirst()
+        val stored = piHoles.connections.fetchById(piHoles.home.connection.id).getOrThrow()
+        assertThat(stored.password == piHoles.home.connection.password).isTrue()
+    }
+
+    @Test
+    fun `020 loading the form again keeps the edit`() = runBlocking {
+        val viewModel = editHome()
+        onMainThread { viewModel.onEvent(Event.FetchCurrentConnection) }
+        viewModel.uiState.awaitFirst { it.currentConnection != null }
+        onMainThread { viewModel.onEvent(Event.OnNameChanged("New name")) }
+        onMainThread { viewModel.onEvent(Event.FetchCurrentConnection) }
+        kotlinx.coroutines.delay(500)
+        assertThat(viewModel.uiState.value.name).isEqualTo("New name")
+    }
+
+    private fun log(type: String = "A", status: String = "FORWARDED", reply: String = "IP", dnssec: String = "INSECURE") =
+        """{"id":1,"time":1766563200.5,"type":"$type","status":"$status","dnssec":"$dnssec","domain":"a.test",
+        "upstream":null,"reply":{"type":"$reply","time":0.1},"client":{"ip":"192.0.2.1","name":null},"list_id":null,
+        "ede":{"code":-1,"text":null},"cname":null}"""
+
+    private fun readLog(vararg entries: String, cursor: String = "1") = runCatching {
+        json.decodeFromString<PiHoleLogsResponseData>(
+            """{"queries":[${entries.joinToString()}],"cursor":$cursor,"recordsTotal":1,"recordsFiltered":1,"draw":0,"took":0.1}"""
+        ).queries.size
+    }
+
+    @Test
+    fun `006 a CAA query does not hide the log`() =
+        assertThat(readLog(log(), log(type = "TYPE257")).getOrNull()).isEqualTo(2)
+
+    @Test
+    fun `006 an unknown status, reply or DNSSEC state does not hide the log`() {
+        val sizes = listOf(log(status = "FUTURE"), log(reply = "FUTURE"), log(dnssec = "FUTURE"))
+            .map { readLog(log(), it).getOrNull() }
+        assertThat(sizes).containsExactly(2, 2, 2)
+    }
+
+    @Test
+    fun `006 a Pi-hole that hides all queries has an empty log, not an error`() =
+        assertThat(readLog(cursor = "null").getOrNull()).isEqualTo(0)
+
+    @Test
+    fun `006 an unknown status does not count as blocked`() =
+        assertThat(LogEntryStatus.BLOCKED.categories).doesNotContain(LogAnswerCategoryEntity.UNKNOWN)
+
+    @Test
+    fun `010 a label shows the time of its sample`() {
+        val sample = PiHoleOverTimeResponseData.PiHoleOverTimeHistoryData(timestamp = 1766562300, total = 1)
+        val chart = PiHoleOverTimeResponseData(history = listOf(sample)).toEntity()
+        val expected = Instant.ofEpochSecond(1766562300).atZone(ZoneId.systemDefault()).toLocalTime().toString()
+        assertWithMessage("07:45 UTC").that(chart.permitted.single().time).isEqualTo(expected)
+    }
+}
