@@ -1,9 +1,11 @@
 package eu.wedgess.piholecontrol.presentation.compose
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
 sealed class UIResult<out T> {
     /** Nothing is there, which is known because the Pi-hole said so. See [refreshStatus] for how long ago. */
@@ -57,7 +59,10 @@ private fun WithFreshnessNote(refreshStatus: RefreshStatus?, content: @Composabl
     if (refreshStatus == null) {
         content()
     } else {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(PiHoleControlTheme.dimens.padding.itemContentSmall)
+        ) {
             DataFreshnessNote(refreshStatus)
             content()
         }
