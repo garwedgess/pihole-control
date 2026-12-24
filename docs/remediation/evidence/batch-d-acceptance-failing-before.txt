@@ -1,4 +1,4 @@
-Tests of the acceptance review of Batch D on the unchanged code of 4d3dd8a (55 tests of four classes, 23 December 2026).
+Tests of the acceptance review of Batch D on the unchanged code of 4d3dd8a (55 tests of three classes, 23 December 2026).
 
 55 tests completed, 5 failed
 FAIL ManagementOwnershipTest | renaming the Pi-hole ends the selection, so nothing is counted twice | kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms
@@ -7,5 +7,8 @@ FAIL RuleGroupsTest | groups removed since the rule was shown are noticed before
 FAIL FilterRuleFormDialogTest | groups that cannot be loaded do not hide that a rule has none | java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'The groups could not be loaded. The rule has none, so it appli
 FAIL FilterRuleFormDialogTest | the details say so when the groups of the rule are gone | java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Its groups no longer exist on this Pi-hole. Applies to no client.' (
 55 tests 5 failed 0 skipped
+
+Run later on the same old code, with the class initialised so that it can run by itself:
+FAIL FilterRuleOutcomeTest | a rule saved before the database failed is found, whatever the error says | java.lang.ClassCastException
 
 The same tests with the correction (53e5486): 204 tests of the classes about rules, groups and ownership, 0 failed.
