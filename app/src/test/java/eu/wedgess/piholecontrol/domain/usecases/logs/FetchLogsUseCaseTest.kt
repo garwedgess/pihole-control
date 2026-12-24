@@ -3,7 +3,7 @@ package eu.wedgess.piholecontrol.domain.usecases.logs
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.LogsRequest
-import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
+import eu.wedgess.piholecontrol.domain.model.QueryLog
 import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.repository.LogsRepository
 import eu.wedgess.piholecontrol.fakes.TestPolling
@@ -40,7 +40,7 @@ class FetchLogsUseCaseTest {
     )
     private var reads = 0
 
-    private fun answerWith(result: Result<List<PiHoleLogsEntity>>) = coEvery {
+    private fun answerWith(result: Result<QueryLog>) = coEvery {
         logsRepository.fetchLogs(
             ConnectionEntity.default, 50, LogEntryStatus.ALL, "example", "192.0.2.1", "phone", "AAAA", "GRAVITY", 1, 2
         )
@@ -58,7 +58,7 @@ class FetchLogsUseCaseTest {
 
     @Test
     fun `invoke - asks for exactly the requested entries`() = runTest {
-        val entries = listOf<PiHoleLogsEntity>(mockk())
+        val entries = QueryLog(listOf(mockk()))
         answerWith(Result.success(entries))
         val target = FetchLogsUseCase(logsRepository, TestPolling(testScheduler).loop())
 
@@ -79,7 +79,7 @@ class FetchLogsUseCaseTest {
 
     @Test
     fun `live means every second, also after a failure and until it is switched off`() = runTest {
-        answerWith(Result.success(emptyList()))
+        answerWith(Result.success(QueryLog(emptyList())))
         val target = FetchLogsUseCase(logsRepository, TestPolling(testScheduler).loop())
         val isLive = MutableStateFlow(false)
         backgroundScope.launch { target(request, isLive).collect {} }
@@ -91,7 +91,7 @@ class FetchLogsUseCaseTest {
 
         answerWith(Result.failure(Exception()))
         readsDuring(1.seconds)
-        answerWith(Result.success(emptyList()))
+        answerWith(Result.success(QueryLog(emptyList())))
         assertThat(readsDuring(10.seconds)).isEqualTo(10)
 
         isLive.value = false

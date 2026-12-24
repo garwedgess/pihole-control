@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
+import eu.wedgess.piholecontrol.domain.model.DnsQueryType
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreviewWithBackground
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
@@ -111,7 +111,7 @@ private fun LogDetailsDialogContent(
             LogDetailsRow(
                 icon = Icons.Default.Shield,
                 title = stringResource(R.string.log_dialog_details_label_status),
-                value = log.statusString
+                value = log.stringValue()
             )
             LogDetailsRow(
                 icon = Icons.Default.Publish,
@@ -194,11 +194,11 @@ private fun DisplayFilterRuleDialogPreview() {
                 domain = "www.google.com.ccckjkjakjkldasjklasjkjlj",
                 time = "10:12:01",
                 replyTime = 1.2,
-                queryType = PiHoleLogsEntity.LogEntryQueryTypeEntity.AAAA,
+                queryType = DnsQueryType("AAAA"),
                 id = 1,
-                status = PiHoleLogsEntity.LogEntryStatusEntity.CACHE,
-                dnssec = PiHoleLogsEntity.LogEntryDnssecEntity.UNKNOWN,
-                replyType = PiHoleLogsEntity.LogEntryReplyTypeEntity.DOMAIN,
+                reportedStatus = "CACHE",
+                dnssec = "UNKNOWN",
+                replyType = "DOMAIN",
                 listId = null,
                 edeCode = -1,
                 edeText = null,

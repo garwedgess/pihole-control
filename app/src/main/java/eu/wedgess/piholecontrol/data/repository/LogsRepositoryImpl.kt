@@ -7,6 +7,8 @@ import eu.wedgess.piholecontrol.data.mappers.toLogEntryEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.LogFilterSuggestionsEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.UnexpectedAnswer
+import eu.wedgess.piholecontrol.domain.model.QueryLog
 import eu.wedgess.piholecontrol.domain.repository.LogsRepository
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
@@ -28,7 +30,7 @@ class LogsRepositoryImpl(
         advancedStatus: String?,
         from: Long?,
         until: Long?
-    ): Result<List<PiHoleLogsEntity>> = withContext(dispatcherProvider.io) {
+    ): Result<QueryLog> = withContext(dispatcherProvider.io) {
         logsApiService.fetchLogs(
             connection,
             limit,
@@ -40,8 +42,15 @@ class LogsRepositoryImpl(
             from,
             until
         ).mapCatching { response ->
-            val result = response.queries.map { it.toLogEntryEntity(connection) }
-            filterByStatus(result, status)
+            val (readable, unreadableCount) = response.queries
+            // One strange entry is left out. If none makes sense, this is not the log of a Pi-hole.
+            if (readable.isEmpty() && unreadableCount > 0) {
+                throw UnexpectedAnswer("The Pi-hole sent a query log that the app cannot read.")
+            }
+            QueryLog(
+                entries = filterByStatus(readable.map { it.toLogEntryEntity(connection) }, status),
+                unreadableEntries = unreadableCount
+            )
         }
     }
 

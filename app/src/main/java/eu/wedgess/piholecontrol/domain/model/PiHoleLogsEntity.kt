@@ -1,6 +1,9 @@
 package eu.wedgess.piholecontrol.domain.model
 
-/** @property connection the Pi-hole that answered this query. */
+/**
+ * @property connection the Pi-hole that answered this query.
+ * @property reportedStatus what the Pi-hole called the status. [status] is what the app knows about it.
+ */
 data class PiHoleLogsEntity(
     val connection: ConnectionEntity,
     val timestamp: Long,
@@ -8,18 +11,21 @@ data class PiHoleLogsEntity(
     val domain: String,
     val time: String,
     val replyTime: Double,
-    val queryType: LogEntryQueryTypeEntity,
+    val queryType: DnsQueryType,
     val id: Int,
-    val status: LogEntryStatusEntity,
-    val dnssec: LogEntryDnssecEntity,
-    val replyType: LogEntryReplyTypeEntity,
+    val reportedStatus: String?,
+    val dnssec: String?,
+    val replyType: String?,
     val listId: Int?,
     val edeCode: Int,
     val edeText: String?,
     val cname: String?
 ) {
+    val status: LogEntryStatusEntity = LogEntryStatusEntity.of(reportedStatus)
 
+    /** Whether each of them is blocked is decided as in FTL 6.9 (`is_blocked`), so that the app agrees with it. */
     enum class LogEntryStatusEntity(val key: String, val category: LogAnswerCategoryEntity) {
+        /** Also every status that this version of the app does not know. It must not count as blocked or allowed. */
         UNKNOWN("UNKNOWN", LogAnswerCategoryEntity.UNKNOWN),
         GRAVITY("GRAVITY", LogAnswerCategoryEntity.BLOCK),
         FORWARDED("FORWARDED", LogAnswerCategoryEntity.ALLOW),
@@ -35,83 +41,13 @@ data class PiHoleLogsEntity(
         RETRIED("RETRIED", LogAnswerCategoryEntity.ALLOW),
         RETRIED_DNSSEC("RETRIED_DNSSEC", LogAnswerCategoryEntity.ALLOW),
         IN_PROGRESS("IN_PROGRESS", LogAnswerCategoryEntity.ALLOW),
-        DBBUSY("DBBUSY", LogAnswerCategoryEntity.UNKNOWN),
-        SPECIAL_DOMAIN("SPECIAL_DOMAIN", LogAnswerCategoryEntity.UNKNOWN),
+        DBBUSY("DBBUSY", LogAnswerCategoryEntity.BLOCK),
+        SPECIAL_DOMAIN("SPECIAL_DOMAIN", LogAnswerCategoryEntity.BLOCK),
         CACHE_STALE("CACHE_STALE", LogAnswerCategoryEntity.CACHE),
         EXTERNAL_BLOCKED_EDE15("EXTERNAL_BLOCKED_EDE15", LogAnswerCategoryEntity.BLOCK);
 
         companion object {
-            operator fun get(key: String) =
-                requireNotNull(LogEntryStatusEntity.entries.find { it.key == key }) {
-                    "No value found for ${LogEntryStatusEntity::class.java.simpleName} with key: $key"
-                }
-        }
-    }
-
-    enum class LogEntryDnssecEntity(val key: String) {
-        UNKNOWN("UNKNOWN"),
-        SECURE("SECURE"),
-        INSECURE("INSECURE"),
-        BOGUS("BOGUS"),
-        ABANDONED("ABANDONED"),
-        TRUNCATED("TRUNCATED");
-
-        companion object {
-            operator fun get(key: String) =
-                requireNotNull(LogEntryDnssecEntity.entries.find { it.key == key }) {
-                    "No value found for ${LogEntryDnssecEntity::class.java.simpleName} with key: $key"
-                }
-        }
-    }
-
-    enum class LogEntryQueryTypeEntity(val key: String) {
-        A("A"),
-        AAAA("AAAA"),
-        ANY("ANY"),
-        SRV("SRV"),
-        SOA("SOA"),
-        PTR("PTR"),
-        TXT("TXT"),
-        NAPTR("NAPTR"),
-        MX("MX"),
-        DS("DS"),
-        RRSIG("RRSIG"),
-        DNSKEY("DNSKEY"),
-        NS("NS"),
-        OTHER("OTHER"),
-        SVCB("SVCB"),
-        HTTPS("HTTPS"),
-        NA("N/A");
-
-        companion object {
-            operator fun get(key: String) =
-                requireNotNull(LogEntryQueryTypeEntity.entries.find { it.key == key }) {
-                    "No value found for ${LogEntryQueryTypeEntity::class.java.simpleName} with key: $key"
-                }
-        }
-    }
-
-    enum class LogEntryReplyTypeEntity(val key: String) {
-        UNKNOWN("UNKNOWN"),
-        NODATA("NODATA"),
-        NXDOMAIN("NXDOMAIN"),
-        CNAME("CNAME"),
-        IP("IP"),
-        DOMAIN("DOMAIN"),
-        RRNAME("RRNAME"),
-        SERVFAIL("SERVFAIL"),
-        REFUSED("REFUSED"),
-        NOTIMP("NOTIMP"),
-        OTHER("OTHER"),
-        DNSSEC("DNSSEC"),
-        NONE("NONE"),
-        BLOB("BLOB");
-
-        companion object {
-            operator fun get(key: String) =
-                requireNotNull(LogEntryReplyTypeEntity.entries.find { it.key == key }) {
-                    "No value found for ${LogEntryReplyTypeEntity::class.java.simpleName} with key: $key"
-                }
+            fun of(reportedStatus: String?) = entries.find { it.key == reportedStatus } ?: UNKNOWN
         }
     }
 }

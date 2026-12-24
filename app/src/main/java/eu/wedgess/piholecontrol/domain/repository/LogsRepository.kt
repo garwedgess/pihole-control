@@ -2,7 +2,7 @@ package eu.wedgess.piholecontrol.domain.repository
 
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.LogFilterSuggestionsEntity
-import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
+import eu.wedgess.piholecontrol.domain.model.QueryLog
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
 
 interface LogsRepository {
@@ -17,7 +17,7 @@ interface LogsRepository {
         advancedStatus: String?,
         from: Long?,
         until: Long?
-    ): Result<List<PiHoleLogsEntity>>
+    ): Result<QueryLog>
 
     suspend fun fetchLogFilterSuggestions(
         connection: ConnectionEntity

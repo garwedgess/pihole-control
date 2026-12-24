@@ -9,6 +9,8 @@ import eu.wedgess.piholecontrol.data.api.DiagnosisApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.GroupApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.LocalDnsApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.LogsApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.StatisticsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.mappers.toData
@@ -20,6 +22,8 @@ import eu.wedgess.piholecontrol.data.repository.DiagnosisRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.FilterRulesRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.GroupRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.LocalDnsRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.LogsRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.StatisticsRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.StatusRepositoryImpl
 import eu.wedgess.piholecontrol.di.NetworkModule
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
@@ -103,6 +107,8 @@ class TwoPiHoles : ExternalResource() {
     private val rules by lazy { FilterRulesRepositoryImpl(FilterRulesApiServiceImpl(executor), dispatchers) }
     private val groups by lazy { GroupRepositoryImpl(GroupApiServiceImpl(executor), dispatchers) }
     private val hosts by lazy { LocalDnsRepositoryImpl(LocalDnsApiServiceImpl(executor), dispatchers) }
+    val logs by lazy { LogsRepositoryImpl(LogsApiServiceImpl(executor), dispatchers) }
+    val statistics by lazy { StatisticsRepositoryImpl(StatisticsApiServiceImpl(executor), dispatchers) }
     private val messages by lazy { DiagnosisRepositoryImpl(DiagnosisApiServiceImpl(executor), dispatchers) }
 
     override fun before() {

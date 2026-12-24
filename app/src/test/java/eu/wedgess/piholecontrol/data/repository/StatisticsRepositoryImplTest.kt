@@ -40,7 +40,7 @@ class StatisticsRepositoryImplTest {
     @Test
     fun `fetchQueryTypes - api fetchQueryTypes is invoked AND result is success`() = runTest {
         val activeConnection = mockk<ConnectionEntity>(relaxed = true)
-        val mockResponse = mockk<PiHoleQueryTypesResponseData>(relaxed = true)
+        val mockResponse = PiHoleQueryTypesResponseData(mapOf("A" to 1))
         coEvery { apiServiceV6.fetchQueryTypes(activeConnection) } returns Result.success(
             mockResponse
         )

@@ -3,32 +3,25 @@ package eu.wedgess.piholecontrol.data.model.responses
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
-import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
 
+/** Holds only what the app uses. The rest, such as `cursor`, can be missing or null without hiding the log. */
 @Serializable
-data class PiHoleLogsResponseData(
-    val queries: List<PiHoleLogEntryData>,
-    val cursor: Int,
-    val recordsTotal: Int,
-    val recordsFiltered: Int,
-    val draw: Int,
-    val took: Double
-) {
+data class PiHoleLogsResponseData(val queries: LogEntriesData) {
 
+    /** The kinds of things that a Pi-hole can add to (type, status, reply, DNSSEC) are kept as the text it sent. */
     @Serializable
     data class PiHoleLogEntryData(
         val id: Int,
         val time: Double,
-        @Serializable(with = PiHoleLogEntryTypeSerializer::class)
-        val type: PiHoleLogEntryType,
-        @Serializable(with = PiHoleLogEntryStatusSerializer::class)
-        val status: PiHoleLogEntryStatus,
-        @Serializable(with = PiHoleLogEntryDnssecSerializer::class)
-        val dnssec: PiHoleLogEntryDnssec,
+        val type: String,
+        val status: String?,
+        val dnssec: String?,
         val domain: String,
         val upstream: String?,
         val reply: PiHoleLogEntryReply,
@@ -48,8 +41,7 @@ data class PiHoleLogsResponseData(
 
         @Serializable
         data class PiHoleLogEntryReply(
-            @Serializable(with = PiHoleLogEntryReplyTypeSerializer::class)
-            val type: PiHoleLogEntryReplyType,
+            val type: String?,
             val time: Double
         )
 
@@ -61,275 +53,36 @@ data class PiHoleLogsResponseData(
     }
 }
 
-@Serializable
-enum class PiHoleLogEntryType(val key: String) {
-    @SerialName("N/A")
-    NA("N/A"),
+/** The entries that could be read, and how many could not. */
+@Serializable(with = LogEntriesSerializer::class)
+data class LogEntriesData(
+    val readable: List<PiHoleLogsResponseData.PiHoleLogEntryData>,
+    val unreadableCount: Int = 0
+)
 
-    @SerialName("A")
-    A("A"),
+/**
+ * Reads each entry on its own, so that one that breaks the format does not hide all others. An answer that is no list
+ * at all still fails.
+ */
+private object LogEntriesSerializer : KSerializer<LogEntriesData> {
+    private val entrySerializer = PiHoleLogsResponseData.PiHoleLogEntryData.serializer()
+    private val rawEntriesSerializer = ListSerializer(JsonElement.serializer())
 
-    @SerialName("AAAA")
-    AAAA("AAAA"),
+    override val descriptor = rawEntriesSerializer.descriptor
 
-    @SerialName("ANY")
-    ANY("ANY"),
-
-    @SerialName("SRV")
-    SRV("SRV"),
-
-    @SerialName("SOA")
-    SOA("SOA"),
-
-    @SerialName("PTR")
-    PTR("PTR"),
-
-    @SerialName("TXT")
-    TXT("TXT"),
-
-    @SerialName("NAPTR")
-    NAPTR("NAPTR"),
-
-    @SerialName("MX")
-    MX("MX"),
-
-    @SerialName("DS")
-    DS("DS"),
-
-    @SerialName("RRSIG")
-    RRSIG("RRSIG"),
-
-    @SerialName("DNSKEY")
-    DNSKEY("DNSKEY"),
-
-    @SerialName("NS")
-    NS("NS"),
-
-    @SerialName("OTHER")
-    OTHER("OTHER"),
-
-    @SerialName("SVCB")
-    SVCB("SVCB"),
-
-    @SerialName("HTTPS")
-    HTTPS("HTTPS"),
-
-    @SerialName("NONE")
-    NONE("NONE");
-
-    companion object {
-        operator fun get(value: String): PiHoleLogEntryType =
-            requireNotNull(entries.find { it.key == value }) {
-                "No ${PiHoleLogEntryType::class.java.simpleName} found for value: $value"
+    override fun deserialize(decoder: Decoder): LogEntriesData {
+        val json = (decoder as JsonDecoder).json
+        val rawEntries = decoder.decodeSerializableValue(rawEntriesSerializer)
+        val readable = rawEntries.mapNotNull {
+            try {
+                json.decodeFromJsonElement(entrySerializer, it)
+            } catch (_: SerializationException) {
+                null
             }
-    }
-}
-
-@Serializable
-enum class PiHoleLogEntryStatus(val key: String) {
-    @SerialName("UNKNOWN")
-    UNKNOWN("UNKNOWN"),
-
-    @SerialName("GRAVITY")
-    GRAVITY("GRAVITY"),
-
-    @SerialName("FORWARDED")
-    FORWARDED("FORWARDED"),
-
-    @SerialName("CACHE")
-    CACHE("CACHE"),
-
-    @SerialName("REGEX")
-    REGEX("REGEX"),
-
-    @SerialName("DENYLIST")
-    DENYLIST("DENYLIST"),
-
-    @SerialName("EXTERNAL_BLOCKED_IP")
-    EXTERNAL_BLOCKED_IP("EXTERNAL_BLOCKED_IP"),
-
-    @SerialName("EXTERNAL_BLOCKED_NULL")
-    EXTERNAL_BLOCKED_NULL("EXTERNAL_BLOCKED_NULL"),
-
-    @SerialName("EXTERNAL_BLOCKED_NXRA")
-    EXTERNAL_BLOCKED_NXRA("EXTERNAL_BLOCKED_NXRA"),
-
-    @SerialName("GRAVITY_CNAME")
-    GRAVITY_CNAME("GRAVITY_CNAME"),
-
-    @SerialName("REGEX_CNAME")
-    REGEX_CNAME("REGEX_CNAME"),
-
-    @SerialName("DENYLIST_CNAME")
-    DENYLIST_CNAME("DENYLIST_CNAME"),
-
-    @SerialName("RETRIED")
-    RETRIED("RETRIED"),
-
-    @SerialName("RETRIED_DNSSEC")
-    RETRIED_DNSSEC("RETRIED_DNSSEC"),
-
-    @SerialName("IN_PROGRESS")
-    IN_PROGRESS("IN_PROGRESS"),
-
-    @SerialName("DBBUSY")
-    DBBUSY("DBBUSY"),
-
-    @SerialName("SPECIAL_DOMAIN")
-    SPECIAL_DOMAIN("SPECIAL_DOMAIN"),
-
-    @SerialName("CACHE_STALE")
-    CACHE_STALE("CACHE_STALE"),
-
-    @SerialName("EXTERNAL_BLOCKED_EDE15")
-    EXTERNAL_BLOCKED_EDE15("EXTERNAL_BLOCKED_EDE15");
-
-    companion object {
-        operator fun get(value: String): PiHoleLogEntryStatus =
-            requireNotNull(PiHoleLogEntryStatus.entries.find { it.key == value }) {
-                "No ${PiHoleLogEntryStatus::class.java.simpleName} found for value: $value"
-            }
-    }
-}
-
-@Serializable
-enum class PiHoleLogEntryReplyType(val key: String) {
-    @SerialName("UNKNOWN")
-    UNKNOWN("UNKNOWN"),
-
-    @SerialName("NODATA")
-    NODATA("NODATA"),
-
-    @SerialName("NXDOMAIN")
-    NXDOMAIN("NXDOMAIN"),
-
-    @SerialName("CNAME")
-    CNAME("CNAME"),
-
-    @SerialName("IP")
-    IP("IP"),
-
-    @SerialName("DOMAIN")
-    DOMAIN("DOMAIN"),
-
-    @SerialName("RRNAME")
-    RRNAME("RRNAME"),
-
-    @SerialName("SERVFAIL")
-    SERVFAIL("SERVFAIL"),
-
-    @SerialName("REFUSED")
-    REFUSED("REFUSED"),
-
-    @SerialName("NOTIMP")
-    NOTIMP("NOTIMP"),
-
-    @SerialName("OTHER")
-    OTHER("OTHER"),
-
-    @SerialName("DNSSEC")
-    DNSSEC("DNSSEC"),
-
-    @SerialName("NONE")
-    NONE("NONE"),
-
-    @SerialName("BLOB")
-    BLOB("BLOB");
-
-    companion object {
-        operator fun get(value: String): PiHoleLogEntryReplyType =
-            requireNotNull(PiHoleLogEntryReplyType.entries.find { it.key == value }) {
-                "No ${PiHoleLogEntryReplyType::class.java.simpleName} found for value: $value"
-            }
-    }
-}
-
-@Serializable
-enum class PiHoleLogEntryDnssec(val key: String) {
-    @SerialName("UNKNOWN")
-    UNKNOWN("UNKNOWN"),
-
-    @SerialName("SECURE")
-    SECURE("SECURE"),
-
-    @SerialName("INSECURE")
-    INSECURE("INSECURE"),
-
-    @SerialName("BOGUS")
-    BOGUS("BOGUS"),
-
-    @SerialName("ABANDONED")
-    ABANDONED("ABANDONED"),
-
-    @SerialName("TRUNCATED")
-    TRUNCATED("TRUNCATED");
-
-    companion object {
-        operator fun get(value: String): PiHoleLogEntryDnssec =
-            requireNotNull(PiHoleLogEntryDnssec.entries.find { it.key == value }) {
-                "No ${PiHoleLogEntryDnssec::class.java.simpleName} found for value: $value"
-            }
-    }
-}
-
-// Custom Serializers
-class PiHoleLogEntryTypeSerializer : KSerializer<PiHoleLogEntryType> {
-    override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor(PiHoleLogEntryType::class.java.simpleName, PrimitiveKind.STRING)
-
-    override fun serialize(encoder: Encoder, value: PiHoleLogEntryType) {
-        encoder.encodeString(value.key)
+        }
+        return LogEntriesData(readable, unreadableCount = rawEntries.size - readable.size)
     }
 
-    override fun deserialize(decoder: Decoder): PiHoleLogEntryType {
-        return PiHoleLogEntryType[decoder.decodeString()]
-    }
-}
-
-class PiHoleLogEntryStatusSerializer : KSerializer<PiHoleLogEntryStatus> {
-    override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor(
-            PiHoleLogEntryStatus::class.java.simpleName,
-            PrimitiveKind.STRING
-        )
-
-    override fun serialize(encoder: Encoder, value: PiHoleLogEntryStatus) {
-        encoder.encodeString(value.key)
-    }
-
-    override fun deserialize(decoder: Decoder): PiHoleLogEntryStatus {
-        return PiHoleLogEntryStatus[decoder.decodeString()]
-    }
-}
-
-class PiHoleLogEntryReplyTypeSerializer : KSerializer<PiHoleLogEntryReplyType> {
-    override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor(
-            PiHoleLogEntryReplyType::class.java.simpleName,
-            PrimitiveKind.STRING
-        )
-
-    override fun serialize(encoder: Encoder, value: PiHoleLogEntryReplyType) {
-        encoder.encodeString(value.key)
-    }
-
-    override fun deserialize(decoder: Decoder): PiHoleLogEntryReplyType {
-        return PiHoleLogEntryReplyType[decoder.decodeString()]
-    }
-}
-
-class PiHoleLogEntryDnssecSerializer : KSerializer<PiHoleLogEntryDnssec> {
-    override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor(
-            PiHoleLogEntryDnssec::class.java.simpleName,
-            PrimitiveKind.STRING
-        )
-
-    override fun serialize(encoder: Encoder, value: PiHoleLogEntryDnssec) {
-        encoder.encodeString(value.key)
-    }
-
-    override fun deserialize(decoder: Decoder): PiHoleLogEntryDnssec {
-        return PiHoleLogEntryDnssec[decoder.decodeString()]
-    }
+    override fun serialize(encoder: Encoder, value: LogEntriesData) =
+        encoder.encodeSerializableValue(ListSerializer(entrySerializer), value.readable)
 }

@@ -103,13 +103,18 @@
     <string name="logs_type_label_forwarded">OK (Forwarded)</string>
     <string name="logs_type_label_block_list">Blocked (Deny List)</string>
     <string name="logs_type_label_block_list_cname">Blocked (Deny List CNAME)</string>
-    <string name="logs_type_label_special_domain">OK (Special Domain)</string>
+    <string name="logs_type_label_special_domain">Blocked (Special Domain)</string>
     <string name="logs_type_label_cache_stale">OK (Cache Stale)</string>
     <string name="logs_type_label_external_blocked_ede15">Blocked (External EDE15)</string>
     <string name="logs_type_label_dnssed">Retried DNSSEC</string>
-    <string name="logs_type_label_dbbusy">DB Busy</string>
+    <string name="logs_type_label_dbbusy">Blocked (Database Busy)</string>
     <string name="logs_type_label_inprogress">In Progress</string>
     <string name="logs_type_label_unknown">Unknown</string>
+    <string name="logs_type_label_unfamiliar">Unknown (%s)</string>
+    <plurals name="logs_unreadable_entries">
+        <item quantity="one">The Pi-hole sent %d entry that the app cannot read. It is missing here.</item>
+        <item quantity="other">The Pi-hole sent %d entries that the app cannot read. They are missing here.</item>
+    </plurals>
 
     <!-- Home Screen -->
     <string name="home_title_clients_over_time">Client Queries Over The Last 24hours</string>

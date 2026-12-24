@@ -65,6 +65,8 @@ interface LogsContract {
 
     data class UiState(
         val logs: List<LogEntryInfo>,
+        /** Entries that the Pi-hole sent but the app could not read, so the list is not complete. */
+        val unreadableEntries: Int,
         val sorting: LogSorting,
         val liveLogging: Boolean,
         val dialogType: LogsDialogType
@@ -74,6 +76,7 @@ interface LogsContract {
 
             fun initial() = UiState(
                 logs = emptyList(),
+                unreadableEntries = 0,
                 sorting = LogSorting.DATE_DESC,
                 dialogType = LogsDialogType.None,
                 liveLogging = false

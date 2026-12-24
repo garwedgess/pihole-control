@@ -7,6 +7,7 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.LogsRequest
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
+import eu.wedgess.piholecontrol.domain.model.QueryLog
 import eu.wedgess.piholecontrol.domain.usecases.filters.AddRuleForQueryUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogFilterSuggestionsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogsUseCase
@@ -82,11 +83,16 @@ class LogsViewModel @Inject constructor(
                 logs.toUIResult(
                     errorTitle = UiText.StringResource(R.string.logs_error_title),
                     onRetry = fetchLogsUseCase::retry
-                ) { entries ->
-                    if (entries.isEmpty()) {
-                        UIResult.Empty(ResultType.Empty.WithTitle(UiText.StringResource(R.string.logs_msg_empty)))
+                ) { log ->
+                    if (log.entries.isEmpty()) {
+                        UIResult.Empty(log.toEmptyType())
                     } else {
-                        UIResult.Loaded(uiState.copy(logs = entries.sortBy(uiState.sorting).map { it.toInfo() }))
+                        UIResult.Loaded(
+                            uiState.copy(
+                                logs = log.entries.sortBy(uiState.sorting).map { it.toInfo() },
+                                unreadableEntries = log.unreadableEntries
+                            )
+                        )
                     }
                 }
             }
@@ -127,6 +133,13 @@ class LogsViewModel @Inject constructor(
             availableClientIps = initial.availableClientIps,
             selectedClientIp = initial.selectedClientIp
         )
+    }
+
+    private fun QueryLog.toEmptyType(): ResultType.Empty {
+        val title = UiText.StringResource(R.string.logs_msg_empty)
+        if (unreadableEntries == 0) return ResultType.Empty.WithTitle(title)
+        val subTitle = UiText.Plural(R.plurals.logs_unreadable_entries, unreadableEntries, unreadableEntries)
+        return ResultType.Empty.WithTitleAndSubTitle(title, subTitle)
     }
 
     private fun List<PiHoleLogsEntity>.sortBy(sortType: LogSorting) = when (sortType) {

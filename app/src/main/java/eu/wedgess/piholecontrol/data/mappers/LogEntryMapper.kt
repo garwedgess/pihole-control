@@ -2,6 +2,7 @@ package eu.wedgess.piholecontrol.data.mappers
 
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogsResponseData
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.DnsQueryType
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import org.threeten.bp.Instant
 import org.threeten.bp.ZoneId
@@ -13,10 +14,10 @@ fun PiHoleLogsResponseData.PiHoleLogEntryData.toLogEntryEntity(connection: Conne
     client = this.client.combinedName,
     domain = this.domain,
     id = this.id,
-    queryType = PiHoleLogsEntity.LogEntryQueryTypeEntity[this.type.key],
-    status = PiHoleLogsEntity.LogEntryStatusEntity[this.status.key],
-    dnssec = PiHoleLogsEntity.LogEntryDnssecEntity[this.dnssec.key],
-    replyType = PiHoleLogsEntity.LogEntryReplyTypeEntity[this.reply.type.key],
+    queryType = DnsQueryType(this.type),
+    reportedStatus = this.status,
+    dnssec = this.dnssec,
+    replyType = this.reply.type,
     replyTime = this.reply.time,
     listId = this.listId,
     edeCode = this.ede.code,
