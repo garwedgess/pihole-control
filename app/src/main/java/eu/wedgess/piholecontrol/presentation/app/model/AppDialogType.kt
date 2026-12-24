@@ -21,6 +21,20 @@ sealed interface AppDialogType {
     ) : AppDialogType
 
     /**
+     * Shown instead of a confirmation when it is not known whether [connection] blocks, so there is nothing to switch.
+     *
+     * @property indicator what was known when the dialog opened.
+     * @property canChange false when the only Pi-hole to change refused to sign in.
+     */
+    data class BlockingStatusUnconfirmed(
+        val connection: ConnectionEntity,
+        val indicator: BlockingIndicator.Unconfirmed,
+        val canChange: Boolean
+    ) : AppDialogType {
+        val needsSignIn: Boolean get() = indicator.reason == BlockingIndicator.Reason.SignInNeeded
+    }
+
+    /**
      * Shown instead of a confirmation when all Pi-holes were meant, but their list cannot be read or is empty. Nothing
      * is changed then.
      *

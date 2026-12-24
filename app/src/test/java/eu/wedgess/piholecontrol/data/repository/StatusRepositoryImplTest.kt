@@ -6,6 +6,7 @@ import eu.wedgess.piholecontrol.data.api.StatusApiService
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleStatus
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleStatusResponseData
 import eu.wedgess.piholecontrol.domain.model.BlockingChange
+import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
 import eu.wedgess.piholecontrol.domain.repository.StatusRepository
@@ -20,6 +21,7 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class StatusRepositoryImplTest {
 
@@ -39,15 +41,19 @@ class StatusRepositoryImplTest {
     @Test
     fun `fetchStatus - api fetchStatus is invoked AND result is success`() = runTest {
         val activeConnection = mockk<ConnectionEntity>(relaxed = true)
-        coEvery { apiServiceV6.fetchStatus(activeConnection) } returns
-            Result.success(mockk(relaxed = true))
+        val answers = mapOf(
+            PiHoleStatusResponseData(PiHoleStatus.ENABLED, timer = null) to BlockingStatus(StatusEntity.ENABLED),
+            PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = 90.5) to
+                BlockingStatus(StatusEntity.DISABLED, timeLeft = 90.5.seconds),
+            PiHoleStatusResponseData(PiHoleStatus.DISABLED, timer = 0.0) to BlockingStatus(StatusEntity.DISABLED),
+            PiHoleStatusResponseData(PiHoleStatus.FAILED, timer = null) to BlockingStatus(StatusEntity.FAILED),
+            PiHoleStatusResponseData(PiHoleStatus.UNKNOWN, timer = null) to BlockingStatus(StatusEntity.UNKNOWN)
+        )
+        answers.forEach { (answer, status) ->
+            coEvery { apiServiceV6.fetchStatus(activeConnection) } returns Result.success(answer)
 
-        val result = target.fetchStatus(activeConnection)
-
-        assertThat(result.isSuccess).isTrue()
-        assertThat(result.getOrNull()).isNotNull()
-        assertThat(result.getOrNull()).isInstanceOf(StatusEntity::class.java)
-        coVerify { apiServiceV6.fetchStatus(activeConnection) }
+            assertThat(target.fetchStatus(activeConnection)).isEqualTo(Result.success(status))
+        }
     }
 
     @Test

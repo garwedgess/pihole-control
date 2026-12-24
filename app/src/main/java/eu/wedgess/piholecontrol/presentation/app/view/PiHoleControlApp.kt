@@ -108,13 +108,7 @@ fun PiHoleControlApp(
                     MainAppBar(
                         appBarState = uiState.appBarState,
                         onNavigateBack = { navHostController.navigateUp() },
-                        onStatusClick = {
-                            if (uiState.appBarState.adBlockingEnabled) {
-                                viewModel.onEvent(AppContract.Event.ShowDisabledStatusDialog)
-                            } else {
-                                viewModel.onEvent(AppContract.Event.ShowEnabledStatusDialog)
-                            }
-                        },
+                        onStatusClick = { viewModel.onEvent(AppContract.Event.OnBlockingStatusClick) },
                         onConnectionClick = {
                             viewModel.onEvent(
                                 AppContract.Event.OnConnectionSelected(
@@ -143,7 +137,13 @@ fun PiHoleControlApp(
                         viewModel.onEvent(AppContract.Event.UpdateAppBarState(updateState))
                     }
                 )
-                AppDialogs(uiState.dialogType, onEvent = viewModel::onEvent)
+                AppDialogs(
+                    dialogType = uiState.dialogType,
+                    onEvent = viewModel::onEvent,
+                    onEditConnection = {
+                        navHostController.navigate(Screens.ModifyConnection(it.id.toString()))
+                    }
+                )
             }
         }
     }

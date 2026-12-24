@@ -1,12 +1,13 @@
 package eu.wedgess.piholecontrol.domain.repository
 
 import eu.wedgess.piholecontrol.domain.model.BlockingChange
+import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
 import kotlin.time.Duration
 
 interface StatusRepository {
-    suspend fun fetchStatus(activeConnection: ConnectionEntity): Result<StatusEntity>
+    suspend fun fetchStatus(activeConnection: ConnectionEntity): Result<BlockingStatus>
     suspend fun enableAdBlocking(activeConnection: ConnectionEntity): Result<StatusEntity>
     suspend fun disableAdBlocking(
         activeConnection: ConnectionEntity,

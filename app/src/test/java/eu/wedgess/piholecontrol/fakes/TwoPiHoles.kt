@@ -9,19 +9,26 @@ import eu.wedgess.piholecontrol.data.api.DiagnosisApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.GroupApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.LocalDnsApiServiceImpl
+import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.mappers.toData
 import eu.wedgess.piholecontrol.data.network.ConnectionSessions
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
+import eu.wedgess.piholecontrol.data.repository.AuthRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.ConnectionRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.DiagnosisRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.FilterRulesRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.GroupRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.LocalDnsRepositoryImpl
+import eu.wedgess.piholecontrol.data.repository.StatusRepositoryImpl
 import eu.wedgess.piholecontrol.di.NetworkModule
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
+import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
+import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
+import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
+import eu.wedgess.piholecontrol.domain.usecases.app.FetchStatusUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.DismissDiagnosisMessagesUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.FetchDiagnosisMessagesUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
@@ -37,6 +44,7 @@ import eu.wedgess.piholecontrol.presentation.diagnosis.viewmodel.DiagnosisViewMo
 import eu.wedgess.piholecontrol.presentation.filters.viewmodel.FiltersViewModel
 import eu.wedgess.piholecontrol.presentation.localdns.viewmodel.LocalDnsViewModel
 import eu.wedgess.piholecontrol.presentation.logs.viewmodel.LogsViewModel
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
@@ -45,13 +53,16 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.rules.ExternalResource
 import java.util.concurrent.Executors
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
@@ -72,6 +83,7 @@ class TwoPiHoles : ExternalResource() {
     private lateinit var inMemoryDatabase: InMemoryDatabase
     private lateinit var mainThread: ExecutorCoroutineDispatcher
     private lateinit var executor: PiHoleRequestExecutor
+    private lateinit var sessions: ConnectionSessions
     private lateinit var connectionDao: ConnectionDao
     private val dispatchers = TestDispatcherProvider(io = Dispatchers.IO)
     private val httpClient by lazy {
@@ -94,7 +106,7 @@ class TwoPiHoles : ExternalResource() {
         office = ManagedPiHole("Office", "Guests")
         inMemoryDatabase = InMemoryDatabase()
         connectionDao = ConnectionDao(inMemoryDatabase.database, dispatchers)
-        val sessions = ConnectionSessions(connectionDao, AuthApiServiceImpl(httpClient, httpClient), dispatchers)
+        sessions = ConnectionSessions(connectionDao, AuthApiServiceImpl(httpClient, httpClient), dispatchers)
         connections = ConnectionRepositoryImpl(connectionDao, sessions, dispatchers)
         executor = PiHoleRequestExecutor(httpClient, httpClient, sessions)
         listOf(home, office).forEach { connectionDao.insert(it.connection.toData(sessionId = "session-id")) }
@@ -121,6 +133,23 @@ class TwoPiHoles : ExternalResource() {
         FetchAllGroupsUseCase(groups),
         ObserveActiveUserUseCase(connections)
     )
+
+    /** Reads the status over HTTP. Only the waiting between two reads is in the virtual time of [scheduler]. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun statusPolling(scheduler: TestCoroutineScheduler, network: Flow<NetworkConnectionState>): FetchStatusUseCase {
+        val settingsRepository = mockk<SettingsRepository> { every { getRefreshInterval() } returns flowOf(5_000L) }
+        return FetchStatusUseCase(
+            StatusRepositoryImpl(StatusApiServiceImpl(executor), dispatchers),
+            PeriodicRefreshUseCase(
+                ObserveActiveUserUseCase(connections),
+                mockk { every { this@mockk() } returns network },
+                settingsRepository,
+                AuthRepositoryImpl(mockk(), sessions, dispatchers),
+                scheduler.timeSource,
+                Random.Default
+            )
+        )
+    }
 
     fun logsViewModel() = LogsViewModel(
         mockk(relaxed = true),

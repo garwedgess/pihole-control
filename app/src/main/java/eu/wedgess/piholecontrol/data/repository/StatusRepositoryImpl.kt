@@ -5,6 +5,7 @@ import eu.wedgess.piholecontrol.data.mappers.toStatusEntity
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleStatus
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleStatusResponseData
 import eu.wedgess.piholecontrol.domain.model.BlockingChange
+import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.UnexpectedAnswer
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
@@ -19,9 +20,14 @@ class StatusRepositoryImpl(
     private val dispatcherProvider: DispatcherProvider
 ) : StatusRepository {
 
-    override suspend fun fetchStatus(activeConnection: ConnectionEntity): Result<StatusEntity> =
+    override suspend fun fetchStatus(activeConnection: ConnectionEntity): Result<BlockingStatus> =
         withContext(dispatcherProvider.io) {
-            statusApiService.fetchStatus(activeConnection).mapCatching { it.toStatusEntity() }
+            statusApiService.fetchStatus(activeConnection).mapCatching { response ->
+                BlockingStatus(
+                    status = response.toStatusEntity(),
+                    timeLeft = response.timer?.takeIf { it > 0 }?.seconds
+                )
+            }
         }
 
     override suspend fun enableAdBlocking(activeConnection: ConnectionEntity): Result<StatusEntity> =

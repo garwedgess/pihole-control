@@ -9,8 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.GppBad
 import androidx.compose.material.icons.filled.GppGood
+import androidx.compose.material.icons.filled.GppMaybe
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -27,12 +31,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.Refreshed
+import eu.wedgess.piholecontrol.presentation.app.model.BlockingIndicator
+import eu.wedgess.piholecontrol.presentation.app.model.BlockingIndicator.Reason
+import eu.wedgess.piholecontrol.presentation.app.model.toBlockingIndicator
+import eu.wedgess.piholecontrol.presentation.app.view.components.description
+import eu.wedgess.piholecontrol.presentation.app.view.components.shortText
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
+import eu.wedgess.piholecontrol.presentation.compose.rememberOverTime
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 import eu.wedgess.piholecontrol.presentation.theme.adBlockingDisabled
 import eu.wedgess.piholecontrol.presentation.theme.adBlockingEnabled
@@ -41,11 +59,12 @@ import eu.wedgess.piholecontrol.presentation.theme.adBlockingEnabled
 fun CurrentConnectionStatus(
     modifier: Modifier,
     currentConnection: ConnectionEntity,
-    adBlockingEnabled: Boolean,
+    blocking: Refreshed<BlockingStatus>,
     connections: List<ConnectionEntity>,
     onConnectionClick: (ConnectionEntity) -> Unit,
     onStatusClick: () -> Unit
 ) {
+    val indicator = rememberOverTime(blocking) { blocking.toBlockingIndicator() }
     var showConnectionsDropdown by remember {
         mutableStateOf(false)
     }
@@ -54,18 +73,7 @@ fun CurrentConnectionStatus(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        IconButton(onClick = { onStatusClick() }) {
-            Icon(
-                modifier = Modifier.size(32.dp),
-                imageVector = if (adBlockingEnabled) Icons.Default.GppGood else Icons.Default.GppBad,
-                tint = if (adBlockingEnabled) {
-                    MaterialTheme.colorScheme.adBlockingEnabled
-                } else {
-                    MaterialTheme.colorScheme.adBlockingDisabled
-                },
-                contentDescription = ""
-            )
-        }
+        BlockingShield(indicator, onClick = onStatusClick)
 
         Box {
             Column(
@@ -82,7 +90,8 @@ fun CurrentConnectionStatus(
                     )
                 )
                 Text(
-                    text = currentConnection.host,
+                    // The address is of use while everything is well. It is always in the list of Pi-holes.
+                    text = if (indicator.isPlainlyOn) currentConnection.host else indicator.shortText(),
                     color = MaterialTheme.colorScheme.onBackground.copy(
                         alpha = PiHoleControlTheme.dimens.weight.secondaryTextAlpha
                     ),
@@ -125,6 +134,46 @@ fun CurrentConnectionStatus(
     }
 }
 
+private val BlockingIndicator.isPlainlyOn get() = this == BlockingIndicator.Confirmed(isBlocking = true)
+
+/** Each state has its own shape, so none is told by colour alone. */
+@Composable
+private fun BlockingShield(indicator: BlockingIndicator, onClick: () -> Unit) {
+    val description = indicator.description()
+    val clickLabel = stringResource(R.string.blocking_change_action)
+    IconButton(
+        modifier = Modifier.semantics {
+            contentDescription = description
+            onClick(label = clickLabel, action = null)
+        },
+        onClick = onClick
+    ) {
+        Icon(
+            modifier = Modifier.size(32.dp),
+            imageVector = indicator.icon,
+            tint = when ((indicator as? BlockingIndicator.Confirmed)?.isBlocking) {
+                true -> MaterialTheme.colorScheme.adBlockingEnabled
+                false -> MaterialTheme.colorScheme.adBlockingDisabled
+                null -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            contentDescription = null
+        )
+        if (indicator is BlockingIndicator.Unconfirmed && indicator.reason == Reason.Checking) {
+            CircularProgressIndicator(modifier = Modifier.size(40.dp), strokeWidth = 2.dp)
+        }
+    }
+}
+
+private val BlockingIndicator.icon: ImageVector
+    get() = when (this) {
+        is BlockingIndicator.Confirmed -> if (isBlocking) Icons.Default.GppGood else Icons.Default.GppBad
+        is BlockingIndicator.Unconfirmed -> when (reason) {
+            Reason.Checking -> Icons.Outlined.Shield
+            Reason.SignInNeeded -> Icons.Default.AdminPanelSettings
+            else -> Icons.Default.GppMaybe
+        }
+    }
+
 @ThemePreview
 @Composable
 private fun CurrentConnectionStatusPreview() {
@@ -133,7 +182,7 @@ private fun CurrentConnectionStatusPreview() {
             modifier = Modifier.background(MaterialTheme.colorScheme.background),
             currentConnection = ConnectionEntity.default,
             connections = listOf(ConnectionEntity.default),
-            adBlockingEnabled = true,
+            blocking = Refreshed(),
             onConnectionClick = {},
             onStatusClick = {}
         )

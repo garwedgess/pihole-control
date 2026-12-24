@@ -8,7 +8,6 @@ import eu.wedgess.piholecontrol.domain.model.BlockingChangeOutcome
 import eu.wedgess.piholecontrol.domain.model.BlockingChangeResult
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
-import eu.wedgess.piholecontrol.domain.model.StatusEntity
 import eu.wedgess.piholecontrol.domain.usecases.app.ChangeBlockingUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchAppInfoUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchBlockingTargetsUseCase
@@ -16,7 +15,9 @@ import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUs
 import eu.wedgess.piholecontrol.domain.usecases.connections.SetConnectionAsActiveUseCase
 import eu.wedgess.piholecontrol.presentation.app.AppContract
 import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
+import eu.wedgess.piholecontrol.presentation.app.model.BlockingIndicator
 import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationChoice
+import eu.wedgess.piholecontrol.presentation.app.model.toBlockingIndicator
 import eu.wedgess.piholecontrol.presentation.app.model.withAppInfo
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
@@ -26,10 +27,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,12 +54,13 @@ class AppViewModel @Inject constructor(
 
     val uiState = combine(
         fetchAppInfoUseCase(),
+        observeNetworkConnectivityUseCase().onEach { handleNetworkStatusChange(it) },
         _uiState
-    ) { appInfo, uiState ->
+    ) { appInfo, _, uiState ->
         uiState.copy(
             appInfo = appInfo,
             appBarState = uiState.appBarState.withAppInfo(
-                adBlockingEnabled = appInfo.status == StatusEntity.ENABLED,
+                blocking = appInfo.blocking,
                 currentConnection = appInfo.currentConnection,
                 connections = appInfo.connections
             )
@@ -68,11 +68,6 @@ class AppViewModel @Inject constructor(
     }
         .onCompletion {
             shouldShowNetworkStatus = false
-        }
-        .onStart {
-            observeNetworkConnectivityUseCase()
-                .onEach { handleNetworkStatusChange(it) }
-                .launchIn(viewModelScope)
         }
         .stateIn(
             viewModelScope,
@@ -92,8 +87,10 @@ class AppViewModel @Inject constructor(
             is AppContract.Event.OnConnectionSelected -> setConnectionActive(event.mihHole)
             AppContract.Event.CancelBlockingChange -> cancelBlockingChange()
             AppContract.Event.RetryBlockingChange -> retryBlockingChange()
-            AppContract.Event.ShowEnabledStatusDialog -> showBlockingDialog(isEnabling = true)
-            AppContract.Event.ShowDisabledStatusDialog -> showBlockingDialog(isEnabling = false)
+            AppContract.Event.OnBlockingStatusClick -> onBlockingStatusClick()
+            AppContract.Event.RetrySignIn -> retrySignIn()
+            AppContract.Event.ShowEnabledStatusDialog -> showBlockingDialogFor(isEnabling = true)
+            AppContract.Event.ShowDisabledStatusDialog -> showBlockingDialogFor(isEnabling = false)
             AppContract.Event.RetryLoadingBlockingTargets -> retryLoadingBlockingTargets()
             AppContract.Event.ChooseSelectedConnectionOnly -> confirmForSelectedConnectionOnly()
 
@@ -151,6 +148,46 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    /** Offers the opposite of what is confirmed. When nothing is, both changes are offered by name. */
+    private fun onBlockingStatusClick() {
+        val appInfo = uiState.value.appInfo
+        when (val indicator = appInfo.blocking.toBlockingIndicator()) {
+            is BlockingIndicator.Confirmed -> showBlockingDialog(isEnabling = !indicator.isBlocking)
+            is BlockingIndicator.Unconfirmed -> showUnconfirmedDialog(appInfo.currentConnection, indicator)
+        }
+    }
+
+    private fun showUnconfirmedDialog(connection: ConnectionEntity, indicator: BlockingIndicator.Unconfirmed) {
+        viewModelScope.launch {
+            val hasSignedOut = indicator.reason == BlockingIndicator.Reason.SignInNeeded
+            // A list that cannot be read is dealt with when the user has chosen a change.
+            val hasOtherTargets = fetchBlockingTargetsUseCase(connection)
+                .fold(onSuccess = { targets -> targets.any { it.id != connection.id } }, onFailure = { true })
+            showUnlessOpen(
+                AppDialogType.BlockingStatusUnconfirmed(
+                    connection = connection,
+                    indicator = indicator,
+                    canChange = !hasSignedOut || hasOtherTargets
+                )
+            )
+        }
+    }
+
+    private fun retrySignIn() {
+        _uiState.update { it.copy(dialogType = AppDialogType.None) }
+        fetchAppInfoUseCase.retry()
+    }
+
+    private fun showUnlessOpen(dialog: AppDialogType) =
+        _uiState.update { if (it.dialogType == AppDialogType.None) it.copy(dialogType = dialog) else it }
+
+    /** A change chosen in the dialog about an unconfirmed status is about the Pi-hole of that dialog. */
+    private fun showBlockingDialogFor(isEnabling: Boolean) {
+        val unconfirmedDialog = _uiState.value.dialogType as? AppDialogType.BlockingStatusUnconfirmed
+        if (unconfirmedDialog != null) _uiState.update { it.copy(dialogType = AppDialogType.None) }
+        showBlockingDialog(isEnabling, unconfirmedDialog?.connection ?: uiState.value.appInfo.currentConnection)
+    }
+
     private fun showBlockingDialog(
         isEnabling: Boolean,
         selectedConnection: ConnectionEntity = uiState.value.appInfo.currentConnection
@@ -169,7 +206,7 @@ class AppViewModel @Inject constructor(
                     AppDialogType.BlockingTargetsUnavailable(isEnabling, selectedConnection)
                 }
             )
-            _uiState.update { if (it.dialogType == AppDialogType.None) it.copy(dialogType = dialog) else it }
+            showUnlessOpen(dialog)
         }
     }
 
@@ -199,6 +236,7 @@ class AppViewModel @Inject constructor(
                 changeBlocking(dialog.targets, BlockingChange.Disable(duration))
             }
 
+            is AppDialogType.BlockingStatusUnconfirmed,
             is AppDialogType.BlockingTargetsUnavailable,
             is AppDialogType.BlockingChangeProgress,
             AppDialogType.None -> Unit

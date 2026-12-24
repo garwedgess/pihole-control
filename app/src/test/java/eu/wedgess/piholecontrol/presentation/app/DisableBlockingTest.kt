@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.BlockingChange
+import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
@@ -26,6 +27,7 @@ import eu.wedgess.piholecontrol.domain.usecases.app.FetchBlockingTargetsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
+import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.AppDialogs
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.DISABLE_HOURS_TAG
@@ -71,7 +73,7 @@ class DisableBlockingTest {
     fun setUp() {
         every { fetchAppInfoUseCase() } returns flowOf(
             PiHoleAppInfo(
-                status = StatusEntity.ENABLED,
+                blocking = refreshed(BlockingStatus(StatusEntity.ENABLED), livingRoomPiHole),
                 currentConnection = livingRoomPiHole,
                 connections = listOf(livingRoomPiHole, officePiHole)
             )
@@ -92,7 +94,7 @@ class DisableBlockingTest {
         composeRule.setContent {
             val uiState by viewModel.uiState.collectAsState()
             PiHoleControlTheme {
-                AppDialogs(dialogType = uiState.dialogType, onEvent = viewModel::onEvent)
+                AppDialogs(dialogType = uiState.dialogType, onEvent = viewModel::onEvent, onEditConnection = {})
             }
         }
         composeRule.waitForIdle()

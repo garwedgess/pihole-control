@@ -1,10 +1,10 @@
 package eu.wedgess.piholecontrol.domain.usecases.app
 
-import eu.wedgess.piholecontrol.domain.model.StatusEntity
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.Refreshed
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
 import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
-import eu.wedgess.piholecontrol.presentation.base.RefreshFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
@@ -15,25 +15,24 @@ class FetchAppInfoUseCase @Inject constructor(
     private val fetchStatusUseCase: FetchStatusUseCase
 ) {
 
-    private val refreshFlow = RefreshFlow()
+    operator fun invoke(): Flow<PiHoleAppInfo> = combine(
+        fetchAllConnectionsUseCase(),
+        observeActiveUserUseCase(),
+        fetchStatusUseCase()
+    ) { connections, activeConnection, blocking ->
+        val currentConnection = activeConnection.getOrDefault(ConnectionEntity.default)
+        PiHoleAppInfo(
+            connections = connections.getOrDefault(emptyList()),
+            currentConnection = currentConnection,
+            // Right after switching, the last status is still the one of the previous Pi-hole.
+            blocking = blocking.takeIf { it.connection?.hasSameAccessAs(currentConnection) == true }
+                ?: Refreshed(currentConnection)
+        )
+    }
 
-    operator fun invoke(): Flow<PiHoleAppInfo> =
-        refreshFlow.flatMapLatest {
-            combine(
-                fetchAllConnectionsUseCase(),
-                observeActiveUserUseCase(),
-                fetchStatusUseCase()
-            ) { connections, activeConnection, status ->
-                val currentConnection = activeConnection.getOrThrow()
-                PiHoleAppInfo(
-                    connections = connections.getOrDefault(emptyList()),
-                    currentConnection = currentConnection,
-                    // After switching, the last status is still the one of the previous Pi-hole.
-                    status = status?.takeIf { it.connectionId == currentConnection.id }?.status
-                        ?: StatusEntity.UNKNOWN
-                )
-            }
-        }
+    /** Asks for the status again, for example after changing it. */
+    fun refresh() = fetchStatusUseCase.refresh()
 
-    fun refresh() = refreshFlow.refresh()
+    /** The same because the user asked for it, which allows one more try after a refused sign-in. */
+    fun retry() = fetchStatusUseCase.retry()
 }

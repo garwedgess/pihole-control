@@ -34,6 +34,9 @@ interface AppContract {
     }
 
     sealed interface Event {
+        /** A tap on the shield. What it offers depends on what is known at that moment. */
+        data object OnBlockingStatusClick : Event
+        data object RetrySignIn : Event
         data object ShowEnabledStatusDialog : Event
         data object DismissDialog : Event
         data object ShowDisabledStatusDialog : Event

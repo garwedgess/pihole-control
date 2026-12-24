@@ -1,22 +1,24 @@
 package eu.wedgess.piholecontrol.domain.usecases.app
 
-import eu.wedgess.piholecontrol.domain.model.ConnectionStatus
+import eu.wedgess.piholecontrol.domain.model.BlockingStatus
+import eu.wedgess.piholecontrol.domain.model.Refreshed
 import eu.wedgess.piholecontrol.domain.repository.StatusRepository
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import javax.inject.Inject
 
 class FetchStatusUseCase @Inject constructor(
     private val repository: StatusRepository,
-    private val periodicRefreshUseCase: PeriodicRefreshUseCase<ConnectionStatus>
+    private val periodicRefreshUseCase: PeriodicRefreshUseCase<BlockingStatus>
 ) {
-    /** Null while there is no answer, or none any more. */
-    operator fun invoke(): Flow<ConnectionStatus?> =
-        periodicRefreshUseCase { connection ->
-            repository.fetchStatus(connection)
-                .map { ConnectionStatus(connection.id, it) }
-                .onFailure { Timber.e(it, "Failed to fetch status") }
-        }.map { refreshed -> refreshed.lastSuccess?.value.takeIf { refreshed.failure == null } }
+    /** When a timer ends the Pi-hole is asked again. That the time is over does not prove that blocking changed. */
+    operator fun invoke(): Flow<Refreshed<BlockingStatus>> =
+        periodicRefreshUseCase(timeUntilDue = { it.timeLeft }) { connection ->
+            repository.fetchStatus(connection).onFailure { Timber.e(it, "Failed to fetch status") }
+        }
+
+    fun refresh() = periodicRefreshUseCase.refresh()
+
+    fun retry() = periodicRefreshUseCase.retry()
 }

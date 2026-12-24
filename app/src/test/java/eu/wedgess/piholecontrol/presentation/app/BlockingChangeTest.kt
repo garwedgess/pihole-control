@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.BlockingChange
+import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
@@ -29,6 +30,7 @@ import eu.wedgess.piholecontrol.domain.usecases.app.FetchBlockingTargetsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
+import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
 import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.AppDialogs
@@ -65,7 +67,11 @@ class BlockingChangeTest {
     private val connectionRepository = FakeConnectionRepository(*piHoles.toTypedArray())
     private val statusRepository = ScriptedStatusRepository()
     private val appInfo = MutableStateFlow(
-        PiHoleAppInfo(connections = piHoles, currentConnection = piHoles[0], status = StatusEntity.DISABLED)
+        PiHoleAppInfo(
+            connections = piHoles,
+            currentConnection = piHoles[0],
+            blocking = refreshed(BlockingStatus(StatusEntity.DISABLED), piHoles[0])
+        )
     )
     private val fetchAppInfoUseCase = mockk<FetchAppInfoUseCase>(relaxed = true)
     private lateinit var viewModel: AppViewModel
@@ -90,7 +96,7 @@ class BlockingChangeTest {
         composeRule.setContent {
             val uiState by viewModel.uiState.collectAsState()
             PiHoleControlTheme {
-                AppDialogs(dialogType = uiState.dialogType, onEvent = viewModel::onEvent)
+                AppDialogs(dialogType = uiState.dialogType, onEvent = viewModel::onEvent, onEditConnection = {})
             }
         }
         composeRule.waitForIdle()

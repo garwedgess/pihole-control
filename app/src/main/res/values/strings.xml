@@ -372,6 +372,33 @@
     <string name="freshness_refreshing">Refreshing</string>
     <string name="freshness_btn_refresh">Refresh</string>
 
+    <!-- Blocking status -->
+    <string name="blocking_enabled">Blocking enabled</string>
+    <string name="blocking_enabled_time_left">Blocking enabled · %s left</string>
+    <string name="blocking_enabled_until">Blocking enabled until %s</string>
+    <string name="blocking_disabled">Blocking disabled</string>
+    <string name="blocking_disabled_time_left">Blocking disabled · %s left</string>
+    <string name="blocking_disabled_until">Blocking disabled until %s</string>
+    <string name="blocking_checking">Checking status…</string>
+    <string name="blocking_unavailable">Pi-hole unavailable</string>
+    <string name="blocking_unreadable">Status could not be read</string>
+    <string name="blocking_sign_in_needed">Sign-in needed</string>
+    <string name="blocking_out_of_date">Status not up to date</string>
+    <string name="blocking_timer_ended">Timer ended, checking…</string>
+    <string name="blocking_not_reported">Status unknown</string>
+    <string name="blocking_short_was_enabled">%s · was on</string>
+    <string name="blocking_short_was_disabled">%s · was off</string>
+    <string name="blocking_last_known_enabled">Last known status: blocking enabled.</string>
+    <string name="blocking_last_known_disabled">Last known status: blocking disabled.</string>
+    <string name="blocking_last_known_enabled_timer_ended">Last known status: blocking enabled, until a time that has passed.</string>
+    <string name="blocking_last_known_disabled_timer_ended">Last known status: blocking disabled, until a time that has passed.</string>
+    <string name="blocking_change_action">Change blocking</string>
+    <string name="blocking_unconfirmed_message">Whether %s is blocking now could not be confirmed. You can still attempt to change it.</string>
+    <string name="blocking_sign_in_message">The app could not sign in to %s. Check the password of this connection, or try again.</string>
+    <string name="blocking_sign_in_others_message">You can still attempt to change your other Pi-holes.</string>
+    <string name="blocking_btn_enable">Enable blocking</string>
+    <string name="blocking_btn_disable">Disable blocking</string>
+    <string name="blocking_btn_edit_connection">Edit connection</string>
     <string name="dashboard_part_missing">%s could not be loaded.</string>
     <string name="dashboard_part_summary">The summary</string>
     <string name="dashboard_part_queries">The chart of queries</string>

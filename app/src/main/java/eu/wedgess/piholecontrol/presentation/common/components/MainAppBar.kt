@@ -80,7 +80,7 @@ fun MainAppBar(
                                 modifier = Modifier.graphicsLayer { alpha = normalAlpha },
                                 currentConnection = this,
                                 connections = appBarState.connections ?: emptyList(),
-                                adBlockingEnabled = appBarState.adBlockingEnabled,
+                                blocking = appBarState.blocking,
                                 onStatusClick = { onStatusClick?.invoke() },
                                 onConnectionClick = { onConnectionClick?.invoke(it) }
                             )
@@ -238,7 +238,6 @@ private class MainAppBarPreviewParameterProvider : PreviewParameterProvider<AppB
         AppBarState.Normal(
             title = UiText.StringResource(R.string.nav_title_filters),
             currentConnection = ConnectionEntity.default,
-            adBlockingEnabled = true,
             showNavigateBackIcon = false,
             connections = listOf(ConnectionEntity.default),
             actions = {
@@ -256,7 +255,6 @@ private class MainAppBarPreviewParameterProvider : PreviewParameterProvider<AppB
         AppBarState.Normal(
             title = UiText.StringResource(R.string.nav_title_filters),
             currentConnection = ConnectionEntity.default,
-            adBlockingEnabled = false,
             showNavigateBackIcon = false,
             connections = listOf(ConnectionEntity.default),
             actions = {

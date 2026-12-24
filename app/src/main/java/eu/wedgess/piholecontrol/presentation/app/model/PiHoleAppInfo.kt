@@ -1,18 +1,19 @@
 package eu.wedgess.piholecontrol.presentation.app.model
 
+import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import eu.wedgess.piholecontrol.domain.model.StatusEntity
+import eu.wedgess.piholecontrol.domain.model.Refreshed
 
 data class PiHoleAppInfo(
     val currentConnection: ConnectionEntity,
     val connections: List<ConnectionEntity>,
-    val status: StatusEntity
+    val blocking: Refreshed<BlockingStatus>
 ) {
     companion object {
         fun initial() = PiHoleAppInfo(
             currentConnection = ConnectionEntity.default,
             connections = emptyList(),
-            status = StatusEntity.UNKNOWN
+            blocking = Refreshed()
         )
     }
 }

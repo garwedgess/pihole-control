@@ -4,14 +4,17 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
+import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
+import eu.wedgess.piholecontrol.domain.model.Refreshed
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
 import eu.wedgess.piholecontrol.domain.usecases.app.ChangeBlockingUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchAppInfoUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchBlockingTargetsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.SetConnectionAsActiveUseCase
+import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.app.AppContract
 import eu.wedgess.piholecontrol.presentation.app.model.AppBarState
 import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
@@ -71,7 +74,7 @@ class AppViewModelTest {
     fun `WHEN viewmodel is initialized THEN uiState should emit initial state`() = runTest {
         // Given
         coEvery { fetchAppInfoUseCase() } returns flowOf(
-            PiHoleAppInfo.initial().copy(status = StatusEntity.UNKNOWN)
+            PiHoleAppInfo.initial()
         )
         every { observeNetworkConnectivityUseCase() } returns flowOf(
             NetworkConnectionState.Available
@@ -94,7 +97,7 @@ class AppViewModelTest {
                 appBarState = AppBarState.Normal(
                     currentConnection = ConnectionEntity.default,
                     connections = emptyList(),
-                    adBlockingEnabled = false
+                    blocking = Refreshed()
                 )
             )
             assertThat(result).isEqualTo(expected)
@@ -107,7 +110,7 @@ class AppViewModelTest {
         runTest {
             // Given
             val appInfo = PiHoleAppInfo(
-                status = StatusEntity.ENABLED,
+                blocking = refreshed(BlockingStatus(StatusEntity.ENABLED)),
                 currentConnection = ConnectionEntity.default,
                 connections = listOf(ConnectionEntity.default)
             )
@@ -128,7 +131,7 @@ class AppViewModelTest {
                 // Await the updated state
                 with(awaitItem()) {
                     assertThat(this.appInfo).isEqualTo(appInfo)
-                    assertThat(appBarState.adBlockingEnabled).isTrue()
+                    assertThat(appBarState.blocking).isEqualTo(appInfo.blocking)
                     assertThat(appBarState.currentConnection).isEqualTo(appInfo.currentConnection)
                     assertThat(appBarState.connections).isEqualTo(appInfo.connections)
                 }
@@ -195,11 +198,12 @@ class AppViewModelTest {
     fun `WHEN UpdateAppBarState event is received THEN uiState should update appBarState`() =
         runTest {
             // Given
+            val blocking = refreshed(BlockingStatus(StatusEntity.ENABLED))
             coEvery { fetchAppInfoUseCase() } returns flowOf(
                 PiHoleAppInfo(
                     currentConnection = ConnectionEntity.default,
                     connections = listOf(ConnectionEntity.default),
-                    status = StatusEntity.ENABLED
+                    blocking = blocking
                 )
             )
             every { observeNetworkConnectivityUseCase() } returns flowOf(NetworkConnectionState.Available)
@@ -211,7 +215,7 @@ class AppViewModelTest {
                 observeNetworkConnectivityUseCase
             )
             val newAppBarState = AppBarState.Normal(
-                adBlockingEnabled = true,
+                blocking = blocking,
                 currentConnection = ConnectionEntity.default,
                 connections = listOf(ConnectionEntity.default)
             )
