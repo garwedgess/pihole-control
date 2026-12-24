@@ -2,6 +2,22 @@
 
 Decisions about findings and the order of work, newest first. The audit itself does not change.
 
+## 24 December 2026, before Batch F2a
+
+| Subject | Decision |
+|---|---|
+| Release verdict | Stays **HOLD** |
+| PHC-007, PHC-008, PHC-015 | Accepted with documented limitations |
+| PHC-090 to PHC-094 | The corrections are accepted |
+| PHC-088, PHC-095 | Stay open |
+| "Trust All Certificates" | To be removed, in Batch F2b |
+| A Pi-hole that makes itself a new certificate | Approving it again is accepted |
+| Authorities the user installed | Used only where a connection asks for them |
+| Clear text | Never stored anew |
+| Going back to an earlier version | Not supported |
+| F2a and F2b | Separate batches with separate gates. Neither is published |
+| HTTP | Stays, with warnings that do not go away |
+
 ## 24 December 2026, before Batch F1
 
 | Subject | Decision |
