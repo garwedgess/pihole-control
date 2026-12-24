@@ -141,7 +141,8 @@ API 36, and say which was done. A physical phone is needed for installing a CA t
 
 ## 9. Order of work
 
-1. The device test of section 2. If it fails, stop and bring alternatives (importing a CA file in the app).
+1. The device test of section 2. If it fails, stop and bring alternatives (importing a CA file in the app). It needs
+   Android 7 (API 24) as well: only an API 35 emulator was available for F2a, so an image or a device is a prerequisite.
 2. Schema and policy, with the migration of section 6.
 3. Clients and enforcement, with the TLS tests, before any dialog.
 4. Screens and texts.
