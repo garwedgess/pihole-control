@@ -148,6 +148,29 @@ because of new code; ViewModels became smaller. Figures by class are in the [Bat
 The exclusions did not change, and no percentage in the minimums was lowered. The smallest number of classes went **down** from 1,280 to 1,265, because code was removed: the build has 1,270 classes that count, and
 exactly these are in the report. The removed classes were covered to 90 %, so removing them lowered the figures. How much comes from tests is in the [Batch F1 report](batch-f1-report.md#coverage).
 
+## After PA-1 Batch F2a
+
+966 unit tests at `6fca041`, run fresh (`clean`, `--rerun-tasks`, `--no-build-cache`).
+
+| Scope | Line | Branch | Change (points) |
+|---|---|---|---|
+| Raw | 57.0% (7,557 of 13,255) | 60.5% (2,382 of 3,936) | +1.4 / +1.4 |
+| **Eligible** | **76.9%** (4,775 of 6,213) | **78.0%** (1,808 of 2,318) | +1.1 / +0.7 |
+| Domain | 98.7% (828 of 839) | 92.0% (345 of 375) | -0.2 / +0.2 |
+| ViewModels | 96.6% (1,325 of 1,371) | 84.2% (645 of 766) | 0.0 / 0.0 |
+| Networking and sessions | 97.3% (426 of 438) | 91.6% (185 of 202) | +4.8 / +0.3 |
+| Repositories and data | 90.1% (1,177 of 1,306) | 88.1% (378 of 429) | +1.3 / +0.8 |
+| Everything else | 45.1% (1,019 of 2,259) | 46.7% (255 of 546) | 0.0 / +0.1 |
+
+**New security code** (`SecretCipher`, `AndroidKeystoreKeys`, `ConnectionSecurity`, `ConnectionDao`, `ConnectionMapper`):
+264 of 264 lines and 115 of 126 branches. `AndroidKeystoreKeys` is measured against a
+stand-in for the key store.
+
+**Not in these figures:** 7 instrumented tests of the real Android Keystore, and 4 others, on an API 35 emulator. All 11
+pass. They do not run in CI.
+
+The minimums for data were raised to 89.8% line and 87.8% branch. No minimum was lowered and no exclusion added.
+
 ## Cross-check against the source
 
 Eight files were read line by line next to the XML report. Line numbers matched the source in all of them.

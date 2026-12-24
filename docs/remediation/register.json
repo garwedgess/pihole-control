@@ -18,21 +18,22 @@
       "Accepted": 3
     },
     "P1": {
-      "Accepted": 7,
-      "Verified": 6,
-      "Open": 2
+      "Accepted": 10,
+      "Verified": 4,
+      "Open": 1
     },
     "P2": {
-      "Open": 19,
+      "Open": 18,
       "Partially resolved": 7,
-      "Verified": 5,
+      "Verified": 6,
       "Accepted": 7,
       "Implemented": 3
     },
     "P3": {
       "Open": 16,
-      "Implemented": 14,
-      "Accepted": 5,
+      "Verified": 2,
+      "Implemented": 9,
+      "Accepted": 10,
       "Partially resolved": 1
     }
   },
@@ -116,7 +117,7 @@
         "856645b"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -124,7 +125,7 @@
       "severity": "P1",
       "title": "Automatic refresh stops for good after a single failure",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "ce3d641",
         "5a1c40e",
@@ -132,21 +133,21 @@
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted with documented limitations"
     },
     {
       "id": "PHC-008",
       "severity": "P1",
       "title": "An unreachable Pi-hole is shown as \"blocking disabled\"",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "ce3d641",
         "e0b76f6"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted with documented limitations"
     },
     {
       "id": "PHC-009",
@@ -173,7 +174,7 @@
         "1b94789"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -212,7 +213,7 @@
         "712992e"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -234,7 +235,7 @@
       "severity": "P1",
       "title": "Offline, a newly selected instance shows the previous instance's data",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "5e50b14",
         "05b3595",
@@ -242,18 +243,23 @@
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted with documented limitations"
     },
     {
       "id": "PHC-016",
       "severity": "P1",
       "title": "Pi-hole and proxy passwords are stored in clear text",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Verified",
+      "commits": [
+        "ccfdb68",
+        "af23806",
+        "10b0c34",
+        "282f911"
+      ],
+      "remaining": "Where a password could not be converted, its clear text stays until it is converted or deleted. Nothing is claimed about earlier copies. Android 7 (API 24), physical phones and secure hardware were not tried",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-017",
@@ -309,11 +315,13 @@
       "severity": "P2",
       "title": "The Basic Auth realm field edits the username",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Verified",
+      "commits": [
+        "285d839"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-022",
@@ -341,7 +349,7 @@
         "7bca2e4"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -432,7 +440,7 @@
         "1ffe835"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -760,11 +768,13 @@
       "severity": "P3",
       "title": "Several HTTP clients open the same cache folder. OkHttp expects one owner. No response was found in it",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Verified",
+      "commits": [
+        "81128bc"
+      ],
+      "remaining": "Removal of an earlier cache is covered by a test only, not seen on a device",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-060",
@@ -1135,7 +1145,7 @@
       "commits": [],
       "remaining": "The change is made; only the message is missing. Older than the remediation. Part of the cause of PHC-051",
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Kept open by the owner"
     },
     {
       "id": "PHC-089",
@@ -1155,65 +1165,65 @@
       "severity": "P3",
       "title": "A refusal by a proxy that would end by itself stops polling until the user acts",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "6ef0129"
       ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-091",
       "severity": "P3",
       "title": "After an outage the shield can stay grey up to 20 s longer than Home",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "6ef0129"
       ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-092",
       "severity": "P3",
       "title": "Local DNS and Diagnosis can show Loading for ever when a refresh fails during the first load",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "6ef0129"
       ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-093",
       "severity": "P3",
       "title": "Retry on Local DNS and Diagnosis does not wake the shield, and opening them repeats a refused sign-in",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "6ef0129"
       ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-094",
       "severity": "P3",
       "title": "Home is drawn more often than needed",
       "origin": "remediation",
-      "status": "Implemented",
+      "status": "Accepted",
       "commits": [
         "6ef0129"
       ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-095",
@@ -1223,6 +1233,30 @@
       "status": "Open",
       "commits": [],
       "remaining": "Read from the code, not seen. The obvious correction would lose the scroll position",
+      "acceptanceReview": null,
+      "ownerDecision": "Kept open by the owner"
+    },
+    {
+      "id": "PHC-096",
+      "severity": "P3",
+      "title": "When a tested connection cannot be written to the database, the message says it could not be tested",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": "Nothing is saved and nothing is lost; only the wording is wrong",
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-097",
+      "severity": "P3",
+      "title": "One row that cannot be decoded hid every connection while passwords were being converted",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "282f911"
+      ],
+      "remaining": null,
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     }
