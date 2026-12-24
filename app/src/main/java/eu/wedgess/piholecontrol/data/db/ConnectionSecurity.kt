@@ -27,7 +27,10 @@ class ConnectionSecurity(
     @Synchronized
     fun secureStoredPasswordsOnce() {
         if (hasRun) return
-        queries.selectAll().executeAsList().filter { it.hasClearText }.forEach { secure(it.Id) }
+        queries.selectIdsWithClearText().executeAsList()
+            // Text that is no id stays as it is: nothing can be read from that row anyway.
+            .mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() }
+            .forEach(::secure)
         removeLeftovers()
         hasRun = true
     }

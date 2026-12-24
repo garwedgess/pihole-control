@@ -199,6 +199,25 @@ class StoredPasswordUpgradeTest {
     }
 
     @Test
+    fun `a row that cannot be decoded does not take the other connections with it`() {
+        createPublishedDatabase()
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL(
+                "INSERT INTO Connection (Id, Name, Protocol, Host, Port, Password) " +
+                    "VALUES ('damaged', 'x', 'http', 'h', 80, 'p')"
+            )
+            db.execSQL("UPDATE Connection SET Active = 1 WHERE Id = '${home.id}'")
+        }
+        val app = start()
+
+        assertThat(app.dao.fetchActive()).isEqualTo(home)
+        assertThat(app.dao.fetchById(office.id)).isEqualTo(office)
+        assertThat(secretsInFiles()).isEmpty()
+        // The damaged row keeps what it had, so the file is not reported as clean.
+        assertThat(app.pendingCleanup()).isTrue()
+    }
+
+    @Test
     fun `a value that does not read back keeps the clear text`() {
         createPublishedDatabase()
         // Reading uses another key than writing did.

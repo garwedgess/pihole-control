@@ -114,6 +114,10 @@ SET Password = '',
 AuthPassword = ''
 WHERE Id = :id;
 
+-- As plain text, so that listing them does not decode any row. One that cannot be decoded must not stop the others.
+selectIdsWithClearText:
+SELECT CAST(Id AS TEXT) AS Id FROM Connection WHERE Password != '' OR AuthPassword != '';
+
 hasClearText:
 SELECT EXISTS(SELECT 1 FROM Connection WHERE Password != '' OR AuthPassword != '' OR Sid != '');
 
