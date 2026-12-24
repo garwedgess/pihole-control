@@ -115,8 +115,8 @@ class DiagnosisViewModel @Inject constructor(
             DiagnosisContract.Event.OnDismissDialog -> updateUiState {
                 copy(dialogType = DiagnosisDialogType.None)
             }
-            DiagnosisContract.Event.OnRefresh -> refreshDiagnosisMessages()
-            DiagnosisContract.Event.OnRetry -> loadDiagnosisMessages()
+            DiagnosisContract.Event.OnRefresh -> refreshDiagnosisMessages(isRetry = true)
+            DiagnosisContract.Event.OnRetry -> loadDiagnosisMessages(isRetry = true)
         }
     }
 
@@ -133,9 +133,9 @@ class DiagnosisViewModel @Inject constructor(
         }
     }
 
-    private fun loadDiagnosisMessages() {
+    private fun loadDiagnosisMessages(isRetry: Boolean = false) {
         _messagesResult.update { UIResult.Loading(ResultType.Loading.WithTitle()) }
-        fetchDiagnosisMessages { error ->
+        fetchDiagnosisMessages(isRetry) { error ->
             _messagesResult.update {
                 UIResult.Error(
                     ResultType.Error.WithTitleAndSubTitleAndRetry(
@@ -151,20 +151,21 @@ class DiagnosisViewModel @Inject constructor(
         }
     }
 
-    /** Keeps what is shown until the Pi-hole answers. */
-    private fun refreshDiagnosisMessages() {
+    /** Keeps what is shown until the Pi-hole answers. When there is nothing to keep, a failure has to be shown. */
+    private fun refreshDiagnosisMessages(isRetry: Boolean = false) {
+        if (_messagesResult.value is UIResult.Loading) return loadDiagnosisMessages(isRetry)
         updateUiState { copy(isRefreshing = true) }
-        fetchDiagnosisMessages {
+        fetchDiagnosisMessages(isRetry) {
             _messagesResult.update { it.withFailedRefresh() }
             viewModelScope.emitSideEffect(DiagnosisContract.Effect.Toast.RefreshFailed)
         }
     }
 
-    private fun fetchDiagnosisMessages(onFailure: (Throwable) -> Unit) {
+    private fun fetchDiagnosisMessages(isRetry: Boolean, onFailure: (Throwable) -> Unit) {
         loading?.cancel()
         val connection = selectedConnection ?: return
         loading = viewModelScope.launch {
-            fetchDiagnosisMessagesUseCase(connection)
+            fetchDiagnosisMessagesUseCase(connection, isRetry)
                 .onSuccess { messages ->
                     _messagesResult.update {
                         messages.map { it.toInfo() }.toMessagesResult().withRefreshStatus(justRefreshed())
@@ -204,7 +205,7 @@ class DiagnosisViewModel @Inject constructor(
     private fun justRefreshed() = RefreshStatus(
         freshness = DataFreshness(timeSource.markNow(), staleAfter = RefreshTiming.MIN_STALE_AFTER),
         refreshesItself = false,
-        onRetry = ::refreshDiagnosisMessages
+        onRetry = { refreshDiagnosisMessages(isRetry = true) }
     )
 
     private fun updateUiState(block: DiagnosisContract.UiState.() -> DiagnosisContract.UiState) {

@@ -5,14 +5,17 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.fakes.FakePiHole.Companion.json
 import eu.wedgess.piholecontrol.fakes.TwoPiHoles
 import eu.wedgess.piholecontrol.fakes.awaitFirst
+import eu.wedgess.piholecontrol.fakes.awaitUntil
 import eu.wedgess.piholecontrol.fakes.onMainThread
 import eu.wedgess.piholecontrol.presentation.compose.FreshnessNote
 import eu.wedgess.piholecontrol.presentation.compose.RefreshStatus
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.diagnosis.DiagnosisContract
 import eu.wedgess.piholecontrol.presentation.localdns.LocalDnsContract
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +55,38 @@ class RefreshOnRequestTest {
         onMainThread(failed.onRetry)
         val recovered = requireNotNull(status.awaitFirst { it?.hasFailed == false })
         assertThat(recovered.toNote()).isNull()
+    }
+
+    /** The first load is slow, and the user adds something or pulls down before it is done. */
+    private suspend fun assertEndsWithAnError(path: String, result: Flow<UIResult<*>>, refresh: () -> Unit) {
+        home.hold(path)
+        coroutineScope {
+            val shown = launch { result.collect {} }
+            awaitUntil { home.server.requests.any { path in it } }
+            home.server.answerInstead = { json(500, "{}") }
+            onMainThread(refresh)
+
+            result.awaitFirst { it is UIResult.Error }
+            shown.cancel()
+        }
+    }
+
+    @Test
+    fun `a refresh that fails before anything was loaded does not leave Local DNS loading`(): Unit = runBlocking {
+        val viewModel = piHoles.localDnsViewModel()
+
+        assertEndsWithAnError("/api/config/dns/hosts", viewModel.uiState.map { it.recordsResult }) {
+            viewModel.onEvent(LocalDnsContract.Event.OnRefresh)
+        }
+    }
+
+    @Test
+    fun `a refresh that fails before anything was loaded does not leave Diagnosis loading`(): Unit = runBlocking {
+        val viewModel = piHoles.diagnosisViewModel()
+
+        assertEndsWithAnError("/api/info/messages", viewModel.uiState.map { it.messagesResult }) {
+            viewModel.onEvent(DiagnosisContract.Event.OnRefresh)
+        }
     }
 
     @Test

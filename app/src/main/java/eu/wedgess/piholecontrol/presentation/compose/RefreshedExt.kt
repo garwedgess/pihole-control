@@ -44,6 +44,7 @@ fun RefreshFailure.Reason.toUiText(): UiText = UiText.StringResource(
         RefreshFailure.Reason.InsecureConnection -> R.string.refresh_failure_insecure_connection
         RefreshFailure.Reason.NotSupported -> R.string.refresh_failure_not_supported
         RefreshFailure.Reason.UnreadableAnswer -> R.string.refresh_failure_unreadable_answer
+        RefreshFailure.Reason.AccessDenied -> R.string.refresh_failure_access_denied
         RefreshFailure.Reason.SignInRefused -> R.string.refresh_failure_sign_in_refused
         RefreshFailure.Reason.AuthenticationRequired -> R.string.refresh_failure_authentication_required
     }

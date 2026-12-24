@@ -145,11 +145,11 @@ class LocalDnsViewModel @Inject constructor(
                 updateDraft { copy(ipAddress = event.ipAddress) }
             is LocalDnsContract.Event.OnLocalDnsRecordDomainChanged ->
                 updateDraft { copy(domain = event.domain) }
-            LocalDnsContract.Event.OnRefresh -> refreshLocalDnsRecords()
+            LocalDnsContract.Event.OnRefresh -> refreshLocalDnsRecords(isRetry = true)
             LocalDnsContract.Event.OnDismissDialog -> updateUiState {
                 copy(dialogType = LocalDnsDialogType.None)
             }
-            LocalDnsContract.Event.OnRetry -> loadLocalDnsRecords()
+            LocalDnsContract.Event.OnRetry -> loadLocalDnsRecords(isRetry = true)
         }
     }
 
@@ -166,9 +166,9 @@ class LocalDnsViewModel @Inject constructor(
         }
     }
 
-    private fun loadLocalDnsRecords() {
+    private fun loadLocalDnsRecords(isRetry: Boolean = false) {
         _recordsResult.update { UIResult.Loading(ResultType.Loading.WithTitle()) }
-        fetchLocalDnsRecords { error ->
+        fetchLocalDnsRecords(isRetry) { error ->
             _recordsResult.update {
                 UIResult.Error(
                     ResultType.Error.WithTitleAndSubTitleAndRetry(
@@ -184,20 +184,21 @@ class LocalDnsViewModel @Inject constructor(
         }
     }
 
-    /** Keeps what is shown until the Pi-hole answers. */
-    private fun refreshLocalDnsRecords() {
+    /** Keeps what is shown until the Pi-hole answers. When there is nothing to keep, a failure has to be shown. */
+    private fun refreshLocalDnsRecords(isRetry: Boolean = false) {
+        if (_recordsResult.value is UIResult.Loading) return loadLocalDnsRecords(isRetry)
         updateUiState { copy(isRefreshing = true) }
-        fetchLocalDnsRecords {
+        fetchLocalDnsRecords(isRetry) {
             _recordsResult.update { it.withFailedRefresh() }
             viewModelScope.emitSideEffect(LocalDnsContract.Effect.Toast.RefreshFailed)
         }
     }
 
-    private fun fetchLocalDnsRecords(onFailure: (Throwable) -> Unit) {
+    private fun fetchLocalDnsRecords(isRetry: Boolean, onFailure: (Throwable) -> Unit) {
         loading?.cancel()
         val connection = selectedConnection ?: return
         loading = viewModelScope.launch {
-            fetchLocalDnsRecordsUseCase(connection)
+            fetchLocalDnsRecordsUseCase(connection, isRetry)
                 .onSuccess { records ->
                     _recordsResult.update {
                         records.map { it.toInfo() }.toRecordsResult().withRefreshStatus(justRefreshed())
@@ -334,7 +335,7 @@ class LocalDnsViewModel @Inject constructor(
     private fun justRefreshed() = RefreshStatus(
         freshness = DataFreshness(timeSource.markNow(), staleAfter = RefreshTiming.MIN_STALE_AFTER),
         refreshesItself = false,
-        onRetry = ::refreshLocalDnsRecords
+        onRetry = { refreshLocalDnsRecords(isRetry = true) }
     )
 
     private fun updateUiState(block: LocalDnsContract.UiState.() -> LocalDnsContract.UiState) {

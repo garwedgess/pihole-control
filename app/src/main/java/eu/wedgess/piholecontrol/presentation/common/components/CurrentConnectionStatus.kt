@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -151,11 +152,7 @@ private fun BlockingShield(indicator: BlockingIndicator, onClick: () -> Unit) {
         Icon(
             modifier = Modifier.size(32.dp),
             imageVector = indicator.icon,
-            tint = when ((indicator as? BlockingIndicator.Confirmed)?.isBlocking) {
-                true -> MaterialTheme.colorScheme.adBlockingEnabled
-                false -> MaterialTheme.colorScheme.adBlockingDisabled
-                null -> MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            tint = indicator.tint(),
             contentDescription = null
         )
         if (indicator is BlockingIndicator.Unconfirmed && indicator.reason == Reason.Checking) {
@@ -164,7 +161,16 @@ private fun BlockingShield(indicator: BlockingIndicator, onClick: () -> Unit) {
     }
 }
 
-private val BlockingIndicator.icon: ImageVector
+/** Green and red are only for what the Pi-hole said a moment ago. */
+@Composable
+internal fun BlockingIndicator.tint(): Color =
+    when ((this as? BlockingIndicator.Confirmed)?.isBlocking) {
+        true -> MaterialTheme.colorScheme.adBlockingEnabled
+        false -> MaterialTheme.colorScheme.adBlockingDisabled
+        null -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+internal val BlockingIndicator.icon: ImageVector
     get() = when (this) {
         is BlockingIndicator.Confirmed -> if (isBlocking) Icons.Default.GppGood else Icons.Default.GppBad
         is BlockingIndicator.Unconfirmed -> when (reason) {

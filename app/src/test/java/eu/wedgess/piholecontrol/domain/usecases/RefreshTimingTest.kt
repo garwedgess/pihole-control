@@ -74,7 +74,12 @@ class RefreshTimingTest {
         assertThat(waits.filterValues { it == Duration.INFINITE }.keys)
             .containsExactly(Reason.SignInRefused, Reason.AuthenticationRequired)
         assertThat(waits.filterValues { it == 60.seconds }.keys)
-            .containsExactly(Reason.InsecureConnection, Reason.NotSupported, Reason.UnreadableAnswer)
+            .containsExactly(
+                Reason.InsecureConnection,
+                Reason.NotSupported,
+                Reason.UnreadableAnswer,
+                Reason.AccessDenied
+            )
         assertThat(waits.filterValues { it == 5.seconds }.keys).containsExactly(
             Reason.Unreachable,
             Reason.NameNotFound,

@@ -357,6 +357,7 @@
     <string name="refresh_failure_insecure_connection">No secure connection could be made. Check the certificate and the HTTPS setting of this connection.</string>
     <string name="refresh_failure_not_supported">This Pi-hole does not offer this data. Check its version and the API path of this connection.</string>
     <string name="refresh_failure_unreadable_answer">The app cannot read the answer. Check the address, and whether a Pi-hole is behind it.</string>
+    <string name="refresh_failure_access_denied">The server refuses the request. Check whether a proxy or a firewall is in between. The app tries again now and then.</string>
     <string name="refresh_failure_sign_in_refused">The Pi-hole refused to sign in. Check the password of this connection. With two-factor sign-in, use an app password.</string>
     <string name="refresh_failure_authentication_required">The server wants a sign-in that this connection does not have. Check its Basic Auth settings.</string>
 

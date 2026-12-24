@@ -29,7 +29,7 @@ import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
 import eu.wedgess.piholecontrol.domain.usecases.RefreshClock
-import eu.wedgess.piholecontrol.domain.usecases.UserRetries
+import eu.wedgess.piholecontrol.domain.usecases.RefreshSignals
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchStatusUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.DismissDiagnosisMessagesUseCase
 import eu.wedgess.piholecontrol.domain.usecases.diagnosis.FetchDiagnosisMessagesUseCase
@@ -82,6 +82,7 @@ class TwoPiHoles : ExternalResource() {
     lateinit var office: ManagedPiHole
     lateinit var connections: ConnectionRepositoryImpl
     val timeSource = TestTimeSource()
+    val signals = RefreshSignals()
     private lateinit var inMemoryDatabase: InMemoryDatabase
     private lateinit var mainThread: ExecutorCoroutineDispatcher
     private lateinit var executor: PiHoleRequestExecutor
@@ -95,6 +96,9 @@ class TwoPiHoles : ExternalResource() {
         )
     }
 
+    private val authentication by lazy {
+        AuthRepositoryImpl(AuthApiServiceImpl(httpClient, httpClient), sessions, dispatchers)
+    }
     private val rules by lazy { FilterRulesRepositoryImpl(FilterRulesApiServiceImpl(executor), dispatchers) }
     private val groups by lazy { GroupRepositoryImpl(GroupApiServiceImpl(executor), dispatchers) }
     private val hosts by lazy { LocalDnsRepositoryImpl(LocalDnsApiServiceImpl(executor), dispatchers) }
@@ -146,8 +150,8 @@ class TwoPiHoles : ExternalResource() {
                 ObserveActiveUserUseCase(connections),
                 mockk { every { this@mockk() } returns network },
                 settingsRepository,
-                AuthRepositoryImpl(mockk(), sessions, dispatchers),
-                UserRetries(),
+                authentication,
+                signals,
                 RefreshClock(scheduler.timeSource, Random.Default)
             )
         )
@@ -160,7 +164,7 @@ class TwoPiHoles : ExternalResource() {
     )
 
     fun localDnsViewModel() = LocalDnsViewModel(
-        FetchLocalDnsRecordsUseCase(hosts, mockk(relaxed = true)),
+        FetchLocalDnsRecordsUseCase(hosts, authentication, signals),
         AddLocalDnsRecordUseCase(hosts),
         UpdateLocalDnsRecordUseCase(hosts),
         DeleteLocalDnsRecordUseCase(hosts),
@@ -169,7 +173,7 @@ class TwoPiHoles : ExternalResource() {
     )
 
     fun diagnosisViewModel() = DiagnosisViewModel(
-        FetchDiagnosisMessagesUseCase(messages, mockk(relaxed = true)),
+        FetchDiagnosisMessagesUseCase(messages, authentication, signals),
         DismissDiagnosisMessagesUseCase(messages),
         timeSource,
         ObserveActiveUserUseCase(connections)

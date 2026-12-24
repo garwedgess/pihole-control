@@ -73,6 +73,7 @@ class BlockingIndicatorTest {
             RefreshFailure.Reason.ServerError to Reason.Unavailable,
             RefreshFailure.Reason.UnreadableAnswer to Reason.Unreadable,
             RefreshFailure.Reason.InsecureConnection to Reason.Unreadable,
+            RefreshFailure.Reason.AccessDenied to Reason.Unreadable,
             RefreshFailure.Reason.SignInRefused to Reason.SignInNeeded,
             RefreshFailure.Reason.AuthenticationRequired to Reason.SignInNeeded
         )

@@ -11,7 +11,7 @@ import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
 import eu.wedgess.piholecontrol.domain.usecases.RefreshClock
-import eu.wedgess.piholecontrol.domain.usecases.UserRetries
+import eu.wedgess.piholecontrol.domain.usecases.RefreshSignals
 import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
 import io.mockk.every
 import io.mockk.mockk
@@ -33,7 +33,7 @@ class TestPolling(
     val network = MutableStateFlow<NetworkConnectionState>(NetworkConnectionState.Available)
     val intervalMillis = MutableStateFlow(5_000L)
     val signInPermissions = MutableStateFlow(0)
-    private val userRetries = UserRetries()
+    val signals = RefreshSignals()
 
     val observeActiveUser = mockk<ObserveActiveUserUseCase> { every { this@mockk() } returns selected }
     val observeNetworkConnectivity = mockk<ObserveNetworkConnectivityUseCase> {
@@ -51,7 +51,7 @@ class TestPolling(
         observeNetworkConnectivity,
         settingsRepository,
         authRepository,
-        userRetries,
+        signals,
         RefreshClock(scheduler.timeSource, NoJitter)
     )
 

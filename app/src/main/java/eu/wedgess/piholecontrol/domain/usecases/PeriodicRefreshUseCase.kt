@@ -45,7 +45,7 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
     private val observeNetworkConnectivityUseCase: ObserveNetworkConnectivityUseCase,
     private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
-    private val userRetries: UserRetries,
+    private val signals: RefreshSignals,
     private val clock: RefreshClock
 ) {
     private var latest: Refreshed<T>? = null
@@ -94,8 +94,8 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
      */
     fun retry() {
         signInMayBeRepeated = true
-        handledUserRetries = userRetries.count.value + 1
-        userRetries.add()
+        handledUserRetries = signals.userRetries.value + 1
+        signals.addUserRetry()
         refresh()
     }
 
@@ -130,7 +130,7 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
         var failuresInARow = 0
         while (true) {
             handledRefreshRequests = refreshRequests.value
-            handledUserRetries = userRetries.count.value
+            handledUserRetries = signals.userRetries.value
             if (signInMayBeRepeated) {
                 signInMayBeRepeated = false
                 authRepository.allowSignInAgain(connection.id)
@@ -138,6 +138,7 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
             }
             val events = EventsSeen(
                 networkRestorations = networkRestorations.value,
+                recoveries = signals.recoveries.value,
                 signInPermissions = authRepository.signInPermissions(connection.id).first()
             )
 
@@ -149,9 +150,11 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
             }
             tell(connection) { Refreshed(connection, success ?: lastSuccess, failure) }
             if (failure == null) {
+                if (failuresInARow > 0) signals.addRecovery()
                 failuresInARow = 0
                 val wait = timing.waitAfterSuccess(success?.value?.let(timeUntilDue))
-                awaitReasonToRefresh(connection, wait, failure = null, EventsSeen(networkRestorations.value, 0))
+                val eventsAfterRead = events.copy(networkRestorations = networkRestorations.value)
+                awaitReasonToRefresh(connection, wait, failure = null, eventsAfterRead)
             } else {
                 failuresInARow++
                 awaitReasonToRefresh(connection, timing.waitAfterFailure(failure, failuresInARow), failure, events)
@@ -175,18 +178,25 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
         seen: EventsSeen
     ) {
         val request = refreshRequests.map { it != handledRefreshRequests }
-        val userRetry = userRetries.count.map { it != handledUserRetries }
+        val userRetry = signals.userRetries.map { it != handledUserRetries }
+        val networkRestored = networkRestorations.map { it != seen.networkRestorations }
+        val signInPermitted by lazy {
+            authRepository.signInPermissions(connection.id).map { it != seen.signInPermissions }
+        }
         val otherReasons = when {
             // The network is not the problem, and sending the same password again would not help.
-            failure?.reason?.recovery == Recovery.WaitForUser ->
-                listOf(authRepository.signInPermissions(connection.id).map { it != seen.signInPermissions })
+            failure?.reason == RefreshFailure.Reason.SignInRefused -> listOf(signInPermitted)
+
+            // In another network another device can have the same address, and that one wanted the sign-in.
+            failure?.reason?.recovery == Recovery.WaitForUser -> listOf(signInPermitted, networkRestored)
 
             // The server asked to be left alone. Only the user may ignore that.
             failure?.retryAfter != null -> listOf(userRetry)
 
             else -> listOfNotNull(
-                networkRestorations.map { it != seen.networkRestorations },
-                userRetry.takeIf { failure != null }
+                networkRestored,
+                userRetry.takeIf { failure != null },
+                signals.recoveries.map { it != seen.recoveries }.takeIf { failure != null }
             )
         }
         withTimeoutOrNull(wait) { (otherReasons + request).merge().first { hasHappened -> hasHappened } }
@@ -206,7 +216,7 @@ class PeriodicRefreshUseCase<T> @Inject constructor(
     private fun SuccessfulRefresh<T>.withStaleAfter(staleAfter: Duration) =
         copy(freshness = freshness.copy(staleAfter = staleAfter))
 
-    private class EventsSeen(val networkRestorations: Int, val signInPermissions: Int)
+    private data class EventsSeen(val networkRestorations: Int, val recoveries: Int, val signInPermissions: Int)
 
     private companion object {
         val NETWORK_SETTLING_TIME = 1.seconds

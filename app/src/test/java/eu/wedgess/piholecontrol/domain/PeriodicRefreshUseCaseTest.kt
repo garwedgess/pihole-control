@@ -60,6 +60,11 @@ class PeriodicRefreshUseCaseTest {
                 .collect { states += it }
         }.also { scope.runCurrent() }
 
+        /** Another kind of data, which waits on its own. */
+        fun startOther(answer: () -> Result<String>) = scope.backgroundScope.launch {
+            outside.loop<String>()(flowOf(1.seconds)) { answer() }.collect {}
+        }
+
         private suspend fun answer(connection: ConnectionEntity): Result<String> {
             requestTimes += scope.currentTime.milliseconds
             requestsTo += connection
@@ -213,7 +218,7 @@ class PeriodicRefreshUseCaseTest {
     @Test
     fun `Retry on another screen changes nothing for data that is read normally`() = pollingTest {
         start()
-        advance(1.seconds)
+        requestsDuring(1.seconds)
 
         outside.loop<String>().retry()
 
@@ -321,6 +326,63 @@ class PeriodicRefreshUseCaseTest {
         outside.signInPermissions.value++
 
         assertThat(requestsDuring(5.seconds)).containsExactly(0.seconds, 5.seconds).inOrder()
+    }
+
+    @Test
+    fun `a sign-in that another device wanted is over when the phone is back in its network`() = pollingTest {
+        error = ServerError(httpStatus = 401)
+        start()
+        assertThat(requestsDuring(5.minutes)).isEmpty()
+        error = null
+
+        breakFor(5.seconds)
+
+        assertThat(requestsDuring(2.seconds)).containsExactly(1.seconds)
+        assertThat(states.last().lastSuccess?.value).isEqualTo("Home")
+    }
+
+    @Test
+    fun `a request that something forbids for a while is tried again without the user`() = pollingTest {
+        error = ServerError(httpStatus = 403)
+        start()
+        error = null
+
+        assertThat(requestsDuring(62.seconds)).containsExactly(60.seconds)
+        assertThat(states.last().failure).isNull()
+    }
+
+    @Test
+    fun `what waits after a failure is read as soon as other data could be read again`() = pollingTest {
+        var isUp = false
+        startOther { if (isUp) Result.success("") else Result.failure(IOException()) }
+        error = IOException()
+        start()
+        // This loop would wait until 135 s, the other one until 123 s.
+        requestsDuring(80.seconds)
+        error = null
+        isUp = true
+
+        assertThat(requestsDuring(47.seconds)).containsExactly(43.seconds)
+    }
+
+    @Test
+    fun `the recovery of other data changes nothing for data that is read normally`() = pollingTest {
+        start()
+        advance(1.seconds)
+
+        outside.signals.addRecovery()
+
+        assertThat(requestsDuring(5.seconds)).containsExactly(4.seconds)
+    }
+
+    @Test
+    fun `the recovery of other data does not overrule a server that asks for time`() = pollingTest {
+        error = ServerError(httpStatus = 429, retryAfter = 90.seconds)
+        start()
+
+        outside.signals.addRecovery()
+
+        assertThat(requestsDuring(80.seconds)).isEmpty()
     }
 
     @Test

@@ -23,6 +23,9 @@ data class RefreshFailure(val reason: Reason, val retryAfter: Duration? = null) 
         NotSupported(Recovery.RetryRarely),
         UnreadableAnswer(Recovery.RetryRarely),
 
+        /** Something, most likely a proxy or a firewall, forbids the request. No password would change that. */
+        AccessDenied(Recovery.RetryRarely),
+
         /** The Pi-hole refused the password, or wants a code that the app cannot give. */
         SignInRefused(Recovery.WaitForUser),
 
@@ -62,7 +65,8 @@ fun Throwable.toRefreshFailure(): RefreshFailure {
 }
 
 private fun reasonForStatus(status: Int?): RefreshFailure.Reason = when (status) {
-    HTTP_UNAUTHORIZED, HTTP_FORBIDDEN, HTTP_PROXY_AUTHENTICATION -> RefreshFailure.Reason.AuthenticationRequired
+    HTTP_UNAUTHORIZED, HTTP_PROXY_AUTHENTICATION -> RefreshFailure.Reason.AuthenticationRequired
+    HTTP_FORBIDDEN -> RefreshFailure.Reason.AccessDenied
     HTTP_NOT_FOUND, HTTP_METHOD_NOT_ALLOWED, HTTP_GONE, HTTP_NOT_IMPLEMENTED -> RefreshFailure.Reason.NotSupported
     HTTP_REQUEST_TIMEOUT, HTTP_GATEWAY_TIMEOUT -> RefreshFailure.Reason.TimedOut
     HTTP_TOO_MANY_REQUESTS -> RefreshFailure.Reason.RateLimited

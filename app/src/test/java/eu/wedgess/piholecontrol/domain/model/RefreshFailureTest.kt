@@ -40,7 +40,7 @@ class RefreshFailureTest {
         val reasons = mapOf(
             400 to Reason.UnreadableAnswer,
             401 to Reason.AuthenticationRequired,
-            403 to Reason.AuthenticationRequired,
+            403 to Reason.AccessDenied,
             404 to Reason.NotSupported,
             405 to Reason.NotSupported,
             407 to Reason.AuthenticationRequired,
