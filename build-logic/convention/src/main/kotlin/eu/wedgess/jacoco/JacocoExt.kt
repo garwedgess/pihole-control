@@ -24,7 +24,7 @@ internal fun Project.configureJacoco() {
 
     val androidComponents = extensions.getByType<ApplicationAndroidComponentsExtension>()
     androidComponents.onVariants(androidComponents.selector().withBuildType(COVERED_BUILD_TYPE)) { variant ->
-        registerCoverageReport(
+        val rawReport = registerCoverageReport(
             variant = variant,
             taskName = "rawCoverageReport",
             taskDescription = "Unit test coverage of every class in the application, with nothing excluded."
@@ -40,8 +40,10 @@ internal fun Project.configureJacoco() {
             description = "Fails when eligible coverage falls below config/coverage/minimums.properties."
             coverageReport.set(layout.file(eligibleReport.map { it.reports.xml.outputLocation.get().asFile }))
             minimums.set(rootProject.layout.projectDirectory.file("config/coverage/minimums.properties"))
+            completeReport.set(layout.file(rawReport.map { it.reports.xml.outputLocation.get().asFile }))
+            sources.set(layout.projectDirectory.dir("src/main/java"))
             summary.set(layout.buildDirectory.file("reports/jacoco/coverage-summary.md"))
-            dependsOn(eligibleReport)
+            dependsOn(eligibleReport, rawReport)
         }
     }
 

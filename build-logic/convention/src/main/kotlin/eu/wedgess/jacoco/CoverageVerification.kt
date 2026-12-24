@@ -2,7 +2,9 @@ package eu.wedgess.jacoco
 
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
+import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -16,13 +18,22 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Prints coverage for each architectural layer and fails when a layer is below its recorded minimum,
- * or when the report no longer contains the application.
+ * or when the reports no longer contain the application.
  */
 abstract class CoverageVerification : DefaultTask() {
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val coverageReport: RegularFileProperty
+
+    /** The report with nothing excluded. Every source file has to be in it. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val completeReport: RegularFileProperty
+
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: DirectoryProperty
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -56,7 +67,11 @@ abstract class CoverageVerification : DefaultTask() {
         logger.lifecycle(table)
 
         val minimumClassCount = requiredValues.getProperty("classes").toInt()
+        val unreported = unreportedSources()
         val failures = buildList {
+            if (unreported.isNotEmpty()) {
+                add("not in the report at all: ${unreported.joinToString()}")
+            }
             if (classes.size < minimumClassCount) {
                 add("the report holds ${classes.size} classes, expected at least $minimumClassCount")
             }
@@ -76,14 +91,29 @@ abstract class CoverageVerification : DefaultTask() {
         }
     }
 
-    private fun readClasses(report: File): Map<String, Coverage> {
+    private fun readClasses(report: File): Map<String, Coverage> =
+        elements(report, "class").associate { it.getAttribute("name") to it.readCoverage() }
+
+    /** A file that only declares something has no code to report. There is none today, so there is no list of them. */
+    private fun unreportedSources(): List<String> {
+        val reported = elements(completeReport.get().asFile, "sourcefile")
+            .map { "${(it.parentNode as Element).getAttribute("name")}/${it.getAttribute("name")}" }
+            .toSet()
+        val root = sources.get().asFile
+        return root.walk()
+            .filter { it.extension == "kt" }
+            .map { it.relativeTo(root).invariantSeparatorsPath }
+            .filterNot(reported::contains)
+            .sorted()
+            .toList()
+    }
+
+    private fun elements(report: File, tag: String): List<Element> {
         val documentBuilder = DocumentBuilderFactory.newInstance().apply {
             setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
         }.newDocumentBuilder()
-        val classElements = documentBuilder.parse(report).getElementsByTagName("class")
-        return (0 until classElements.length)
-            .map { classElements.item(it) as Element }
-            .associate { it.getAttribute("name") to it.readCoverage() }
+        val found = documentBuilder.parse(report).getElementsByTagName(tag)
+        return (0 until found.length).map { found.item(it) as Element }
     }
 
     private fun Element.readCoverage(): Coverage {
