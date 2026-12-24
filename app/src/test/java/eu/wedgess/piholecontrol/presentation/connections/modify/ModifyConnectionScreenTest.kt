@@ -65,6 +65,14 @@ class ModifyConnectionScreenTest {
     }
 
     @Test
+    fun `there is no realm to fill in, only the user name and password of a proxy`() {
+        uiState = uiState.copy(showAdvancedSettings = true)
+
+        composeRule.onNodeWithText("Basic Auth Username").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Basic Auth Realm").assertDoesNotExist()
+    }
+
+    @Test
     fun `a refused password is marked`() {
         uiState = UiState.initial().copy(isPasswordRefused = true)
 

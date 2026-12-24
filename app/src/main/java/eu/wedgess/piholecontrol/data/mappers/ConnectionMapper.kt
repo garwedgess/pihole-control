@@ -13,7 +13,6 @@ fun Connection.toEntity() = ConnectionEntity(
     apiPath = ApiPath,
     authUsername = AuthUserName,
     authPassword = AuthPassword,
-    authRealm = AuthRealm,
     trustAllCerts = TrustAllCerts,
     isDeleted = IsDeleted,
     isActive = Active
@@ -30,7 +29,7 @@ fun ConnectionEntity.toData(sessionId: String = "") = Connection(
     Sid = sessionId,
     AuthUserName = authUsername,
     AuthPassword = authPassword,
-    AuthRealm = authRealm,
+    AuthRealm = "",
     TrustAllCerts = trustAllCerts,
     IsDeleted = isDeleted,
     Active = isActive

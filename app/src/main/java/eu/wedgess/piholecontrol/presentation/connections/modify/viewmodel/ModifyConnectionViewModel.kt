@@ -99,7 +99,6 @@ class ModifyConnectionViewModel @Inject constructor(
             is ModifyConnectionsContract.Event.OnPasswordChanged -> input.copy(password = event.password)
             is ModifyConnectionsContract.Event.OnAuthUsernameChanged -> input.copy(authUsername = event.authUsername)
             is ModifyConnectionsContract.Event.OnAuthPasswordChanged -> input.copy(authPassword = event.authPassword)
-            is ModifyConnectionsContract.Event.OnAuthRealmChanged -> input.copy(authRealm = event.authRealm)
             is ModifyConnectionsContract.Event.OnTrustAllCertsChanged -> input.copy(trustAllCerts = event.trustAllCerts)
         }
         return copy(

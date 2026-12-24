@@ -64,7 +64,6 @@ interface ModifyConnectionsContract {
         data class OnBasicPasswordFieldVisibilityChanged(val visible: Boolean) : Event
         data class OnAuthUsernameChanged(val authUsername: String) : InputChanged
         data class OnAuthPasswordChanged(val authPassword: String) : InputChanged
-        data class OnAuthRealmChanged(val authRealm: String) : InputChanged
         data class OnTrustAllCertsChanged(val trustAllCerts: Boolean) : InputChanged
         data class OnToggleAdvancedSettingsChanged(val showAdvancedSettings: Boolean) : Event
         data object OnDismissDialog : Event

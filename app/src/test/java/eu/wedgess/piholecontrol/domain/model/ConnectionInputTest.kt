@@ -156,7 +156,6 @@ class ConnectionInputTest {
             apiPath = "/api",
             authUsername = "admin",
             authPassword = " secret ",
-            authRealm = "realm",
             trustAllCerts = true
         )
 
@@ -173,7 +172,6 @@ class ConnectionInputTest {
                 apiPath = "/api",
                 authUsername = "admin",
                 authPassword = " secret ",
-                authRealm = "realm",
                 trustAllCerts = true,
                 isDeleted = false,
                 isActive = false

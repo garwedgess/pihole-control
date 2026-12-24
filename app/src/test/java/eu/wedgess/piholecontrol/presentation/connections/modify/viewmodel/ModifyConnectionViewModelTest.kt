@@ -99,7 +99,6 @@ class ModifyConnectionViewModelTest {
                 assertThat(result.input.apiPath).isEqualTo(connection.apiPath)
                 assertThat(result.input.authUsername).isEqualTo(connection.authUsername)
                 assertThat(result.input.authPassword).isEqualTo(connection.authPassword)
-                assertThat(result.input.authRealm).isEqualTo(connection.authRealm)
                 assertThat(result.input.trustAllCerts).isEqualTo(connection.trustAllCerts)
                 cancelAndConsumeRemainingEvents()
             }
@@ -173,29 +172,6 @@ class ModifyConnectionViewModelTest {
             viewModel.uiState.test {
                 val result = awaitItem()
                 assertThat(result.input.authPassword).isEqualTo(newAuthPassword)
-                cancelAndConsumeRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `WHEN OnAuthRealmChanged event is received THEN uiState should update authRealm`() =
-        runTest {
-            // Given
-            savedStateHandleRule.setRoute(Screens.ModifyConnection(null))
-            viewModel = ModifyConnectionViewModel(
-                fetchConnectionByIdUseCase,
-                saveConnectionUseCase,
-                savedStateHandleRule.savedStateHandleMock
-            )
-            val newAuthRealm = "new_auth_realm"
-
-            // When
-            viewModel.onEvent(ModifyConnectionsContract.Event.OnAuthRealmChanged(newAuthRealm))
-
-            // Then
-            viewModel.uiState.test {
-                val result = awaitItem()
-                assertThat(result.input.authRealm).isEqualTo(newAuthRealm)
                 cancelAndConsumeRemainingEvents()
             }
         }

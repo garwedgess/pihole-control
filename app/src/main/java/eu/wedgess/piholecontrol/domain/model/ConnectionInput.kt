@@ -14,7 +14,6 @@ data class ConnectionInput(
     val apiPath: String,
     val authUsername: String,
     val authPassword: String,
-    val authRealm: String,
     val trustAllCerts: Boolean
 ) {
     constructor(connection: ConnectionEntity) : this(
@@ -26,7 +25,6 @@ data class ConnectionInput(
         apiPath = connection.apiPath,
         authUsername = connection.authUsername,
         authPassword = connection.authPassword,
-        authRealm = connection.authRealm,
         trustAllCerts = connection.trustAllCerts
     )
 
@@ -71,7 +69,6 @@ data class ConnectionInput(
                 apiPath = checkNotNull(validatedApiPath),
                 authUsername = authUsername,
                 authPassword = authPassword,
-                authRealm = authRealm,
                 trustAllCerts = trustAllCerts,
                 isDeleted = false,
                 isActive = false

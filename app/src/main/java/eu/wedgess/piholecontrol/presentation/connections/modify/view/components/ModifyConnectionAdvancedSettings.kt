@@ -69,14 +69,5 @@ fun ModifyConnectionAdvancedSettings(
                 onEvent(ModifyConnectionsContract.Event.OnBasicPasswordFieldVisibilityChanged(it))
             }
         )
-        ModifyConnectionTextField(
-            label = stringResource(R.string.modify_connection_label_basic_auth_realm),
-            value = uiState.input.authRealm,
-            onValueChanged = { onEvent(ModifyConnectionsContract.Event.OnAuthUsernameChanged(it)) },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Text,
-                imeAction = ImeAction.Done
-            )
-        )
     }
 }

@@ -29,7 +29,6 @@ suspend fun HttpRequestBuilder.fetchBaseRequestInfo(
                     password = activeConnection.authPassword
                 )
             },
-            realm = activeConnection.authRealm.ifBlank { null },
             sendWithoutRequestCallback = { true }
         )
         basicAuthProvider.addRequestHeaders(this)

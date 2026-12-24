@@ -14,7 +14,6 @@ data class ConnectionEntity(
     val apiPath: String,
     val authUsername: String,
     val authPassword: String,
-    val authRealm: String,
     val trustAllCerts: Boolean,
     val isDeleted: Boolean,
     val isActive: Boolean
@@ -43,7 +42,6 @@ data class ConnectionEntity(
             apiPath = "/api",
             authUsername = "",
             authPassword = "",
-            authRealm = "",
             trustAllCerts = false,
             isDeleted = false,
             isActive = true

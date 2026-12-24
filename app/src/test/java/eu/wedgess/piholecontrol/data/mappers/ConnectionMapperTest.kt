@@ -63,7 +63,6 @@ class ConnectionMapperTest {
         assertThat(connectionEntity.password).isEqualTo("password")
         assertThat(connectionEntity.authUsername).isEqualTo("admin")
         assertThat(connectionEntity.authPassword).isEqualTo("password")
-        assertThat(connectionEntity.authRealm).isEqualTo("MyRealm")
         assertThat(connectionEntity.trustAllCerts).isTrue()
         assertThat(connectionEntity.isDeleted).isFalse()
         assertThat(connectionEntity.isActive).isTrue()

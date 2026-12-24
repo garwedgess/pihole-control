@@ -71,7 +71,7 @@ class ConnectionDao @Inject constructor(
                 authUsername = AuthUserName,
                 authPassword = AuthPassword,
                 trustAllCerts = TrustAllCerts,
-                realm = AuthRealm
+                realm = ""
             )
         }
     }
