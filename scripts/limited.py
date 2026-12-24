@@ -6,10 +6,14 @@
     scripts/limited.py lab-up [--emulator]       Two disposable Pi-holes, and an emulator if asked for
     scripts/limited.py watch -- <command>        A command on this machine, for example a test script using the lab
     scripts/limited.py lab-down                  Removes the lab
+    scripts/limited.py stops                     The watchdog stops that wait for the owner
+    scripts/limited.py acknowledge <identifier>  For the owner only: allows work again after a stop
 
-One workload runs at a time. Everything has hard limits on memory and processor time. A watchdog stops this project's
-containers, and nothing else, when the machine gets into trouble. After that it refuses to start anything until
-someone has read the report and deleted it. The rules and the reasons are in docs/development/resource-limits.md.
+One workload runs at a time, also across the projects that share the lock. Everything has hard limits on memory and
+processor time. A watchdog stops this project's work, and nothing else, when the machine gets into trouble. After that
+nothing starts until the owner has acknowledged the stop. Rules and reasons: docs/development/resource-limits.md.
+
+Exit status 75: something else is running, try later. 77: a watchdog stop waits for the owner, do not try again.
 """
 import contextlib
 import datetime
@@ -19,15 +23,28 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
+import time
+
+import shared_lock
+import watchdog_incidents
 
 GIB = 1024 ** 3
 PROJECT = pathlib.Path(__file__).resolve().parent.parent
 STATE = pathlib.Path.home() / ".cache" / "pihole-control-dev"
-TRIP_REPORT = STATE / "STOPPED-read-me.json"
+# Not in the cache: cleaning a cache must not allow work again.
+RECORDS = pathlib.Path.home() / ".local" / "state" / "pihole-control-dev"
+# The single file with which an earlier version of this script blocked work.
+EARLIER_MARKER = STATE / "STOPPED-read-me.json"
+PROJECT_NAME = "pihole-control"
 LABEL = "pihole-control-dev=true"
+GRADLE_CONTAINER = "pihole-control-dev-gradle"
+WATCH_UNIT = "pihole-control-dev-watch.scope"
+BLOCKED = 77
+SECONDS_TO_END_BEFORE_KILLING = 10
 NETWORK = "pihole-control-dev"
 BUILD_IMAGE = os.environ.get("PIHOLE_DEV_BUILD_IMAGE", "pihole-control-android-build:local")
 EMULATOR_IMAGE = os.environ.get("PIHOLE_DEV_EMULATOR_IMAGE", "pihole-control-android-emu:local")
@@ -59,9 +76,11 @@ SAMPLES_BEFORE_STOPPING = 6  # for load, processors and swap, which have harmles
 def main():
     command, arguments = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("help", [])
     STATE.mkdir(parents=True, exist_ok=True)
+    RECORDS.mkdir(parents=True, exist_ok=True)
     if command == "check":
-        require_room_for(MEMORY["gradle"])
-        print("Room to start:", describe(read_host()))
+        with only_workload("check"):
+            require_room_for(MEMORY["gradle"])
+            print("Room to start:", describe(read_host()))
     elif command == "gradle":
         sys.exit(run_gradle(arguments))
     elif command == "lab-up":
@@ -71,6 +90,12 @@ def main():
     elif command == "lab-down":
         remove_own_containers()
         docker("network", "rm", NETWORK, check=False)
+    elif command == "stops":
+        waiting = watchdog_incidents.unacknowledged(RECORDS, EARLIER_MARKER)
+        print("\n".join(watchdog_incidents.describe(RECORDS, each) for each in waiting) or "No stop is waiting.")
+    elif command == "acknowledge" and len(arguments) == 1:
+        watchdog_incidents.acknowledge(RECORDS, arguments[0])
+        print("Acknowledged. The record stays.")
     else:
         sys.exit(__doc__)
 
@@ -82,7 +107,7 @@ def run_gradle(arguments):
     workspace, home, output = (STATE / name for name in ("workspace", "home", "output"))
     for directory in (workspace, home / "gradle", output):
         directory.mkdir(parents=True, exist_ok=True)
-    with only_workload():
+    with only_workload(" ".join(arguments)), stopping_on_signals():
         if own_containers():
             sys.exit("The lab is running. Remove it first: scripts/limited.py lab-down")
         require_room_for(MEMORY["gradle"])
@@ -90,7 +115,7 @@ def run_gradle(arguments):
         (home / "gradle" / "gradle.properties").write_text(GRADLE_PROPERTIES)
         signing = [option for name in os.environ if name.startswith("RELEASE_KEY") for option in ("--env", name)]
         command = [
-            "docker", "run", "--rm", "--name", "pihole-control-dev-gradle", *limits("gradle", processors=4),
+            "docker", "run", "--rm", "--name", GRADLE_CONTAINER, *limits("gradle", processors=4),
             "--user", f"{os.getuid()}:{os.getgid()}",
             "--env", "HOME=/home/dev", "--env", "GRADLE_USER_HOME=/home/dev/gradle", *signing,
             "--volume", f"{workspace}:/workspace", "--volume", f"{home}:/home/dev", "--volume", f"{output}:/output",
@@ -100,7 +125,7 @@ def run_gradle(arguments):
 
 
 def lab_up(with_emulator):
-    with only_workload():
+    with only_workload("lab-up"), stopping_on_signals(on_signal=stop_own_containers):
         require_room_for(2 * MEMORY["pihole"] + (MEMORY["emulator"] if with_emulator else 0))
         # Internal: neither the test Pi-holes nor the emulator can reach the home network or the internet.
         docker("network", "create", "--internal", "--label", LABEL, NETWORK, check=False)
@@ -123,18 +148,20 @@ def lab_up(with_emulator):
 
 
 def run_watched_command(command):
-    with only_workload():
+    with only_workload(" ".join(command)), stopping_on_signals():
         limited = [
-            "systemd-run", "--user", "--scope", "--quiet", "--property", f"MemoryMax={MEMORY['watch']}",
+            "systemd-run", "--user", "--scope", "--quiet", "--collect", f"--unit={WATCH_UNIT}",
+            "--property", f"MemoryMax={MEMORY['watch']}",
             "--property", "MemorySwapMax=0", "--property", "CPUQuota=100%", "--property", "CPUWeight=10", "--", *command,
         ]
-        return run_with_watchdog(limited, " ".join(command))
+        return run_with_watchdog(limited, " ".join(command), unit=WATCH_UNIT)
 
 
 def limits(kind, processors):
     memory = str(MEMORY[kind])
     return [
-        "--label", LABEL, "--memory", memory, "--memory-swap", memory, "--cpus", str(processors),
+        "--label", LABEL, "--label", f"{shared_lock.LABEL}={PROJECT_NAME}",
+        "--memory", memory, "--memory-swap", memory, "--cpus", str(processors),
         "--cpuset-cpus", PROCESSORS, "--cpu-shares", "64", "--pids-limit", "3000",
         # If the machine does run out of memory, the kernel ends these processes before any other service.
         "--oom-score-adj", "1000", "--restart", "no",
@@ -161,15 +188,66 @@ def copy_project(source, workspace):
 # Guards
 
 @contextlib.contextmanager
-def only_workload():
-    if TRIP_REPORT.exists():
-        sys.exit(f"The watchdog stopped an earlier workload. Read {TRIP_REPORT}, and delete it to go on.")
+def only_workload(description):
+    """Holds this project's lock and the shared one, after making sure that nothing stands in the way."""
     with open(STATE / "lock", "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            sys.exit("Another workload of this project is running. Only one may run at a time.")
+            refuse(shared_lock.TAKEN, "another workload of this project is running. Only one may run at a time.")
+        require_no_stop_waiting()
+        with shared_lock.held(PROJECT_NAME, description, labelled_containers):
+            require_no_leftovers()
+            yield
+
+
+def require_no_stop_waiting():
+    waiting = watchdog_incidents.unacknowledged(RECORDS, EARLIER_MARKER)
+    if waiting:
+        details = "\n".join(watchdog_incidents.describe(RECORDS, each) for each in waiting)
+        refuse(BLOCKED, f"the watchdog stopped earlier work, and only the owner allows more.\n{details}\n"
+                        "Do not try again and do not start the work another way. Tell the owner.")
+
+
+def require_no_leftovers():
+    """A launcher that was killed outright leaves its work behind, which keeps running without a watchdog."""
+    if unit_is_active(WATCH_UNIT):
+        refuse(shared_lock.TAKEN, f"processes of an earlier run are still active: systemctl --user stop {WATCH_UNIT}")
+    if GRADLE_CONTAINER in running_container_names():
+        refuse(shared_lock.TAKEN, f"an earlier build is still running: docker stop {GRADLE_CONTAINER}")
+
+
+def refuse(status, message):
+    print(f"Cannot start: {message}", file=sys.stderr)
+    raise SystemExit(status)
+
+
+class Interrupted(BaseException):
+    def __init__(self, number):
+        super().__init__(number)
+        self.number = number
+
+
+@contextlib.contextmanager
+def stopping_on_signals(on_signal=lambda: None):
+    """Turns a request to end into an exception, so that the work is ended before the locks are given back."""
+
+    signals = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+
+    def interrupt(number, _frame):
+        for each in signals:  # asking again must not cut the ending short
+            signal.signal(each, signal.SIG_IGN)
+        raise Interrupted(number)
+
+    before = {each: signal.signal(each, interrupt) for each in signals}
+    try:
         yield
+    except Interrupted as interruption:
+        on_signal()
+        raise SystemExit(128 + interruption.number)
+    finally:
+        for each, handler in before.items():
+            signal.signal(each, handler)
 
 
 def require_room_for(memory):
@@ -185,34 +263,70 @@ def require_room_for(memory):
         sys.exit(f"Not started: {', '.join(problems)}. Now: {describe(host)}")
 
 
-def run_with_watchdog(command, title):
+def run_with_watchdog(command, title, unit=None):
     services = other_services()
     finished = threading.Event()
     tripped = []
-    process = subprocess.Popen(command)
+    # Its own process group, so that every process it starts can be ended with it.
+    process = subprocess.Popen(command, start_new_session=True)
 
     def watch():
         reason = watch_host(services, finished, title)
         if reason:
             tripped.append(reason)
-            process.terminate()
-            stop_own_containers()
+            end_workload(process, unit)
 
     watcher = threading.Thread(target=watch)
     watcher.start()
     try:
         exit_code = process.wait()
-    except KeyboardInterrupt:
-        process.terminate()
-        stop_own_containers()
-        exit_code = 130
+        finished.set()
+        watcher.join()
+        end_processes(process, unit)  # nothing may go on after the locks are given back
+    except BaseException:  # also a signal that arrives during the lines above
+        end_workload(process, unit)
+        raise
     finally:
         finished.set()
         watcher.join()
     if tripped:
-        print(f"STOPPED BY THE WATCHDOG: {tripped[0]}. See {TRIP_REPORT}", file=sys.stderr)
-        return 75
+        print(f"STOPPED BY THE WATCHDOG: {tripped[0]}. See scripts/limited.py stops", file=sys.stderr)
+        return BLOCKED
     return exit_code
+
+
+def end_workload(process, unit):
+    end_processes(process, unit)
+    stop_own_containers()
+
+
+def end_processes(process, unit):
+    """Asks every process of the workload to end, and kills those that are still there after a while."""
+    for number in (signal.SIGTERM, signal.SIGKILL):
+        if not is_alive(process, unit):
+            return
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, number)
+        if unit:
+            subprocess.run(["systemctl", "--user", "kill", f"--signal={number.name}", unit], stderr=subprocess.DEVNULL)
+        deadline = time.monotonic() + SECONDS_TO_END_BEFORE_KILLING
+        while is_alive(process, unit) and time.monotonic() < deadline:
+            time.sleep(0.1)
+
+
+def is_alive(process, unit):
+    process.poll()  # collects a child that has ended, which would otherwise still count
+    try:
+        os.killpg(process.pid, 0)
+        return True
+    except ProcessLookupError:
+        return unit is not None and unit_is_active(unit)
+    except PermissionError:
+        return True
+
+
+def unit_is_active(unit):
+    return subprocess.run(["systemctl", "--user", "is-active", "--quiet", unit]).returncode == 0
 
 
 def watch_host(services, finished, title):
@@ -233,7 +347,7 @@ def watch_host(services, finished, title):
             print(json.dumps(sample), file=log, flush=True)
             reason = reason or lasting_problem(sample, counts)
             if reason:
-                TRIP_REPORT.write_text(json.dumps({"reason": reason, "last_samples": samples[-24:]}, indent=2) + "\n")
+                watchdog_incidents.record(RECORDS, reason, samples[-24:])
                 return reason
     return None
 
@@ -338,6 +452,17 @@ def describe(host):
 
 
 # This project's own containers
+
+def labelled_containers():
+    """(name, project) of every running container that takes part in the shared lock."""
+    format_of_line = '{{.Names}}|{{.Label "%s"}}' % shared_lock.LABEL
+    listing = docker("ps", "--filter", f"label={shared_lock.LABEL}", "--format", format_of_line)
+    return [tuple(line.split("|", 1)) for line in listing.splitlines()]
+
+
+def running_container_names():
+    return docker("ps", "--format", "{{.Names}}").split()
+
 
 def own_containers():
     return docker("ps", "--all", "--quiet", "--no-trunc", "--filter", f"label={LABEL}").split()

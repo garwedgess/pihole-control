@@ -11,7 +11,9 @@ The development machine also runs services that people depend on. These rules ar
   directly. Limits, start and stop conditions: [docs/development/resource-limits.md](docs/development/resource-limits.md).
 - One substantial workload at a time. No parallel builds, emulators, test suites or agents that run them.
 - If there is no room, wait. Never raise the limits, stop other services or change their health checks to make room.
-- If the watchdog stops a workload, keep its report, tell the owner and do not start again by yourself.
+- If the watchdog stops a workload (status 77), stop, tell the owner why, and wait. This comes before finishing any
+  task, also when the machine has recovered. Only the owner acknowledges a stop: never run
+  `limited.py acknowledge`, never write or remove its records, and never start the work another way.
 - Only touch containers, networks and files that this project created. No broad cleanup such as `docker system prune`.
 - Do not inspect or change other services, their data or their configuration. Reading the load, memory and container
   health of the machine is fine.

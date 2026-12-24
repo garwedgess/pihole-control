@@ -1,7 +1,8 @@
 # Adoption plan: a shared lock for development work
 
-**Status: plan only.** The shared lock is approved in principle and nothing here is installed. It is written for anybody who runs
-several development workloads on one machine. Each project that takes part needs its own go-ahead. The reasons and the alternatives are in
+**Status: step 1 is done** (`scripts/shared_lock.py` in this project). No other project takes part yet, so so far it
+protects nothing. It is written for anybody who runs several development workloads on one machine. Each further project
+needs its own go-ahead. The reasons and the alternatives are in
 the [proposal](shared-host-proposal.md).
 
 ## What it does
@@ -78,8 +79,9 @@ Which projects these are on a particular machine does not belong in a public rep
 A project without a script of its own can start with one line, without the message about the holder:
 `flock -n -E 75 "$DEV_WORKLOAD_LOCK" <command>`. It also passes the lock on to child processes, so it only fits commands that leave nothing running.
 
-A script that starts another participating script sets `DEV_WORKLOAD_HELD=<process id of the holder>`. The inner one then does not take the lock
-again, after checking that this process is one of its own ancestors.
+A script that starts another participating script needs a way not to wait for itself: it would set
+`DEV_WORKLOAD_HELD=<process id of the holder>`, and the inner one would check that this process is one of its ancestors.
+This project has no such case and does not do it yet.
 
 ## Steps
 
@@ -102,9 +104,10 @@ Each step is useful for the projects that have done theirs, and can be undone by
 
 ## Decisions for the owner
 
+The first, whether to do step 1, is taken: yes.
+
 | | Question | Options | Recommended | Consequence |
 |---|---|---|---|---|
-| 1 | May step 1 be done in Pi-hole Control as a separate small change? | Yes; or wait until another project is ready | Yes | Useful only once a second project takes part, but it is the reference for the others. Risk is low: without another participant nothing changes |
 | 2 | Which project follows, and who changes it? | The one with the largest builds first; or all at once | The largest first, changed by whoever maintains it | Until then two projects can still overload the machine together |
 | 3 | What happens when the lock is taken? | Give up at once; or wait up to 30 minutes | Give up at once, waiting only when asked for | Waiting hides the reason from whoever started the work, and several waiting jobs start one after another unattended |
 

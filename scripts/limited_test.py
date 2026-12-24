@@ -1,7 +1,7 @@
-"""Checks the guards of limited.py without starting a container: python3 scripts/limited_test.py"""
-import pathlib
-import tempfile
-import threading
+"""Checks the limits of limited.py without starting a container: python3 scripts/limited_test.py
+
+Stops, acknowledgement and locks are in guards_test.py.
+"""
 import unittest
 from unittest import mock
 
@@ -64,28 +64,6 @@ class LimitsTest(unittest.TestCase):
             for number in range(20)
         })
         self.assertEqual(limited.use_of_other_processors(host(), later), 0)
-
-
-class WatchdogTest(unittest.TestCase):
-    def setUp(self):
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        state = pathlib.Path(directory.name)
-        for name, value in {"STATE": state, "TRIP_REPORT": state / "report", "SAMPLE_SECONDS": 0.01}.items():
-            patch = mock.patch.object(limited, name, value)
-            patch.start()
-            self.addCleanup(patch.stop)
-
-    def test_a_watchdog_that_cannot_see_stops_the_workload_and_blocks_the_next(self):
-        with mock.patch.object(limited, "running_containers", side_effect=OSError), \
-                mock.patch.object(limited, "own_memory", lambda: 0):
-            self.assertIn("could not read", limited.watch_host(SERVICE, threading.Event(), "test"))
-        with self.assertRaises(SystemExit), limited.only_workload():
-            pass
-
-    def test_two_workloads_cannot_run_together(self):
-        with limited.only_workload(), self.assertRaises(SystemExit), limited.only_workload():
-            pass
 
 
 if __name__ == "__main__":
