@@ -149,11 +149,13 @@ class SaveConnectionTest {
         val changes = mapOf(
             "path" to Event.OnApiPathChanged("/other"),
             "password" to Event.OnPasswordChanged("wrong"),
-            "https" to Event.OnProtocolChanged(URLProtocol.HTTPS),
             "port" to Event.OnPortChanged("1"),
-            "host" to Event.OnHostChanged("nowhere.invalid")
+            "host" to Event.OnHostChanged("nowhere.invalid"),
+            "https" to Event.OnProtocolChanged(URLProtocol.HTTPS)
         )
         changes.forEach { (name, change) ->
+            // A plain HTTP server that is spoken to in TLS may wait for more, depending on random bytes.
+            if (name == "https") piHoles.home.server.close()
             val before = stored(home)
             val form = editing(home)
             form.on(change, Event.SaveConnection)
