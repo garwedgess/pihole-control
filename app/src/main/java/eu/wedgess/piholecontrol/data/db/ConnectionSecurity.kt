@@ -64,8 +64,9 @@ class ConnectionSecurity(
 
     /** Stays required until the database file was rewritten with no clear text left in any row. */
     fun removeLeftovers() {
-        if (!queries.isCleanupRequired().executeAsOne()) return
+        // Also the question whether it is needed: the change before it was written, and must be reported as such.
         runCatching {
+            if (!queries.isCleanupRequired().executeAsOne()) return
             // A journal that is kept between transactions would keep what was in it.
             if (pragma("journal_mode").equals("persist", ignoreCase = true)) pragma("journal_mode = TRUNCATE")
             checkpoint()

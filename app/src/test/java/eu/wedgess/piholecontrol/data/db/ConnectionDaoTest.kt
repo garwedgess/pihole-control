@@ -1,15 +1,22 @@
 package eu.wedgess.piholecontrol.data.db
 
 import TestDispatcherProvider
+import android.database.sqlite.SQLiteException
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlPreparedStatement
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.PiHoleControlDatabase
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsUnavailable
 import eu.wedgess.piholecontrol.fakes.InMemoryDatabase
+import eu.wedgess.piholecontrol.fakes.InMemoryKeys
 import io.ktor.http.URLProtocol
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,12 +27,15 @@ import java.util.UUID
 class ConnectionDaoTest {
 
     private lateinit var driver: SqlDriver
+    private lateinit var keys: InMemoryKeys
+    private var isCleanupUnreadable = false
     private lateinit var database: PiHoleControlDatabase
     private lateinit var dao: ConnectionDao
 
     @Before
     fun setUp() {
-        val inMemoryDatabase = InMemoryDatabase()
+        val inMemoryDatabase = InMemoryDatabase(::failingOnRequest)
+        keys = inMemoryDatabase.keys
         driver = inMemoryDatabase.driver
         database = inMemoryDatabase.database
         dao = inMemoryDatabase.connectionDao(TestDispatcherProvider())
@@ -309,5 +319,64 @@ class ConnectionDaoTest {
             encryptedAuthPassword = null,
             encryptedSid = null
         )
+    }
+
+    @Test
+    fun `while the key store does not answer, nothing says that the connection was changed`() {
+        val connection = ConnectionEntity.default.copy(password = "synthetic-password")
+        dao.insert(connection, sessionId = "synthetic-session")
+        keys.isBroken = true
+
+        assertThrows(CredentialsUnavailable::class.java) { dao.sessionId(connection) }
+        assertThrows(CredentialsUnavailable::class.java) { dao.rename(connection, "Attic") }
+
+        keys.isBroken = false
+        assertThat(dao.fetchById(connection.id).name).isEqualTo(connection.name)
+    }
+
+    @Test
+    fun `a save that was written is not reported as failed when the clean-up cannot be checked`() {
+        val connection = ConnectionEntity.default
+        dao.insert(connection, sessionId = "")
+        isCleanupUnreadable = true
+
+        assertThat(dao.replace(connection, connection.copy(host = "updated.host"), "")).isTrue()
+    }
+
+    @Test
+    fun `a refused write is reported and leaves what was saved`() {
+        val connection = ConnectionEntity.default.copy(password = "synthetic-password")
+        dao.insert(connection, sessionId = "synthetic-session")
+        listOf("UPDATE", "INSERT").forEach {
+            driver.execute(
+                null,
+                "CREATE TRIGGER refuse_$it BEFORE $it ON Connection BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+                0
+            )
+        }
+
+        assertThrows(SQLiteException::class.java) {
+            dao.replace(connection, connection.copy(host = "updated.host"), "other-session")
+        }
+        assertThrows(SQLiteException::class.java) { dao.rename(connection, "Attic") }
+        assertThrows(SQLiteException::class.java) {
+            dao.insert(connection.copy(id = UUID.randomUUID()), sessionId = "other-session")
+        }
+
+        assertThat(dao.fetchAll()).containsExactly(connection)
+        assertThat(dao.sessionId(connection)).isEqualTo("synthetic-session")
+    }
+
+    private fun failingOnRequest(driver: SqlDriver): SqlDriver = object : SqlDriver by driver {
+        override fun <R> executeQuery(
+            identifier: Int?,
+            sql: String,
+            mapper: (SqlCursor) -> QueryResult<R>,
+            parameters: Int,
+            binders: (SqlPreparedStatement.() -> Unit)?
+        ): QueryResult<R> {
+            check(!isCleanupUnreadable || "PendingCleanup" !in sql) { "synthetic failure" }
+            return driver.executeQuery(identifier, sql, mapper, parameters, binders)
+        }
     }
 }

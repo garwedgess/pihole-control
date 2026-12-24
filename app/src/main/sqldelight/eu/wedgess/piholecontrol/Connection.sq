@@ -36,12 +36,6 @@ INSERT OR FAIL INTO Connection (Id, Name, Protocol, Host, Port, Password, ApiPat
 VALUES (:id, :name, :protocol, :host, :port, '', :apiPath, :authUsername, :trustAllCerts,
     0, 1, :encryptedPassword, :encryptedAuthPassword, :encryptedSid);
 
-selectAll:
-SELECT * FROM Connection;
-
-selectActive:
-SELECT * FROM Connection WHERE Active = 1;
-
 selectById:
 SELECT * FROM Connection WHERE Id = :id;
 
@@ -114,7 +108,14 @@ SET Password = '',
 AuthPassword = ''
 WHERE Id = :id;
 
--- As plain text, so that listing them does not decode any row. One that cannot be decoded must not stop the others.
+-- Ids as plain text, so that listing them does not decode any row. Each row is then read by itself, and one that
+-- cannot be decoded does not stop the others.
+selectIds:
+SELECT CAST(Id AS TEXT) AS Id FROM Connection;
+
+selectActiveIds:
+SELECT CAST(Id AS TEXT) AS Id FROM Connection WHERE Active = 1;
+
 selectIdsWithClearText:
 SELECT CAST(Id AS TEXT) AS Id FROM Connection WHERE Password != '' OR AuthPassword != '';
 

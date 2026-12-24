@@ -2,7 +2,6 @@ package eu.wedgess.piholecontrol.data.db
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
-import app.cash.sqldelight.coroutines.mapToOneOrNull
 import eu.wedgess.piholecontrol.Connection
 import eu.wedgess.piholecontrol.data.PiHoleControlDatabase
 import eu.wedgess.piholecontrol.data.mappers.toEntity
@@ -10,13 +9,16 @@ import eu.wedgess.piholecontrol.data.security.SecretCipher
 import eu.wedgess.piholecontrol.data.security.SecretException
 import eu.wedgess.piholecontrol.data.security.SecretField
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.CredentialProblem
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsNotStored
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsUnavailable
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import timber.log.Timber
 import java.util.UUID
 
 /**
@@ -49,21 +51,20 @@ class ConnectionDao(
         )
     }
 
-    fun fetchAll(): List<ConnectionEntity> = read { queries.selectAll().executeAsList().map { it.toEntity(cipher) } }
+    fun fetchAll(): List<ConnectionEntity> = read { entities(queries.selectIds().executeAsList()) }
 
     fun fetchAllAsFlow(): Flow<List<ConnectionEntity>> = observe {
-        queries.selectAll().asFlow().mapToList(dispatcherProvider.io)
-            .map { rows -> rows.map { it.toEntity(cipher) } }
+        queries.selectIds().asFlow().mapToList(dispatcherProvider.io).map(::entities)
     }
 
     fun fetchById(id: UUID): ConnectionEntity = read { queries.selectById(id).executeAsOne().toEntity(cipher) }
 
     fun fetchByIdOrNull(id: UUID): ConnectionEntity? = read { storedRow(id)?.toEntity(cipher) }
 
-    fun fetchActive(): ConnectionEntity? = read { queries.selectActive().executeAsOneOrNull()?.toEntity(cipher) }
+    fun fetchActive(): ConnectionEntity? = read { entities(queries.selectActiveIds().executeAsList()).firstOrNull() }
 
     fun fetchActiveFlow(): Flow<ConnectionEntity?> = observe {
-        queries.selectActive().asFlow().mapToOneOrNull(dispatcherProvider.io).map { it?.toEntity(cipher) }
+        queries.selectActiveIds().asFlow().mapToList(dispatcherProvider.io).map { entities(it).firstOrNull() }
     }
 
     fun checkNotEmpty(): Boolean = queries.checkNotEmpty().executeAsOne()
@@ -108,7 +109,7 @@ class ConnectionDao(
     private fun ifUnchanged(original: ConnectionEntity, change: (Connection) -> Unit): Boolean =
         queries.transactionWithResult {
             val row = storedRow(original.id)
-            val stored = row?.toEntity(cipher)
+            val stored = row?.toEntity(cipher)?.also { requireComparable(it, expected = original) }
             val isUnchanged = stored != null &&
                 stored.hasSameAccessAs(original) && stored.name == original.name && !stored.isDeleted
             if (isUnchanged) change(checkNotNull(row))
@@ -122,7 +123,7 @@ class ConnectionDao(
      */
     fun sessionId(connection: ConnectionEntity): String? = read {
         val row = storedRow(connection.id)
-        val stored = row?.toEntity(cipher)
+        val stored = row?.toEntity(cipher)?.also { requireComparable(it, expected = connection) }
         if (stored == null || stored.isDeleted || !stored.hasSameAccessAs(connection)) return@read null
         try {
             cipher.decrypt(row.EncryptedSid, connection.id, SecretField.Session)
@@ -167,7 +168,9 @@ class ConnectionDao(
 
     fun unmarkAsDeleted(id: UUID) = queries.unmarkAsDeleted(id)
 
-    fun idsMarkedForDeletion(): List<UUID> = queries.selectAll().executeAsList().filter { it.IsDeleted }.map { it.Id }
+    fun idsMarkedForDeletion(): List<UUID> = readableRows(queries.selectIds().executeAsList())
+        .filter { it.IsDeleted }
+        .map { it.Id }
 
     fun delete(id: UUID) = remove(listOf(id)) { queries.delete(id) }
 
@@ -183,6 +186,27 @@ class ConnectionDao(
     }
 
     private fun storedRow(id: UUID): Connection? = queries.selectById(id).executeAsOneOrNull()
+
+    private fun entities(ids: List<String>): List<ConnectionEntity> = readableRows(ids).map { it.toEntity(cipher) }
+
+    /** A damaged row is left out, and stays as it is. */
+    private fun readableRows(ids: List<String>): List<Connection> = ids.mapNotNull { id ->
+        runCatching { storedRow(UUID.fromString(id)) }
+            .onFailure { Timber.e(it, "A stored connection cannot be read") }
+            .getOrNull()
+    }
+
+    /**
+     * While the key store does not answer, the stored passwords cannot be compared with [expected].
+     *
+     * @throws CredentialsUnavailable then, so that nobody is told that the connection was changed.
+     */
+    private fun requireComparable(stored: ConnectionEntity, expected: ConnectionEntity) {
+        val problem = stored.credentialProblem
+        if (problem == CredentialProblem.TemporarilyUnavailable && expected.credentialProblem != problem) {
+            throw CredentialsUnavailable(problem)
+        }
+    }
 
     private fun <T> read(query: () -> T): T {
         security.secureStoredPasswordsOnce()

@@ -23,6 +23,8 @@ import eu.wedgess.piholecontrol.domain.model.CredentialProblem
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsNotStored
 import eu.wedgess.piholecontrol.fakes.InMemoryKeys
 import io.ktor.http.URLProtocol
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -215,6 +217,45 @@ class StoredPasswordUpgradeTest {
         assertThat(secretsInFiles()).isEmpty()
         // The damaged row keeps what it had, so the file is not reported as clean.
         assertThat(app.pendingCleanup()).isTrue()
+    }
+
+    @Test
+    fun `a row that cannot be decoded is left out of every list, also when it was the selected one`(): Unit =
+        runBlocking {
+            createPublishedDatabase()
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+                db.execSQL("UPDATE Connection SET Active = 0")
+                db.execSQL(
+                    "INSERT INTO Connection (Id, Name, Protocol, Host, Port, Password, Active) " +
+                        "VALUES ('damaged', 'x', 'http', 'h', 80, 'p', 1)"
+                )
+            }
+            val dao = start().dao
+
+            val names = listOf("home", "office", "open", "removed")
+            assertThat(dao.fetchAll().map { it.name }).containsExactlyElementsIn(names)
+            assertThat(dao.fetchAllAsFlow().first().map { it.name }).containsExactlyElementsIn(names)
+            assertThat(dao.fetchActive()).isNull()
+            assertThat(dao.fetchActiveFlow().first()).isNull()
+
+            dao.setActive(office.id)
+            assertThat(dao.fetchActiveFlow().first()).isEqualTo(office.copy(isActive = true))
+            dao.markAsDeleted(home.id)
+            dao.deleteMarkedForDeletion()
+            assertThat(dao.fetchAll().map { it.name }).containsExactly("office", "open")
+        }
+
+    @Test
+    fun `a value of the wrong kind in one row does not take the other connections with it`() {
+        createPublishedDatabase()
+        val app = start()
+        app.dao.fetchAll()
+
+        app.driver.execute(null, "UPDATE Connection SET Name = X'00' WHERE Id = '${office.id}'", 0)
+        app.driver.execute(null, "UPDATE Connection SET Port = 'eighty' WHERE Id = '${open.id}'", 0)
+
+        assertThat(app.dao.fetchAll().map { it.name }).containsAtLeast("home", "removed")
+        assertThat(app.dao.fetchAll().map { it.id }).doesNotContain(office.id)
     }
 
     @Test
@@ -595,7 +636,8 @@ class StoredPasswordUpgradeTest {
 
         fun pendingCleanup() = database.connectionQueries.isCleanupRequired().executeAsOne()
 
-        fun storedSecrets() = database.connectionQueries.selectAll().executeAsList()
+        fun storedSecrets() = database.connectionQueries.selectIds().executeAsList()
+            .map { database.connectionQueries.selectById(UUID.fromString(it)).executeAsOne() }
             .map { listOf(it.EncryptedPassword?.toList(), it.EncryptedAuthPassword?.toList()) }
 
         fun number(sql: String): Long? = driver.executeQuery(

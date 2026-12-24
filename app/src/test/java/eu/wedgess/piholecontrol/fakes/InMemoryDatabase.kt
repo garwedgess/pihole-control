@@ -15,11 +15,13 @@ import eu.wedgess.piholecontrol.data.utils.sqldelight.uuidAdapter
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
 
 /** The real schema on real SQLite, gone when [driver] is closed. Needs Robolectric. */
-class InMemoryDatabase {
-    val driver: SqlDriver = AndroidSqliteDriver(
-        PiHoleControlDatabase.Schema,
-        ApplicationProvider.getApplicationContext<Context>(),
-        null
+class InMemoryDatabase(wrap: (SqlDriver) -> SqlDriver = { it }) {
+    val driver: SqlDriver = wrap(
+        AndroidSqliteDriver(
+            PiHoleControlDatabase.Schema,
+            ApplicationProvider.getApplicationContext<Context>(),
+            null
+        )
     )
     val database = PiHoleControlDatabase(
         driver = driver,
