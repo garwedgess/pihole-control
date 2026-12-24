@@ -1,7 +1,6 @@
 package eu.wedgess.piholecontrol.presentation.filters
 
 import TestDispatcherProvider
-import android.app.Application
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.hasClickAction
@@ -65,7 +64,8 @@ class FilterRuleManagementTest {
     private val officeConnection = office.connection()
     private val connectionRepository = FakeConnectionRepository(livingRoomConnection, officeConnection)
     private val httpClient = NetworkModule.provideHttpClient(
-        NetworkModule.provideOkHttpClient())
+        NetworkModule.provideOkHttpClient()
+    )
     private val filterRulesRepository = FilterRulesRepositoryImpl(
         FilterRulesApiServiceImpl(requestExecutor(httpClient, httpClient)),
         TestDispatcherProvider(io = Dispatchers.IO)

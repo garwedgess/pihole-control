@@ -1,7 +1,5 @@
 package eu.wedgess.piholecontrol.data.network
 
-import android.app.Application
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.api.AuthApiServiceImpl
@@ -26,7 +24,8 @@ class ChangeDeliveryTest {
     private val piHole = FakePiHole("living-room")
     private val connection = piHole.connection()
     private val httpClient = NetworkModule.provideHttpClient(
-        NetworkModule.provideOkHttpClient())
+        NetworkModule.provideOkHttpClient()
+    )
     private val statusApi = StatusApiServiceImpl(requestExecutor(httpClient, httpClient))
 
     @Before

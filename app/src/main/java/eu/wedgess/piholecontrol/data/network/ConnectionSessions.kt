@@ -8,9 +8,6 @@ import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsU
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.SignInRefused
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import eu.wedgess.piholecontrol.utils.extensions.resultOf
-import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -20,6 +17,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * Reads and renews the session of the connection it is given. It never looks at which connection is selected.

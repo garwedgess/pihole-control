@@ -1,7 +1,6 @@
 package eu.wedgess.piholecontrol.fakes
 
 import TestDispatcherProvider
-import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.jakewharton.threetenabp.AndroidThreeTen
 import eu.wedgess.piholecontrol.data.api.AuthApiServiceImpl

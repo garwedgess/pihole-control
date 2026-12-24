@@ -1,9 +1,7 @@
 package eu.wedgess.piholecontrol.data.network
 
 import TestDispatcherProvider
-import android.app.Application
 import android.util.Log
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -12,7 +10,6 @@ import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.LocalDnsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.LogsApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
-import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType
 import eu.wedgess.piholecontrol.di.NetworkModule
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity

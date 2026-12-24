@@ -1,7 +1,6 @@
 package eu.wedgess.piholecontrol.data.repository
 
 import TestDispatcherProvider
-import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -42,7 +41,8 @@ class FilterRuleOutcomeTest {
     private val filterRules = FakeFilterRules()
     private val connection = piHole.connection()
     private val httpClient = NetworkModule.provideHttpClient(
-        NetworkModule.provideOkHttpClient())
+        NetworkModule.provideOkHttpClient()
+    )
     private val repository = FilterRulesRepositoryImpl(
         FilterRulesApiServiceImpl(requestExecutor(httpClient, httpClient)),
         TestDispatcherProvider(io = Dispatchers.IO)

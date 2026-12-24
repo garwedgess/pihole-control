@@ -1,7 +1,5 @@
 package eu.wedgess.piholecontrol.presentation.connections.modify.viewmodel
 
-import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
-import eu.wedgess.piholecontrol.domain.model.CredentialProblem
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
@@ -9,10 +7,12 @@ import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.SavedStateHandleRule
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionInputProblem
+import eu.wedgess.piholecontrol.domain.model.CredentialProblem
 import eu.wedgess.piholecontrol.domain.usecases.connections.DeleteClearTextPasswordsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.SaveConnectionUseCase
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
+import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType.FailedToSaveConnection
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import io.ktor.http.URLProtocol

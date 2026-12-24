@@ -1,15 +1,12 @@
 package eu.wedgess.piholecontrol.data.network
 
 import TestDispatcherProvider
-import android.app.Application
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.api.AuthApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.FilterRulesApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.GroupApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
-import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType
 import eu.wedgess.piholecontrol.data.repository.ConnectionRepositoryImpl
 import eu.wedgess.piholecontrol.di.NetworkModule

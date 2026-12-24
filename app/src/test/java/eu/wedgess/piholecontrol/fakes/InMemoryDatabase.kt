@@ -9,10 +9,10 @@ import eu.wedgess.piholecontrol.data.PiHoleControlDatabase
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.db.ConnectionSecurity
 import eu.wedgess.piholecontrol.data.security.SecretCipher
-import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import eu.wedgess.piholecontrol.data.utils.sqldelight.portAdapter
 import eu.wedgess.piholecontrol.data.utils.sqldelight.protocolAdapter
 import eu.wedgess.piholecontrol.data.utils.sqldelight.uuidAdapter
+import eu.wedgess.piholecontrol.utils.DispatcherProvider
 
 /** The real schema on real SQLite, gone when [driver] is closed. Needs Robolectric. */
 class InMemoryDatabase {

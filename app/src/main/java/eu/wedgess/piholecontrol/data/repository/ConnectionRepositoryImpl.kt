@@ -7,12 +7,12 @@ import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionCh
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import eu.wedgess.piholecontrol.utils.extensions.resultOf
-import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.util.UUID
+import javax.inject.Inject
 
 class ConnectionRepositoryImpl @Inject constructor(
     private val connectionDao: ConnectionDao,

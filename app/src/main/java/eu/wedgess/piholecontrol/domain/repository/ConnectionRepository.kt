@@ -25,6 +25,7 @@ interface ConnectionRepository {
     suspend fun setActiveById(id: UUID): Result<Unit>
     suspend fun deleteById(id: UUID): Result<Unit>
     suspend fun deleteAllMarkedForDeletion(): Result<Unit>
+
     /** Gives up the passwords of an earlier version that could not be encrypted. */
     suspend fun deleteClearTextPasswords(id: UUID): Result<Unit>
     suspend fun markForDeletion(id: UUID): Result<Unit>

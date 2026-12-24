@@ -2,7 +2,6 @@ package eu.wedgess.piholecontrol.data.api
 
 import eu.wedgess.piholecontrol.data.network.ConnectionSessions
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
-import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import io.ktor.client.HttpClient
 import io.mockk.coEvery
 import io.mockk.mockk
