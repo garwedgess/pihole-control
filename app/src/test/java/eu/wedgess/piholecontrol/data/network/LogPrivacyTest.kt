@@ -43,8 +43,7 @@ class LogPrivacyTest {
     private lateinit var connection: ConnectionEntity
     private lateinit var requestExecutor: PiHoleRequestExecutor
 
-    private val context = ApplicationProvider.getApplicationContext<Application>()
-    private val httpClient = NetworkModule.provideHttpClient(NetworkModule.provideOkHttpClient(), context)
+    private val httpClient = NetworkModule.provideHttpClient(NetworkModule.provideOkHttpClient())
     private val authApi = AuthApiServiceImpl(httpClient, httpClient)
     private val inMemoryDatabase = InMemoryDatabase()
     private val connectionDao = ConnectionDao(inMemoryDatabase.database, TestDispatcherProvider())

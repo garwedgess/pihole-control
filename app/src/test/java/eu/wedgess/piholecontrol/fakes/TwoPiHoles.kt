@@ -98,10 +98,7 @@ class TwoPiHoles : ExternalResource() {
     private lateinit var connectionDao: ConnectionDao
     private val dispatchers = TestDispatcherProvider(io = Dispatchers.IO)
     private val httpClient by lazy {
-        NetworkModule.provideHttpClient(
-            NetworkModule.provideOkHttpClient(),
-            ApplicationProvider.getApplicationContext<Application>()
-        )
+        NetworkModule.provideHttpClient(NetworkModule.provideOkHttpClient())
     }
 
     private val authentication by lazy {

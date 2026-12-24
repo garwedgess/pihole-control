@@ -26,9 +26,7 @@ class ChangeDeliveryTest {
     private val piHole = FakePiHole("living-room")
     private val connection = piHole.connection()
     private val httpClient = NetworkModule.provideHttpClient(
-        NetworkModule.provideOkHttpClient(),
-        ApplicationProvider.getApplicationContext<Application>()
-    )
+        NetworkModule.provideOkHttpClient())
     private val statusApi = StatusApiServiceImpl(requestExecutor(httpClient, httpClient))
 
     @Before

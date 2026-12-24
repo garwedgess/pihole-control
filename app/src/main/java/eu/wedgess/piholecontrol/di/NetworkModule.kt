@@ -3,11 +3,9 @@
 package eu.wedgess.piholecontrol.di
 
 import android.annotation.SuppressLint
-import android.content.Context
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import eu.wedgess.piholecontrol.data.network.RequestLogInterceptor
 import eu.wedgess.piholecontrol.data.network.RequestSafetyInterceptor
@@ -22,14 +20,12 @@ import io.ktor.client.plugins.HttpRedirect
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
-import okhttp3.Cache
 import okhttp3.Dns
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import org.apache.http.conn.ssl.AllowAllHostnameVerifier
-import java.io.File
 import java.net.Inet4Address
 import java.net.InetAddress
 import javax.inject.Singleton
@@ -65,15 +61,9 @@ object NetworkModule {
     @Provides
     @DefaultHttpClient
     @Singleton
-    fun provideHttpClient(
-        okHttpClient: OkHttpClient,
-        @ApplicationContext context: Context
-    ): HttpClient {
+    fun provideHttpClient(okHttpClient: OkHttpClient): HttpClient {
         return HttpClient(OkHttp) {
             engine {
-                config {
-                    cache(Cache(File(context.cacheDir, "ktor"), 10 * 1024 * 1024))
-                }
                 preconfigured = okHttpClient
             }
             installContentNegotiation()
@@ -85,10 +75,7 @@ object NetworkModule {
     @Provides
     @TrustAllCertificatesHttpClient
     @Singleton
-    fun provideAllowSelfSignedCertsHttpClient(
-        okHttpClient: OkHttpClient,
-        @ApplicationContext context: Context
-    ): HttpClient {
+    fun provideAllowSelfSignedCertsHttpClient(okHttpClient: OkHttpClient): HttpClient {
         val trustManager = AllCertsTrustManager()
         val sslContext = SSLContext.getInstance("TLS").apply {
             init(null, arrayOf(trustManager), null)
@@ -96,9 +83,6 @@ object NetworkModule {
 
         return HttpClient(OkHttp) {
             engine {
-                config {
-                    cache(Cache(File(context.cacheDir, "ktor"), 10 * 1024 * 1024))
-                }
                 preconfigured = okHttpClient.newBuilder()
                     .sslSocketFactory(
                         sslSocketFactory = sslContext.socketFactory,

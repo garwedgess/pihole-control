@@ -42,9 +42,7 @@ class FilterRuleOutcomeTest {
     private val filterRules = FakeFilterRules()
     private val connection = piHole.connection()
     private val httpClient = NetworkModule.provideHttpClient(
-        NetworkModule.provideOkHttpClient(),
-        ApplicationProvider.getApplicationContext<Application>()
-    )
+        NetworkModule.provideOkHttpClient())
     private val repository = FilterRulesRepositoryImpl(
         FilterRulesApiServiceImpl(requestExecutor(httpClient, httpClient)),
         TestDispatcherProvider(io = Dispatchers.IO)

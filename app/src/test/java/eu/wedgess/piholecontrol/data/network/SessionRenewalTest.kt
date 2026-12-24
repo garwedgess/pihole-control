@@ -481,7 +481,7 @@ class SessionRenewalTest {
     }
 
     private fun httpClient(okHttpClient: OkHttpClient) =
-        NetworkModule.provideHttpClient(okHttpClient, ApplicationProvider.getApplicationContext<Application>())
+        NetworkModule.provideHttpClient(okHttpClient)
 
     private fun runTest(test: suspend CoroutineScope.() -> Unit) = runBlocking(Dispatchers.IO) {
         withTimeout(WAIT_SECONDS.seconds, test)

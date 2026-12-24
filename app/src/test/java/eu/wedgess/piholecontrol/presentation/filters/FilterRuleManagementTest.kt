@@ -65,9 +65,7 @@ class FilterRuleManagementTest {
     private val officeConnection = office.connection()
     private val connectionRepository = FakeConnectionRepository(livingRoomConnection, officeConnection)
     private val httpClient = NetworkModule.provideHttpClient(
-        NetworkModule.provideOkHttpClient(),
-        ApplicationProvider.getApplicationContext<Application>()
-    )
+        NetworkModule.provideOkHttpClient())
     private val filterRulesRepository = FilterRulesRepositoryImpl(
         FilterRulesApiServiceImpl(requestExecutor(httpClient, httpClient)),
         TestDispatcherProvider(io = Dispatchers.IO)
