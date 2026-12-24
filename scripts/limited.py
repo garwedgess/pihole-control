@@ -152,7 +152,8 @@ def run_watched_command(command):
         limited = [
             "systemd-run", "--user", "--scope", "--quiet", "--collect", f"--unit={WATCH_UNIT}",
             "--property", f"MemoryMax={MEMORY['watch']}",
-            "--property", "MemorySwapMax=0", "--property", "CPUQuota=100%", "--property", "CPUWeight=10", "--", *command,
+            "--property", "MemorySwapMax=0", "--property", "CPUQuota=100%",
+            "--property", "CPUWeight=10", "--", *command,
         ]
         return run_with_watchdog(limited, " ".join(command), unit=WATCH_UNIT)
 
