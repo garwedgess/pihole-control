@@ -1,6 +1,8 @@
 # Proposal: one development budget for all projects on a machine
 
-**Status: proposal only. Nothing here is installed.** It needs the owner's decision, because it concerns other projects.
+**Status: this is the proposal as it was made.** Step 1 is now in this project, at another place than proposed here; the
+[adoption plan](shared-lock-adoption-plan.md) and [resource limits](resource-limits.md) say how it works. The rest is not installed
+and needs the owner's decision, because it concerns other projects.
 
 ## Problem
 
