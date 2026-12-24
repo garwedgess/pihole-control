@@ -114,6 +114,23 @@ Most of the gain comes from tests that run the real ViewModels, repositories, se
 servers. Domain, ViewModels and networking have reached their long-term targets for lines. Domain branches, data and "everything else" have not.
 Figures by class are in the [Batch D report](batch-d-report.md#coverage).
 
+## After PA-1 Batch E
+
+872 unit tests at `a6755e5`.
+
+| Scope | Line | Branch | Change (points) |
+|---|---|---|---|
+| Raw | 52.2% (6,851 of 13,136) | 54.7% (2,024 of 3,703) | see below |
+| **Eligible** | **74.8%** (4,649 of 6,216) | **73.7%** (1,551 of 2,104) | +0.9 / +3.0 |
+| Domain | 98.0% (737 of 752) | 86.7% (235 of 271) | +1.1 / +3.4 |
+| ViewModels | 95.6% (1,408 of 1,473) | 82.6% (636 of 770) | +0.4 / +1.3 |
+| Networking and sessions | 92.4% (404 of 437) | 91.1% (184 of 202) | +0.1 / +2.2 |
+| Repositories and data | 87.5% (1,123 of 1,283) | 84.1% (297 of 353) | +0.3 / +2.0 |
+| Everything else | 43.0% (977 of 2,271) | 39.2% (199 of 508) | +0.9 / +6.8 |
+
+The exclusions did not change. Every minimum was raised, and the smallest number of classes from 1,230 to 1,280 (1,294 now). The denominators grew
+because of new code; ViewModels became smaller. Figures by class are in the [Batch E report](batch-e-report.md#coverage).
+
 ## Cross-check against the source
 
 Eight files were read line by line next to the XML report. Line numbers matched the source in all of them.
@@ -122,7 +139,7 @@ Eight files were read line by line next to the XML report. Line numbers matched 
 |---|---|---|
 | `RemoveFilterRuleUseCase` (one line since Batch D) | 10/10 | Success and failure are both tested |
 | `SessionIdAuthenticator` (removed in Batch B) | 23/27 | The wait for another renewal never runs in a test |
-| `PeriodicRefreshUseCase` | 47/51 | `setRefreshMode` and recovery after a failure never run |
+| `PeriodicRefreshUseCase` (rewritten in Batch E) | 47/51 | `setRefreshMode` and recovery after a failure never run |
 | `SettingsRepositoryImpl` | 41/41 | All reads and writes are tested |
 | `StringExt` | 6/6 | Both functions are tested |
 | `QueriesOverTimeMapper` | 6/6 | Tested, although the expected value is wrong |
@@ -138,12 +155,11 @@ They stay until their finding is fixed, then change in the same commit.
 | Test | Wrong expectation | Finding |
 |---|---|---|
 | `QueriesOverTimeMapperTest` | Timestamps in milliseconds where the chart reads seconds | PHC-010 |
-| `PeriodicRefreshUseCaseTest` | Refresh stops after a failure, with no check that it resumes | PHC-007 |
 | `StringExtTest` | Does not cover single-label names, IPv6 or addresses the pattern rejects | PHC-013 |
 
 ## Long-term targets
 
-85% line and 80% branch overall; domain 95%; ViewModels 90%; repositories and data 90%; networking and authentication 90%. The minimums are the current figures less 0.2 points. Raise them when coverage improves.
+85% line and 80% branch overall; domain 95%; ViewModels 90%; repositories and data 90%; networking and authentication 90%. The minimums are the current figures less 0.2 to 0.5 points. Raise them when coverage improves.
 
 ## Limits
 
