@@ -1,0 +1,8 @@
+Five tests on the unchanged code of 4a3648d, from the review of Batch E, 24 December 2026.
+
+FAIL RefreshOnRequestTest | a refresh that fails before anything was loaded does not leave Local DNS loading | kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms
+FAIL RefreshOnRequestTest | a refresh that fails before anything was loaded does not leave Diagnosis loading | kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms
+FAIL PeriodicRefreshUseCaseTest | a sign-in that another device wanted is over when the phone is back in its network | com.google.common.truth.AssertionErrorWithFacts: missing (1): 1s
+FAIL PeriodicRefreshUseCaseTest | what waits after a failure is read as soon as other data could be read again | com.google.common.truth.AssertionErrorWithFacts: missing (1): 43s
+FAIL PeriodicRefreshUseCaseTest | a request that something forbids for a while is tried again without the user | com.google.common.truth.AssertionErrorWithFacts: missing (1): 1m
+42 tests 5 failed 0 skipped
