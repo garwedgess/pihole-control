@@ -27,7 +27,7 @@ Each row is one `PeriodicRefreshUseCase`, which reads, tells the result and wait
 | List of connections, selected connection | Database | When the database changes. No request | Local |
 | Network state for the banner | `AppViewModel` | When Android reports a change. No request | Local |
 
-There is no screen with server information, no background work, no widget and no saved copy of any of this data. Pull to refresh does not exist either;
+There is no screen with server information, no background work, no widget and no saved copy of any of this data. Local DNS and Diagnosis can be pulled down to refresh;
 "refresh" in this document is Retry or Refresh on the screen.
 
 ## How it behaves
