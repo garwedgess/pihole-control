@@ -31,6 +31,7 @@ import eu.wedgess.piholecontrol.di.NetworkModule
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
+import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
@@ -142,7 +143,8 @@ class TwoPiHoles : ExternalResource() {
 
     fun edit(connection: ConnectionEntity) = runBlocking { connections.edit(connection) }
 
-    fun saveConnectionUseCase() = SaveConnectionUseCase(connections, authentication)
+    fun saveConnectionUseCase(repository: ConnectionRepository = connections) =
+        SaveConnectionUseCase(repository, authentication)
 
     fun storedConnection(connection: ConnectionEntity) = connectionDao.fetchByIdOrNull(connection.id)
 

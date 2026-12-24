@@ -3,6 +3,8 @@ package eu.wedgess.piholecontrol.domain.usecases.connections
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.repository.AuthRepository
 import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -15,14 +17,28 @@ class SaveConnectionUseCase @Inject constructor(
     private val connectionRepository: ConnectionRepository,
     private val authRepository: AuthRepository
 ) {
-    /** @param original the saved connection that was edited, or null for a new one. */
-    suspend operator fun invoke(original: ConnectionEntity?, candidate: ConnectionEntity): Result<Unit> = when {
+    /**
+     * @param original the saved connection that was edited, or null for a new one.
+     * @param onSaved called as soon as the connection is written, also when the caller cancelled a moment before:
+     * from then on there is nothing left to cancel.
+     */
+    suspend operator fun invoke(
+        original: ConnectionEntity?,
+        candidate: ConnectionEntity,
+        onSaved: () -> Unit
+    ): Result<Unit> = when {
         original == null -> authRepository.signInToCandidate(candidate) { sessionId ->
-            connectionRepository.insert(candidate, sessionId)
+            connectionRepository.insert(candidate, sessionId).onSuccess { onSaved() }
         }
-        original.hasSameAccessAs(candidate) -> connectionRepository.rename(original, candidate.name)
+        original.hasSameAccessAs(candidate) -> withContext(NonCancellable) {
+            connectionRepository.rename(original, candidate.name).onSuccess {
+                // Saving is also how a user says "try again" after a refused password that is right again.
+                authRepository.allowSignInAgain(original.id)
+                onSaved()
+            }
+        }
         else -> authRepository.signInToCandidate(candidate) { sessionId ->
-            connectionRepository.replace(original, candidate, sessionId)
+            connectionRepository.replace(original, candidate, sessionId).onSuccess { onSaved() }
         }
     }
 }

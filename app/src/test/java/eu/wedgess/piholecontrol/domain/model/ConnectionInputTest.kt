@@ -39,7 +39,8 @@ class ConnectionInputTest {
     fun `names and addresses that people use are accepted as they were typed`() {
         listOf(
             "raspberrypi", "pi.hole", "PI.Hole", "pihole.example.com", "raspberrypi.local", "my-pi_hole.lan", "nas2",
-            "3com", "192.168.1.1", "192.168.1.250", "192.168.1.251", "192.168.1.252", "192.168.1.253", "192.168.1.254",
+            "3com", "pi.hole.", "pihole.lan.",
+            "192.168.1.1", "192.168.1.250", "192.168.1.251", "192.168.1.252", "192.168.1.253", "192.168.1.254",
             "192.168.1.255", "10.0.0.0", "127.0.0.1", "localhost", "fd00::53", "::1", "2001:db8::1", "1.pool.example"
         ).forEach { host ->
             assertThat(valid.copy(host = host).connection().host).isEqualTo(host)

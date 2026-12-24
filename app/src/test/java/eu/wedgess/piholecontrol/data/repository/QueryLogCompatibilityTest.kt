@@ -148,6 +148,17 @@ class QueryLogCompatibilityTest {
     }
 
     @Test
+    fun `an entry needs only what the app cannot do without`(): Unit = runBlocking {
+        val sparse = """{"id":1,"time":1766563200.5,"type":"A","domain":"a.example","reply":{"time":0.1},
+            "client":{"ip":"192.0.2.1"}}"""
+
+        val log = read(sparse).getOrThrow()
+
+        assertThat(log.unreadableEntries).isEqualTo(0)
+        assertThat(log.entries.single().status.category).isEqualTo(UNKNOWN)
+    }
+
+    @Test
     fun `an entry that makes no sense is left out and counted`(): Unit = runBlocking {
         val damaged = listOf(
             entry(type = "null"),

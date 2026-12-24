@@ -447,7 +447,7 @@ class ModifyConnectionViewModelTest {
             assertThat(form.uiState.value.problems).containsExactly(problem)
             assertThat(form.uiState.value.canSave).isFalse()
         }
-        coVerify(exactly = 0) { saveConnectionUseCase(any(), any()) }
+        coVerify(exactly = 0) { saveConnectionUseCase(any(), any(), any()) }
 
         form.onEvent(ModifyConnectionsContract.Event.OnPortChanged("8080"))
         assertThat(form.uiState.value.canSave).isTrue()

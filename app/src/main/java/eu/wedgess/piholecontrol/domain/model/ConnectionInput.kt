@@ -122,7 +122,8 @@ private fun validatedConnectionHost(typedHost: String): String? {
     } catch (_: IllegalArgumentException) {
         return null
     }
-    val isNumeric = host.substringAfterLast('.').all(::isDigit)
+    // A fully qualified name may end in a dot.
+    val isNumeric = host.removeSuffix(".").substringAfterLast('.').all(::isDigit)
     return when {
         isNumeric && !host.isIpv4Address() -> null
         host.equals(typedHost, ignoreCase = true) -> typedHost

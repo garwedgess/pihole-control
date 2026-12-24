@@ -14,44 +14,49 @@ import kotlinx.serialization.json.JsonElement
 @Serializable
 data class PiHoleLogsResponseData(val queries: LogEntriesData) {
 
-    /** The kinds of things that a Pi-hole can add to (type, status, reply, DNSSEC) are kept as the text it sent. */
+    /**
+     * The kinds of things that a Pi-hole can add to (type, status, reply, DNSSEC) are kept as the text it sent.
+     * What may be null may also be missing.
+     */
     @Serializable
     data class PiHoleLogEntryData(
         val id: Int,
         val time: Double,
         val type: String,
-        val status: String?,
-        val dnssec: String?,
+        val status: String? = null,
+        val dnssec: String? = null,
         val domain: String,
-        val upstream: String?,
         val reply: PiHoleLogEntryReply,
         val client: PiHoleLogEntryClient,
         @SerialName("list_id")
-        val listId: Int?,
-        val ede: PiHoleLogEntryEde,
-        val cname: String?
+        val listId: Int? = null,
+        val ede: PiHoleLogEntryEde = PiHoleLogEntryEde(),
+        val cname: String? = null
     ) {
         @Serializable
         data class PiHoleLogEntryClient(
             val ip: String,
-            val name: String?
+            val name: String? = null
         ) {
             val combinedName: String get() = if (name.isNullOrBlank()) ip else "$name|$ip"
         }
 
         @Serializable
         data class PiHoleLogEntryReply(
-            val type: String?,
+            val type: String? = null,
             val time: Double
         )
 
         @Serializable
         data class PiHoleLogEntryEde(
-            val code: Int,
-            val text: String?
+            val code: Int = NO_EXTENDED_ERROR,
+            val text: String? = null
         )
     }
 }
+
+/** What FTL sends when an answer has no extended DNS error. */
+private const val NO_EXTENDED_ERROR = -1
 
 /** The entries that could be read, and how many could not. */
 @Serializable(with = LogEntriesSerializer::class)

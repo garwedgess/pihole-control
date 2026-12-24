@@ -23,6 +23,8 @@ import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.utils.UiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import javax.inject.Inject
 
@@ -45,6 +47,9 @@ class ModifyConnectionViewModel @Inject constructor(
 
     private val newConnectionId = UUID.randomUUID()
     private var saving: Job? = null
+
+    /** A cancelled test goes on until its sign-in is answered. The next one waits, so that only one runs at a time. */
+    private val oneTestAtATime = Mutex()
 
     init {
         updateUiState { copy(isLoading = existingConnectionId != null) }
@@ -117,13 +122,16 @@ class ModifyConnectionViewModel @Inject constructor(
             )
         }
         saving = viewModelScope.launch {
-            saveConnectionUseCase(original = form.currentConnection, candidate = validation.connection)
-                .onSuccess {
-                    updateUiState { copy(dialogType = ModifyConnectionDialogType.None) }
-                    viewModelScope.emitSideEffect(ModifyConnectionsContract.Effect.Navigation.Back)
-                }
-                .onFailure(::showFailure)
+            oneTestAtATime.withLock {
+                saveConnectionUseCase(form.currentConnection, validation.connection, onSaved = ::close)
+                    .onFailure(::showFailure)
+            }
         }
+    }
+
+    private fun close() {
+        updateUiState { copy(dialogType = ModifyConnectionDialogType.None) }
+        viewModelScope.emitSideEffect(ModifyConnectionsContract.Effect.Navigation.Back)
     }
 
     private fun showFailure(error: Throwable) = updateUiState {
@@ -139,7 +147,6 @@ class ModifyConnectionViewModel @Inject constructor(
     /** What was tested is not what the user wants any more, so its result must not be saved. */
     private fun cancelSaving() {
         saving?.cancel()
-        saving = null
     }
 
     /** Only once. The screen asks again after it was rotated, and what was typed by then must stay. */

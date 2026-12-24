@@ -50,7 +50,6 @@ class LogsRepositoryImplTest {
                         status = "GRAVITY",
                         dnssec = "UNKNOWN",
                         domain = "example.com",
-                        upstream = null,
                         reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
                             type = "IP",
                             time = 0.1
@@ -128,7 +127,6 @@ class LogsRepositoryImplTest {
                         status = "GRAVITY",
                         dnssec = "UNKNOWN",
                         domain = "blocked.example.com",
-                        upstream = null,
                         reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
                             type = "IP",
                             time = 0.1
@@ -148,7 +146,6 @@ class LogsRepositoryImplTest {
                         status = "FORWARDED",
                         dnssec = "UNKNOWN",
                         domain = "allowed.example.com",
-                        upstream = "8.8.8.8",
                         reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
                             type = "IP",
                             time = 0.1
@@ -212,7 +209,6 @@ class LogsRepositoryImplTest {
                         status = "GRAVITY",
                         dnssec = "UNKNOWN",
                         domain = "blocked.example.com",
-                        upstream = null,
                         reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
                             type = "IP",
                             time = 0.1
@@ -232,7 +228,6 @@ class LogsRepositoryImplTest {
                         status = "FORWARDED",
                         dnssec = "UNKNOWN",
                         domain = "allowed.example.com",
-                        upstream = "8.8.8.8",
                         reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
                             type = "IP",
                             time = 0.1

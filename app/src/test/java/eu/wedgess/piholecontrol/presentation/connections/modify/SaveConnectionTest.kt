@@ -8,6 +8,7 @@ import eu.wedgess.piholecontrol.SavedStateHandleRule
 import eu.wedgess.piholecontrol.data.mappers.toEntity
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
+import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
 import eu.wedgess.piholecontrol.fakes.FakePiHole
 import eu.wedgess.piholecontrol.fakes.FakePiHole.Companion.json
@@ -48,11 +49,14 @@ class SaveConnectionTest {
     @After
     fun tearDown() = newPiHole.close()
 
-    private fun form(connection: ConnectionEntity? = null): ModifyConnectionViewModel {
+    private fun form(
+        connection: ConnectionEntity? = null,
+        repository: ConnectionRepository = piHoles.connections
+    ): ModifyConnectionViewModel {
         savedStateHandleRule.setRoute(Screens.ModifyConnection(connection?.id?.toString()))
         return ModifyConnectionViewModel(
             FetchConnectionByIdUseCase(piHoles.connections),
-            piHoles.saveConnectionUseCase(),
+            piHoles.saveConnectionUseCase(repository),
             savedStateHandleRule.savedStateHandleMock
         )
     }
@@ -253,6 +257,23 @@ class SaveConnectionTest {
         assertThat(newPiHole.sessions).isEmpty()
     }
 
+    @Test
+    fun `saving an unchanged connection lets a refused sign-in be tried again`(): Unit = runBlocking {
+        val password = piHoles.home.server.password
+        suspend fun read() = runCatching { piHoles.rulesOf(piHoles.home, FilterRuleTypeEntity.DENY) }
+        piHoles.home.server.password = "changed on the Pi-hole"
+        piHoles.home.server.expireSession()
+        assertThat(read().isFailure).isTrue()
+        piHoles.home.server.password = password
+        assertThat(read().isFailure).isTrue()
+
+        val form = editing(home)
+        form.on(Event.SaveConnection)
+        form.awaitSaved()
+
+        assertThat(read().isSuccess).isTrue()
+    }
+
     // While a test is running
 
     private suspend fun testing(edit: ConnectionEntity = newPiHole.connection()): ModifyConnectionViewModel {
@@ -294,6 +315,36 @@ class SaveConnectionTest {
 
         assertNothingIsSaved()
         assertThat(form.uiState.value.input.host).isEqualTo("nowhere.invalid")
+    }
+
+    @Test
+    fun `saving again after Cancel signs in only when the earlier sign-in has ended`(): Unit = runBlocking {
+        val form = testing()
+
+        form.on(Event.OnDismissDialog, Event.SaveConnection, Event.OnDismissDialog, Event.SaveConnection)
+        delay(200.milliseconds)
+        assertThat(newPiHole.signIns.get()).isEqualTo(1)
+        newPiHole.releaseSignIns()
+        form.awaitSaved()
+
+        assertThat(newPiHole.signIns.get()).isEqualTo(2)
+        assertThat(newPiHole.sessions).containsExactly(stored(home).Sid)
+    }
+
+    @Test
+    fun `a Cancel that comes when the connection is already written still closes the form`(): Unit = runBlocking {
+        lateinit var form: ModifyConnectionViewModel
+        val cancelsAfterWriting = object : ConnectionRepository by piHoles.connections {
+            override suspend fun insert(connection: ConnectionEntity, sessionId: String) =
+                piHoles.connections.insert(connection, sessionId).also { form.onEvent(Event.OnDismissDialog) }
+        }
+        form = form(repository = cancelsAfterWriting)
+        form.enter(newPiHole.connection())
+
+        form.on(Event.OnNameChanged("Attic"), Event.SaveConnection)
+        form.awaitSaved()
+
+        assertThat(piHoles.connections.fetchActive().getOrThrow().name).isEqualTo("Attic")
     }
 
     @Test
