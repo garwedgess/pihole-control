@@ -9,7 +9,7 @@ The audit in [docs/audit](../audit/13-findings-register.md) does not change. Thi
 | Work branch | `feature/audit-remediation` |
 | Release verdict | **HOLD** |
 
-For tools: [register.json](register.json). [Owner decisions](owner-decisions.md). Reviews: [Batch A](acceptance-review.md), [Batch B](batch-b-acceptance.md), [Batch C](batch-c-acceptance.md), [Batch D](batch-d-acceptance.md). Latest report: [Batch D](batch-d-report.md).
+For tools: [register.json](register.json). [Owner decisions](owner-decisions.md). Reviews: [Batch A](acceptance-review.md), [Batch B](batch-b-acceptance.md), [Batch C](batch-c-acceptance.md), [Batch D](batch-d-acceptance.md). Latest report: [Batch E](batch-e-report.md).
 
 Statuses: **Open** → **Partially resolved** (part of the finding remains) → **Implemented** (code and tests are in) → **Verified** (also seen in the running app or build) → **Accepted** (by the owner). **Deferred** means postponed on purpose.
 
@@ -23,24 +23,24 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-004](../audit/13-findings-register.md#phc-004) | P1 | Regex rules containing "+" are edited or deleted under the wrong name | Accepted | `8e76a07`, `57d420e`, `7a02571` | Accepted by the owner with documented limitations |
 | [PHC-005](../audit/13-findings-register.md#phc-005) | P1 | The Disable dialog can disable blocking indefinitely or for the wrong time | Accepted | `654bb44` | Accepted by the owner |
 | [PHC-006](../audit/13-findings-register.md#phc-006) | P1 | One unusual DNS query makes the whole query log unusable | Open | – | – |
-| [PHC-007](../audit/13-findings-register.md#phc-007) | P1 | Automatic refresh stops for good after a single failure | Open | – | – |
-| [PHC-008](../audit/13-findings-register.md#phc-008) | P1 | An unreachable Pi-hole is shown as "blocking disabled" | Open | – | – |
+| [PHC-007](../audit/13-findings-register.md#phc-007) | P1 | Automatic refresh stops for good after a single failure | Verified | `ce3d641`, `5a1c40e`, `df5d49b` | Awaiting review |
+| [PHC-008](../audit/13-findings-register.md#phc-008) | P1 | An unreachable Pi-hole is shown as "blocking disabled" | Verified | `ce3d641`, `e0b76f6` | Awaiting review |
 | [PHC-009](../audit/13-findings-register.md#phc-009) | P1 | "All connections" enable/disable stops at the first failure and reports nothing | Accepted | `ad12c81`, `b1520d4`, `7c13db6` | Accepted by the owner with documented limitations; the correction ordered with it is `7c13db6` |
 | [PHC-010](../audit/13-findings-register.md#phc-010) | P1 | Time labels on the "Queries over the last 24 hours" chart are wrong | Open | – | – |
 | [PHC-011](../audit/13-findings-register.md#phc-011) | P1 | Bottom navigation hides on screens that do not scroll, and can disappear completely | Accepted | `2ceea32` | Accepted by the owner |
 | [PHC-012](../audit/13-findings-register.md#phc-012) | P1 | The refresh interval dialog crashes on empty input and accepts 0 | Accepted | `58058ec` | Accepted by the owner |
 | [PHC-013](../audit/13-findings-register.md#phc-013) | P1 | The connection form crashes on an empty port and rejects valid hosts | Open | – | – |
 | [PHC-014](../audit/13-findings-register.md#phc-014) | P1 | A rule can be saved with no group, so it applies to nobody | Verified | `7a02571`, `53e5486` | Provisionally accepted by the owner. Review of Batch D: accepted with documented limitations |
-| [PHC-015](../audit/13-findings-register.md#phc-015) | P1 | Offline, a newly selected instance shows the previous instance's data | Partially resolved | `5e50b14`, `05b3595` | Owner: open until data has an age and the offline presentation is done |
+| [PHC-015](../audit/13-findings-register.md#phc-015) | P1 | Offline, a newly selected instance shows the previous instance's data | Verified | `5e50b14`, `05b3595`, `5a1c40e` | Awaiting review |
 | [PHC-016](../audit/13-findings-register.md#phc-016) | P1 | Pi-hole and proxy passwords are stored in clear text | Open | – | – |
 | [PHC-017](../audit/13-findings-register.md#phc-017) | P1 | "Trust all certificates" removes all protection from HTTPS | Open | – | – |
 | [PHC-018](../audit/13-findings-register.md#phc-018) | P1 | The coverage report measures 135 lines, so coverage is unknown to CI | Accepted | `6be73e9`, `76e2fa2` | Accepted by the owner with documented limitations |
 | [PHC-019](../audit/13-findings-register.md#phc-019) | P2 | Back does not go back: Settings and tabs intercept it, and tabs stack up | Open | – | – |
 | [PHC-020](../audit/13-findings-register.md#phc-020) | P2 | Rotation discards unsaved connection edits; process death loses all form and filter state | Open | – | – |
 | [PHC-021](../audit/13-findings-register.md#phc-021) | P2 | The Basic Auth realm field edits the username | Open | – | – |
-| [PHC-022](../audit/13-findings-register.md#phc-022) | P2 | Error handling exposes raw exceptions and replaces good data | Partially resolved | `72f01a0`, `4fb8bd3` | Awaiting review |
+| [PHC-022](../audit/13-findings-register.md#phc-022) | P2 | Error handling exposes raw exceptions and replaces good data | Partially resolved | `72f01a0`, `4fb8bd3`, `5a1c40e` | Awaiting review |
 | [PHC-023](../audit/13-findings-register.md#phc-023) | P2 | Editing a connection is unchecked, clears the session and can be overwritten | Partially resolved | `72f01a0` | Awaiting review |
-| [PHC-024](../audit/13-findings-register.md#phc-024) | P2 | Logs re-query on every keystroke and on unrelated sheet changes | Open | – | – |
+| [PHC-024](../audit/13-findings-register.md#phc-024) | P2 | Logs re-query on every keystroke and on unrelated sheet changes | Partially resolved | `5a1c40e` | Awaiting review |
 | [PHC-025](../audit/13-findings-register.md#phc-025) | P2 | Logs load only the newest rows and filter status after the limit | Open | – | – |
 | [PHC-026](../audit/13-findings-register.md#phc-026) | P2 | Filter, search and date controls depend on the log having loaded | Open | – | – |
 | [PHC-027](../audit/13-findings-register.md#phc-027) | P2 | Top-list percentages are shares of the list, not of all queries | Open | – | – |
@@ -48,7 +48,7 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-029](../audit/13-findings-register.md#phc-029) | P2 | Changes are not tied to the instance they were chosen on | Verified | `386ad2a`, `c37e707`, `05b3595`, `7a02571` | Reassessed to **P1** by the owner; provisionally accepted. Review of Batch D: accepted |
 | [PHC-030](../audit/13-findings-register.md#phc-030) | P2 | Group requests cannot renew an expired session | Partially resolved | `72f01a0` | Awaiting review |
 | [PHC-031](../audit/13-findings-register.md#phc-031) | P2 | Charts are hard to tell apart and silent to TalkBack | Open | – | – |
-| [PHC-032](../audit/13-findings-register.md#phc-032) | P2 | Key controls have no name for screen readers | Open | – | – |
+| [PHC-032](../audit/13-findings-register.md#phc-032) | P2 | Key controls have no name for screen readers | Partially resolved | `e0b76f6` | Awaiting review |
 | [PHC-033](../audit/13-findings-register.md#phc-033) | P2 | Text on the summary cards and coloured labels is too faint | Open | – | – |
 | [PHC-034](../audit/13-findings-register.md#phc-034) | P2 | Large text and landscape make parts of the app unusable | Open | – | – |
 | [PHC-035](../audit/13-findings-register.md#phc-035) | P2 | No layout for tablets or foldables | Open | – | – |
@@ -65,7 +65,7 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-046](../audit/13-findings-register.md#phc-046) | P2 | Connection status wording and delayed deletion mislead | Open | – | – |
 | [PHC-047](../audit/13-findings-register.md#phc-047) | P2 | The password field allows keyboard suggestions | Open | – | – |
 | [PHC-048](../audit/13-findings-register.md#phc-048) | P2 | Clear-text HTTP is allowed for every host without a warning | Open | – | – |
-| [PHC-049](../audit/13-findings-register.md#phc-049) | P2 | A LAN with no internet may be treated as offline | Open | – | – |
+| [PHC-049](../audit/13-findings-register.md#phc-049) | P2 | A LAN with no internet may be treated as offline | Partially resolved | `5a1c40e` | Awaiting review |
 | [PHC-050](../audit/13-findings-register.md#phc-050) | P3 | Hard-coded English text, no translations | Open | – | – |
 | [PHC-051](../audit/13-findings-register.md#phc-051) | P3 | Side effects can be lost | Open | – | – |
 | [PHC-052](../audit/13-findings-register.md#phc-052) | P3 | Mixed terms and message styles | Open | – | – |
@@ -192,16 +192,45 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | Evidence | [Server behaviour](evidence/batch-d-pihole-semantics.txt), [journeys C and F](evidence/batch-d-journeys.txt), [screenshot](evidence/group-removed-after.png). |
 | Limitations | Pi-hole itself saves the rule before it checks the groups. |
 
+## PHC-007
+
+| | |
+|---|---|
+| Change | A failure never ends the refreshing. It makes the wait longer, up to a minute, and a refused password waits for the user. Retry ends every wait. See the [Batch E report](batch-e-report.md#polling) and the [inventory](polling-inventory.md). |
+| Regression tests | `PeriodicRefreshUseCaseTest`, `RefreshTimingTest`, `RefreshFailureTest`, `StatusPollingTest`. |
+| Evidence | [Failing on the old code](evidence/batch-e-failing-before.txt), journeys on the [old](evidence/batch-e-journeys-before.txt) and [new](evidence/batch-e-journeys.txt) app. |
+| Limitations | If only the Wi-Fi returns while mobile data was there all the time, the app notices with its next attempt, at most 60 s later. |
+
+## PHC-008
+
+| | |
+|---|---|
+| Change | The shield is green or red only for a recent answer of the Pi-hole. Everything else is grey with its reason, and changing blocking then names both changes. |
+| Regression tests | `BlockingIndicatorTest`, `BlockingShieldTest`, `UnconfirmedBlockingTest`, `StatusPollingTest`. |
+| Evidence | The same files, and screenshots [before](evidence/shield-unreachable-before.png) and [after](evidence/shield-unreachable-after.png). |
+| Limitations | TalkBack was not tried; the texts it reads are tested. |
+
+## PHC-015
+
+| | |
+|---|---|
+| Change | Batch D: data belongs to its Pi-hole. Batch E: data that is old or could not be read again stays, and says when it was last updated. |
+| Regression tests | `DataFreshnessTest`, `RefreshStatusTest`, `DataFreshnessNoteTest`, `RefreshOnRequestTest`, `ManagementOwnershipTest`. |
+| Evidence | Journeys C and D. |
+| Limitations | Nothing is saved on the phone, so after a restart without the Pi-hole there is nothing to show. |
+
 ## Partially resolved
 
 | ID | Done | Remaining |
 |---|---|---|
-| PHC-015 | Data disappears as soon as another Pi-hole is selected or the address is edited; saved data is shown only for its own Pi-hole | Saved data has no age |
-| PHC-022 | Network errors have plain texts; the dashboard shows no class names | Other messages, good data replaced by errors; the offline message names the host |
+| PHC-022 | Network errors have plain texts. Refreshing keeps good data and says why it failed in plain words | Failed changes, the connection form and the first load of Local DNS and Diagnosis still show the text of the exception |
 | PHC-023 | Renewal writes only the session; an edit survives it and clears the session only when access details change | An edit is not tested before it is saved |
+| PHC-024 | Opening the filter sheet or its sections asks nothing; leaving Logs leaves nothing behind | Every letter typed in the search asks the Pi-hole |
 | PHC-028 | The original is deleted only after the new rule is confirmed; each step is reported | Two requests, so both rules can remain. A bulk deletion says how many failed, not which |
 | PHC-030 | Group requests renew their session | Unused group update and delete have the wrong method and no encoding |
+| PHC-032 | The shield says its state in words | The other controls named in the finding |
 | PHC-041 | Local DNS and Diagnosis: changes, failures and dialogs | Permission screen; the lists are not drawn |
+| PHC-049 | Refreshing does not depend on what Android says about the network | The banner still says there is no network |
 
 ## Found during remediation
 
@@ -241,3 +270,4 @@ Not in the audit. Not fixed unless a commit is named. Severities are proposals.
 | PHC-086 | P3 | A rule that was saved in part is recognised only by one wording, and called "not added" when the form was closed | Implemented (`53e5486`) |
 | PHC-087 | P3 | Renaming a connection leaves the selection behind, and the next bulk action counts rules twice | Implemented (`53e5486`) |
 | PHC-088 | P3 | The result of a change is lost when the user opens another tab before it arrives | Open |
+| PHC-089 | P3 | A message that was swiped away hides every later one | Implemented (`5a1c40e`) |

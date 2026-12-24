@@ -65,6 +65,10 @@ The release APK was used with forced session expiry, shared renewal, a wrong pas
 
 The release APK after fifteen journeys with rules, groups, Local DNS, diagnosis messages, refusals and lost answers on two Pi-holes: 76,451 lines of the whole system log, **0** with a password, address, session, rule, record, group or connection name ([end of the output](evidence/batch-d-journeys-final.txt)).
 
+## Checked again in Batch E
+
+The release APK after repeated outages, a changed password, missing networks, lost answers and the journeys of Batch D: 109,739 lines of the whole system log, **0** with a password, address, session, rule, record, group or connection name ([end of the output](evidence/batch-e-journeys.txt)). A failed refresh is logged with the kind of exception only.
+
 ## Limits
 
 - If the app crashes, Android itself prints the exception message. The app cannot filter that. One such crash printed the address and name of a Local DNS record. It is fixed (PHC-061), but another crash could print other data.

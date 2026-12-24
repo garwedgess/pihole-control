@@ -2,8 +2,8 @@
   "description": "State of every finding. The audit in docs/audit does not change.",
   "auditedRevision": "b801acf3d399fcbca0d361cd8f165f559b95af21",
   "auditCommit": "e042473c7ad52bcdc339047884d131ff2ae723aa",
-  "codeRevision": "9e0354d",
-  "updated": "2026-12-23",
+  "codeRevision": "a6755e5",
+  "updated": "2026-12-24",
   "releaseVerdict": "HOLD",
   "statuses": [
     "Open",
@@ -19,20 +19,19 @@
     },
     "P1": {
       "Accepted": 6,
-      "Open": 7,
-      "Verified": 1,
-      "Partially resolved": 1
+      "Open": 5,
+      "Verified": 4
     },
     "P2": {
-      "Open": 23,
-      "Partially resolved": 5,
+      "Open": 20,
+      "Partially resolved": 8,
       "Verified": 4,
       "Accepted": 6,
       "Implemented": 3
     },
     "P3": {
       "Open": 15,
-      "Implemented": 8,
+      "Implemented": 9,
       "Accepted": 5,
       "Partially resolved": 1
     }
@@ -123,22 +122,29 @@
       "severity": "P1",
       "title": "Automatic refresh stops for good after a single failure",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Verified",
+      "commits": [
+        "ce3d641",
+        "5a1c40e",
+        "df5d49b"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-008",
       "severity": "P1",
       "title": "An unreachable Pi-hole is shown as \"blocking disabled\"",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Verified",
+      "commits": [
+        "ce3d641",
+        "e0b76f6"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-009",
@@ -222,14 +228,15 @@
       "severity": "P1",
       "title": "Offline, a newly selected instance shows the previous instance's data",
       "origin": "audit",
-      "status": "Partially resolved",
+      "status": "Verified",
       "commits": [
         "5e50b14",
-        "05b3595"
+        "05b3595",
+        "5a1c40e"
       ],
-      "remaining": "Saved data shown offline has no age. Part of the state work in Batch E.",
+      "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Stays partially resolved until data has an age and the offline presentation is done"
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-016",
@@ -308,9 +315,10 @@
       "status": "Partially resolved",
       "commits": [
         "72f01a0",
-        "4fb8bd3"
+        "4fb8bd3",
+        "5a1c40e"
       ],
-      "remaining": "Other messages and replaced data; the offline message names the host",
+      "remaining": "Failed changes, the connection form and the first load of Local DNS and Diagnosis still show the text of the exception",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -332,11 +340,13 @@
       "severity": "P2",
       "title": "Logs re-query on every keystroke and on unrelated sheet changes",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Partially resolved",
+      "commits": [
+        "5a1c40e"
+      ],
+      "remaining": "Every letter typed in the search still asks the Pi-hole. Opening the filter sheet or its sections no longer does",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-025",
@@ -431,11 +441,13 @@
       "severity": "P2",
       "title": "Key controls have no name for screen readers",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Partially resolved",
+      "commits": [
+        "e0b76f6"
+      ],
+      "remaining": "The shield is done. The other controls named in the finding are not",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-033",
@@ -626,11 +638,13 @@
       "severity": "P2",
       "title": "A LAN with no internet may be treated as offline",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Partially resolved",
+      "commits": [
+        "5a1c40e"
+      ],
+      "remaining": "Refreshing no longer depends on what Android reports. The banner still says there is no network",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-050",
@@ -1110,6 +1124,19 @@
       "status": "Open",
       "commits": [],
       "remaining": "The change is made; only the message is missing. Older than the remediation. Part of the cause of PHC-051",
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-089",
+      "severity": "P3",
+      "title": "A message that was swiped away hides every later one",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "5a1c40e"
+      ],
+      "remaining": null,
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     }

@@ -65,7 +65,7 @@ All readings are in `watchdog.jsonl` in the same directory.
 - Disk speed is not limited. The host has no per-container setting for it that needs no change to the system.
 - The lab is watched only during `watch` and has only its hard limits in between. Do not leave it running.
 - Other projects on the same machine can start work of their own. The watchdog reacts to the machine as a whole, so it
-  then stops this project's work, also when this project is not the cause. A [shared lock](shared-host-proposal.md) is proposed.
+  then stops this project's work, also when this project is not the cause. A [shared lock](shared-host-proposal.md) is approved in principle, and there is a [plan](shared-lock-adoption-plan.md).
 - Someone can still run `docker` or `./gradlew` directly. The rule in [AGENTS.md](../../AGENTS.md) forbids it on a
   shared machine; nothing enforces it.
 
