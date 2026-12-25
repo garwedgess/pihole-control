@@ -1,6 +1,7 @@
 package eu.wedgess.piholecontrol.fakes
 
 import TestDispatcherProvider
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
@@ -207,7 +208,8 @@ class TwoPiHoles : ExternalResource() {
             mockk(relaxed = true),
             mockk(relaxed = true),
             AddRuleForQueryUseCase(groups, rules),
-            ObserveActiveUserUseCase(connections)
+            ObserveActiveUserUseCase(connections),
+            SavedStateHandle()
         )
     )
 

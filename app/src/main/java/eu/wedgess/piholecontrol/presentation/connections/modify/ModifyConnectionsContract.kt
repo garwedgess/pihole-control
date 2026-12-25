@@ -20,8 +20,13 @@ interface ModifyConnectionsContract {
         val passwordVisible: Boolean,
         val basicAuthPasswordVisible: Boolean,
         /** What the Pi-hole answered to the password that is in [input]. */
-        val isPasswordRefused: Boolean
+        val isPasswordRefused: Boolean,
+        /** A typed password was lost with the process, and has to be typed again. */
+        val isPasswordNotKept: Boolean = false
     ) {
+        /** What the form started with: the saved connection, or the defaults. */
+        val savedInput: ConnectionInput get() = ConnectionInput(currentConnection ?: ConnectionEntity.default)
+
         val problems: Set<ConnectionInputProblem> =
             (input.validate(UUID.randomUUID()) as? ConnectionInputValidation.Invalid)?.problems.orEmpty()
 

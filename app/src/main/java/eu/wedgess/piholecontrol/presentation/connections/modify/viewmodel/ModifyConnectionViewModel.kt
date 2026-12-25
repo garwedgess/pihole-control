@@ -53,6 +53,7 @@ class ModifyConnectionViewModel @Inject constructor(
         }
 
     private val newConnectionId = UUID.randomUUID()
+    private val draft = ConnectionDraft(savedStateHandle)
     private var saving: Job? = null
     private var inspecting: Job? = null
 
@@ -61,6 +62,7 @@ class ModifyConnectionViewModel @Inject constructor(
 
     init {
         updateUiState { copy(isLoading = existingConnectionId != null) }
+        if (existingConnectionId == null) updateUiState { withDraft() }
     }
 
     override fun onEvent(event: ModifyConnectionsContract.Event) {
@@ -98,6 +100,13 @@ class ModifyConnectionViewModel @Inject constructor(
     private fun changeInput(event: ModifyConnectionsContract.Event.InputChanged) {
         cancelRunningChecks()
         updateUiState { withChangedInput(event) }
+        draft.save(uiState.value.input, saved = uiState.value.savedInput)
+    }
+
+    /** What had been typed before Android ended the process, over what the form starts with. */
+    private fun ModifyConnectionsContract.UiState.withDraft(): ModifyConnectionsContract.UiState {
+        val restored = draft.restoreOnto(input) ?: return this
+        return copy(input = restored.input, isPasswordNotKept = restored.isPasswordNeeded)
     }
 
     private fun ModifyConnectionsContract.UiState.withChangedInput(
@@ -120,9 +129,14 @@ class ModifyConnectionViewModel @Inject constructor(
         return copy(
             input = newInput,
             isPasswordRefused = isPasswordRefused && newInput.password == input.password,
+            isPasswordNotKept = isPasswordNotKept && !event.typesAPassword,
             dialogType = ModifyConnectionDialogType.None
         )
     }
+
+    private val ModifyConnectionsContract.Event.typesAPassword: Boolean
+        get() = this is ModifyConnectionsContract.Event.OnPasswordChanged ||
+            this is ModifyConnectionsContract.Event.OnAuthPasswordChanged
 
     /** Saves exactly what is in the form now, after testing it. Another request while that runs is ignored. */
     private fun saveConnection() {
@@ -221,7 +235,9 @@ class ModifyConnectionViewModel @Inject constructor(
         viewModelScope.launch {
             fetchConnectionByIdUseCase(existingConnectionId)
                 .onSuccess {
-                    updateUiState { copy(currentConnection = it, input = ConnectionInput(it), isLoading = false) }
+                    updateUiState {
+                        copy(currentConnection = it, input = ConnectionInput(it), isLoading = false).withDraft()
+                    }
                 }
                 .onFailure {
                     updateUiState {

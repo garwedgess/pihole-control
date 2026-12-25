@@ -497,4 +497,5 @@
     <string name="connections_unreadable_remove_message">What is saved of them, passwords included, is deleted. Add the connections again afterwards.</string>
     <string name="connections_unreadable_confirm">Remove</string>
     <string name="logs_clear_filters">Clear filters</string>
+    <string name="connection_password_not_kept">A password you typed was not kept. Enter it again.</string>
 </resources>

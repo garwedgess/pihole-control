@@ -1,5 +1,6 @@
 package eu.wedgess.piholecontrol.presentation.logs.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -53,7 +54,8 @@ class LogsViewModel @Inject constructor(
     private val fetchLogsUseCase: FetchLogsUseCase,
     private val fetchLogsFilterSuggestionsUseCase: FetchLogFilterSuggestionsUseCase,
     private val addRuleForQueryUseCase: AddRuleForQueryUseCase,
-    observeActiveUserUseCase: ObserveActiveUserUseCase
+    observeActiveUserUseCase: ObserveActiveUserUseCase,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel(),
     EventDrivenViewModel<LogsContract.Event>,
     SideEffectViewModel<LogsContract.Effect> by SideEffectViewModelImpl() {
@@ -67,6 +69,13 @@ class LogsViewModel @Inject constructor(
     private val _searchUiState = MutableStateFlow(LogsContract.SearchUiState.initial())
     val searchUiState = _searchUiState.asStateFlow()
     private var loadingFilterSuggestions: Job? = null
+
+    init {
+        viewModelScope.launch {
+            LogViewMemory(savedStateHandle)
+                .keep(observeActiveUserUseCase(), _bottomSheetUiState, _searchUiState, _uiState)
+        }
+    }
 
     /** What was typed, once the typing has stopped. Clearing the search takes effect at once. */
     @OptIn(FlowPreview::class)

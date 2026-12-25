@@ -3,8 +3,8 @@ package eu.wedgess.piholecontrol
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.toRoute
 import io.mockk.every
-import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.spyk
 import io.mockk.unmockkStatic
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
@@ -12,7 +12,8 @@ import kotlin.reflect.KClass
 
 class SavedStateHandleRule : TestWatcher() {
 
-    val savedStateHandleMock: SavedStateHandle = mockk()
+    /** A working handle, of which only the reading of the route is replaced. */
+    val savedStateHandleMock: SavedStateHandle = spyk(SavedStateHandle())
     private var currentRoute: Any? = null
 
     fun setRoute(route: Any) {

@@ -681,4 +681,72 @@ class ModifyConnectionViewModelTest {
         val refused = form.uiState.value.dialogType as FailedToSaveConnection
         assertThat(refused.offersCertificate).isTrue()
     }
+
+    @Test
+    fun `what was typed for a new connection is still there after the process ended, without passwords`() = runTest {
+        form().run {
+            onEvent(ModifyConnectionsContract.Event.OnNameChanged("Home"))
+            onEvent(ModifyConnectionsContract.Event.OnHostChanged("pi.example"))
+            onEvent(ModifyConnectionsContract.Event.OnPasswordChanged("typed-secret"))
+            onEvent(ModifyConnectionsContract.Event.OnAuthPasswordChanged("proxy-secret"))
+        }
+        val kept = savedStateHandleRule.savedStateHandleMock.let { handle -> handle.keys().map { handle.get<Any>(it) } }
+
+        val restored = form().uiState.value
+
+        assertThat(kept).containsNoneOf("typed-secret", "proxy-secret")
+        assertThat(restored.input.name).isEqualTo("Home")
+        assertThat(restored.input.host).isEqualTo("pi.example")
+        assertThat(restored.input.password).isEmpty()
+        assertThat(restored.input.authPassword).isEmpty()
+        assertThat(restored.isPasswordNotKept).isTrue()
+    }
+
+    @Test
+    fun `an edit of a saved connection comes back with the saved password if neither it nor the address changed`() =
+        runTest {
+            val saved = ConnectionEntity.default.copy(host = "pi.example", password = "stored-secret")
+            coEvery { fetchConnectionByIdUseCase(saved.id) } returns Result.success(saved)
+            form(saved.id).run {
+                onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
+                onEvent(ModifyConnectionsContract.Event.OnNameChanged("Renamed"))
+            }
+
+            val restored = form(saved.id).also { it.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection) }
+                .uiState.value
+
+            assertThat(restored.input.name).isEqualTo("Renamed")
+            assertThat(restored.input.password).isEqualTo("stored-secret")
+            assertThat(restored.isPasswordNotKept).isFalse()
+        }
+
+    @Test
+    fun `the saved password is not put back for another address or over a new one`() = runTest {
+        val saved = ConnectionEntity.default.copy(host = "pi.example", password = "stored-secret")
+        coEvery { fetchConnectionByIdUseCase(saved.id) } returns Result.success(saved)
+
+        fun restoredAfter(edit: ModifyConnectionsContract.Event): ModifyConnectionsContract.UiState {
+            form(saved.id).run {
+                onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
+                onEvent(edit)
+            }
+            return form(saved.id).also { it.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection) }
+                .uiState.value
+        }
+
+        listOf(
+            ModifyConnectionsContract.Event.OnHostChanged("other.example"),
+            ModifyConnectionsContract.Event.OnPasswordChanged("new-secret")
+        ).forEach { edit ->
+            val restored = restoredAfter(edit)
+            assertThat(restored.input.password).isEmpty()
+            assertThat(restored.isPasswordNotKept).isTrue()
+            forgetWhatWasTyped()
+        }
+    }
+
+    private fun forgetWhatWasTyped() {
+        val handle = savedStateHandleRule.savedStateHandleMock
+        handle.keys().toList().forEach { handle.remove<Any>(it) }
+    }
 }
