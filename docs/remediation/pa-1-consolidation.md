@@ -8,17 +8,17 @@
 |---|---|
 | P0: PHC-001 to 003 | Accepted |
 | P1: PHC-004 to 016, 018 | Accepted, several with documented limitations. PHC-015 and PHC-006 as recorded in [status](status.md) |
-| P1: PHC-017 certificate trust | Implemented. **Not accepted**, not reviewed, emulator journeys incomplete |
+| P1: PHC-017 certificate trust | Implemented and tried on the emulator. **Not accepted**, not reviewed |
 | PHC-029 (reassessed to P1) | Accepted |
 
-103 findings in all: the 56 of the audit and 47 found during the work. [register.json](register.json) has each one.
+104 findings in all: the 56 of the audit and 48 found during the work. [register.json](register.json) has each one.
 
 | Severity | Accepted | Verified | Implemented | Partly | Open |
 |---|---|---|---|---|---|
 | P0 | 3 | | | | |
 | P1 | 14 | | 1 | | |
-| P2 | 10 | 4 | 4 | 7 | 17 |
-| P3 | 11 | 4 | 9 | 1 | 18 |
+| P2 | 10 | 5 | 3 | 7 | 17 |
+| P3 | 11 | 4 | 9 | 1 | 19 |
 
 **Partly resolved:** PHC-020, 022, 024, 028, 032, 041, 049, 079.
 
@@ -62,7 +62,7 @@ for a failed refresh; passwords encrypted behind one class; one place that valid
 
 | Phase | Content | Needs |
 |---|---|---|
-| PA-1 closing | Remaining F2b journeys, independent review of PHC-017, Android 7 decision, hosted CI run | Owner for CI and the phone |
+| PA-1 closing | Independent review of PHC-017, Android 7 decision, hosted CI run | Owner for CI and the phone |
 | PA-2, reduced | PHC-043, typed errors (022, 096), saved state (020), PHC-098, 102, 047 | PA-1 closing |
 | PA-3 | A scripted journey suite against disposable Pi-holes, contract tests, instrumented tests in CI (041, 042) | PA-1 closing. **Before PA-5**, may run beside PA-2 |
 | PA-5 | In this order: query paging (025, 026, 024); adlists and gravity; search which list blocks a domain; groups; clients; then sessions (040) and system information | PA-3 |

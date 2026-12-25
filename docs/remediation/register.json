@@ -25,11 +25,11 @@
       "Open": 17,
       "Partially resolved": 7,
       "Accepted": 10,
-      "Implemented": 4,
-      "Verified": 4
+      "Verified": 5,
+      "Implemented": 3
     },
     "P3": {
-      "Open": 18,
+      "Open": 19,
       "Accepted": 11,
       "Implemented": 9,
       "Partially resolved": 1,
@@ -272,7 +272,7 @@
         "0149076",
         "e2cca29"
       ],
-      "remaining": "Not independently reviewed. Some journeys on the emulator are incomplete (see the Batch F2b report). Android 7, physical phones and public certificate authorities were not tried",
+      "remaining": "Not independently reviewed. Android 7, physical phones and public certificate authorities were not tried",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -649,11 +649,11 @@
       "severity": "P2",
       "title": "Clear-text HTTP is allowed for every host without a warning",
       "origin": "audit",
-      "status": "Implemented",
+      "status": "Verified",
       "commits": [
         "7e55729"
       ],
-      "remaining": "HTTP stays allowed by decision of the owner; the warnings are not yet seen on a device",
+      "remaining": "HTTP stays allowed by decision of the owner",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -1338,6 +1338,17 @@
         "50586da"
       ],
       "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-104",
+      "severity": "P3",
+      "title": "A redirect that the app refuses is reported as \"nothing answers at this address\"",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": "Nothing is sent to the target; only the wording misleads",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     }

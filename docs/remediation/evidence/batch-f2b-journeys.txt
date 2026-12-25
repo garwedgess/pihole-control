@@ -1,0 +1,45 @@
+Batch F2b emulator journeys. 24 and 25 December 2026. Release build of e2cca29, signed with a throwaway key.
+APK SHA-256 0d4a109553a1709f1213be84c440b78073824fe6bcd988072b1d9650da3cbf48, the same as the installed package.
+Android 15 (API 35) emulator, versionCode 1, versionName 1.0. Two disposable Pi-holes, a TLS relay that keeps every byte
+of application data, disposable certificate authorities, a network without internet. Driven by scripts through the screen.
+"Bytes" below is application data that reached the relay. No secret, fingerprint or address is recorded here.
+
+Upgrade from the published app (three connections with Trust All: self-signed, confirmed, HTTP)
+  after the upgrade           HTTP: setting dropped. Both HTTPS: marked for review. Clear-text password columns empty
+  self-signed                 "has to be checked"; 0 bytes; 4 handshakes on opening, none more in 80 s; Retry: 4, 0 bytes
+  confirmed                   changed to normal checking by itself; works
+  passwords                   none found in clear text in the app's files; none in the system log
+Approval of a self-signed certificate
+  Not now                     0 bytes
+  Trust, before Update        0 bytes
+  after Update                signs in; still works after a restart
+Authority installed on the phone
+  choice off                  refused, 0 bytes
+  choice on, not installed    refused, 0 bytes
+  choice on, installed        accepted
+  other connection, no choice refused; its password never arrived (the bytes seen were polls of the first connection)
+  authority removed           refused, 0 bytes
+The Pi-hole's own certificate (direct, and through the relay with the same certificate)
+  fingerprint in the app      equals the one computed from the file on the Pi-hole
+  before Update               0 bytes
+Pi-hole makes a new certificate
+  both connections            "has changed"; 0 bytes; the app's sessions on the Pi-hole unchanged after 30 s each
+Replacement
+  dialog                      shows the certificate approved before and the one shown now; works after Update
+Forget certificate
+  after Update                saved without a test; "not trusted"; 0 bytes in 30 s; no fingerprint and no session stored
+Expired, not yet valid        both refused with their own words; no button to trust; 0 bytes
+Changed after it was looked at  save refused as changed; 0 bytes
+Certificate approved for another connection  refused; 0 bytes
+Reverse proxy with sign-in    without its credentials: asks to check Basic Auth. With them: works
+Wrong Pi-hole password over trusted HTTPS    reported as a refused password
+Redirect to another port      not followed; 0 bytes at the target. The message says that nothing answers (PHC-104)
+HTTP                          warning on the form; stronger line for a public name; "Not encrypted" in the list
+Two Pi-holes                  polling continues (24 requests in 30 s); disable and enable changed only the one named
+No crash of the new app in the system log at the end of the second run.
+
+Not tried: Android 7, a physical phone, public certificate authorities, rule changes on the emulator, TalkBack.
+
+Runs that did not count: a script that stopped before its check (forgotten import, missing path, a screen other than the
+one expected, settings closed again by the script), and one check of "approved for another connection" in which nothing
+had been approved. Each was corrected and run again.

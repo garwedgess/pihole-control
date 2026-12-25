@@ -64,7 +64,7 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-045](../audit/13-findings-register.md#phc-045) | P2 | CI does not run on pull requests or check formatting | Accepted | `93171b2`, `973acf5` | Accepted by the owner with documented limitations |
 | [PHC-046](../audit/13-findings-register.md#phc-046) | P2 | Connection status wording and delayed deletion mislead | Open | – | – |
 | [PHC-047](../audit/13-findings-register.md#phc-047) | P2 | The password field allows keyboard suggestions | Open | – | – |
-| [PHC-048](../audit/13-findings-register.md#phc-048) | P2 | Clear-text HTTP is allowed for every host without a warning | Implemented | `7e55729` | Awaiting review |
+| [PHC-048](../audit/13-findings-register.md#phc-048) | P2 | Clear-text HTTP is allowed for every host without a warning | Verified | `7e55729` | Awaiting review |
 | [PHC-049](../audit/13-findings-register.md#phc-049) | P2 | A LAN with no internet may be treated as offline | Partially resolved | `5a1c40e` | Awaiting review |
 | [PHC-050](../audit/13-findings-register.md#phc-050) | P3 | Hard-coded English text, no translations | Open | – | – |
 | [PHC-051](../audit/13-findings-register.md#phc-051) | P3 | Side effects can be lost | Open | – | – |
@@ -356,3 +356,4 @@ Not in the audit. Not fixed unless a commit is named. Severities are proposals.
 | PHC-101 | P3 | A save that had happened was reported as failed when the cleanup check after it failed | Verified (`e043978`) |
 | PHC-102 | P3 | Deleting an old clear-text password leaves an empty password, without a confirmation or a note | Open |
 | PHC-103 | P2 | A redirect from HTTPS to HTTP on the same port, or to another path of the same server, was followed with the session | Verified (`50586da`) |
+| PHC-104 | P3 | A redirect that the app refuses is reported as "nothing answers at this address" | Open |

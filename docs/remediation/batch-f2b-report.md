@@ -72,10 +72,16 @@ through the system store and **not** compatibility with public authorities.
 | Another connection without the choice: its password is not sent | Executed, passed |
 | The Pi-hole's own certificate approved; fingerprint equals the file on the Pi-hole | Executed, passed |
 | Replacement shown beside the one approved before, approved, works | Executed, passed |
-| Sending stops after the Pi-hole made a new certificate | **Incomplete**: the test script failed. Covered by unit tests only |
-| Forget certificate; expired; not yet valid; changed after it was looked at; approval of another connection | Not run yet |
-| Reverse proxy with its own sign-in; wrong password over HTTPS; redirect | Not run yet |
-| HTTP warnings; polling, blocking and rules with several Pi-holes | Not run yet |
+| Sending stops after the Pi-hole made a new certificate: 0 bytes, no new session | Executed, passed |
+| Forget certificate: saved, then 0 bytes | Executed, passed |
+| Expired and not yet valid: refused, cannot be approved, 0 bytes | Executed, passed |
+| Changed after it was looked at; approval of another connection: 0 bytes | Executed, passed |
+| Reverse proxy with its own sign-in; wrong password over HTTPS told apart | Executed, passed |
+| Redirect: not followed, 0 bytes at the target. The message misleads (PHC-104) | Executed, passed |
+| HTTP warnings; polling and blocking with two Pi-holes | Executed, passed |
+| Rule changes with the new build | Not run; unit tests only |
+
+[Evidence](evidence/batch-f2b-journeys.txt).
 
 **Tested APK:** built from `e2cca29`, signed with a throwaway key, SHA-256
 `0d4a109553a1709f1213be84c440b78073824fe6bcd988072b1d9650da3cbf48`.
@@ -106,7 +112,7 @@ through the system store and **not** compatibility with public authorities.
 
 Provisional, not a new audit: security 6 to 7, weighted total about 6.0 to 6.1 (audit 4.3).
 
-Before a release: acceptance of PHC-017 after an independent review and the remaining journeys; a physical phone; Android
+Before a release: acceptance of PHC-017 after an independent review; a physical phone; Android
 7 or a higher minimum version; a run of the hosted CI; the [release notes](release-notes-draft.md). Open findings by
 severity are in [register.json](register.json).
 
