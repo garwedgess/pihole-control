@@ -27,7 +27,7 @@
         <activity
             android:name=".presentation.splash.SplashActivity"
             android:exported="true"
-            android:theme="@style/Theme.PiHoleControl">
+            android:theme="@style/Theme.PiHoleControl.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
