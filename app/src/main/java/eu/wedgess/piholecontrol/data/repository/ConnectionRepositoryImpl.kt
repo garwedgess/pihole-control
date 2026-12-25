@@ -37,6 +37,11 @@ class ConnectionRepositoryImpl @Inject constructor(
             .distinctUntilChanged()
             .resultOf()
 
+    override suspend fun fetchEvery(): Result<List<ConnectionEntity>> =
+        withContext(dispatcherProvider.io) {
+            resultOf { connectionDao.fetchEvery() }
+        }
+
     override fun fetchActiveFlow(): Flow<Result<ConnectionEntity>> =
         connectionDao.fetchActiveFlow()
             .map { it ?: ConnectionEntity.default }

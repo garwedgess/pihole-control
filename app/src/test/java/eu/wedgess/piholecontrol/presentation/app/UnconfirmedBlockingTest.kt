@@ -26,7 +26,6 @@ import eu.wedgess.piholecontrol.domain.usecases.app.ChangeBlockingUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchAppInfoUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.FetchBlockingTargetsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
-import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
 import eu.wedgess.piholecontrol.fakes.notRefreshed
 import eu.wedgess.piholecontrol.fakes.refreshed
@@ -82,7 +81,7 @@ class UnconfirmedBlockingTest {
             fetchAppInfoUseCase = fetchAppInfoUseCase,
             fetchBlockingTargetsUseCase = FetchBlockingTargetsUseCase(
                 settingsRepository,
-                FetchAllConnectionsUseCase(connectionRepository)
+                connectionRepository
             ),
             changeBlockingUseCase = ChangeBlockingUseCase(statusRepository, mockk(relaxed = true)),
             setConnectionAsActiveUseCase = mockk(),

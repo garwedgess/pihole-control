@@ -1,8 +1,8 @@
 package eu.wedgess.piholecontrol.domain.usecases.app
 
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.repository.ConnectionRepository
 import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
-import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
 import eu.wedgess.piholecontrol.utils.extensions.resultOf
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -14,11 +14,11 @@ import javax.inject.Inject
  */
 class FetchBlockingTargetsUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
-    private val fetchAllConnectionsUseCase: FetchAllConnectionsUseCase
+    private val connectionRepository: ConnectionRepository
 ) {
     suspend operator fun invoke(selectedConnection: ConnectionEntity): Result<List<ConnectionEntity>> = resultOf {
         if (settingsRepository.changeStatusOnAllConnection().first()) {
-            fetchAllConnectionsUseCase().first().getOrThrow().filterNot { it.isDeleted }
+            connectionRepository.fetchEvery().getOrThrow().filterNot { it.isDeleted }
         } else {
             listOf(selectedConnection)
         }

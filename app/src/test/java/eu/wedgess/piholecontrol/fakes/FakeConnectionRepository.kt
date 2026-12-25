@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import java.util.UUID
@@ -30,6 +31,8 @@ class FakeConnectionRepository(vararg connections: ConnectionEntity) : Connectio
         listGate.await()
         if (isListUnreadable) Result.failure(IOException("The list cannot be read")) else Result.success(it)
     }
+
+    override suspend fun fetchEvery(): Result<List<ConnectionEntity>> = fetchAll().first()
 
     override fun fetchActiveFlow(): Flow<Result<ConnectionEntity>> =
         combine(activeConnectionId, storedConnections) { id, _ -> find(id) }.distinctUntilChanged()

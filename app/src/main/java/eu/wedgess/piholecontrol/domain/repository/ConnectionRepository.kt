@@ -7,6 +7,9 @@ import java.util.UUID
 interface ConnectionRepository {
     suspend fun insert(connection: ConnectionEntity, sessionId: String): Result<Unit>
     fun fetchAll(): Flow<Result<List<ConnectionEntity>>>
+
+    /** Unlike [fetchAll], which leaves a damaged connection out, this fails when one of them cannot be read. */
+    suspend fun fetchEvery(): Result<List<ConnectionEntity>>
     fun fetchActiveFlow(): Flow<Result<ConnectionEntity>>
     suspend fun checkHasConnections(): Result<Boolean>
     suspend fun fetchById(id: UUID): Result<ConnectionEntity>

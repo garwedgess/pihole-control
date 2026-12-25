@@ -151,6 +151,16 @@ class TwoPiHoles : ExternalResource() {
         inMemoryDatabase.driver.close()
     }
 
+    /** A row as a damaged database could hold it: listed, and not to be decoded. */
+    fun addUnreadableConnection() {
+        inMemoryDatabase.driver.execute(
+            null,
+            "INSERT INTO Connection (Id, Name, Protocol, Host, Port, Password) " +
+                "VALUES ('damaged', 'x', 'http', 'h', 80, 'p')",
+            0
+        )
+    }
+
     fun select(piHole: ManagedPiHole) = connectionDao.setActive(piHole.connection.id)
 
     fun edit(connection: ConnectionEntity) = runBlocking { connections.edit(connection) }

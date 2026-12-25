@@ -57,6 +57,11 @@ class ConnectionDao(
 
     fun fetchAll(): List<ConnectionEntity> = read { entities(queries.selectIds().executeAsList()) }
 
+    /** Every stored connection, or a failure when one of them cannot be read: for changes that must reach all. */
+    fun fetchEvery(): List<ConnectionEntity> = read {
+        queries.selectIds().executeAsList().map { checkNotNull(storedRow(UUID.fromString(it))).toEntity(cipher) }
+    }
+
     fun fetchAllAsFlow(): Flow<List<ConnectionEntity>> = observe {
         queries.selectIds().asFlow().mapToList(dispatcherProvider.io).map(::entities)
     }
