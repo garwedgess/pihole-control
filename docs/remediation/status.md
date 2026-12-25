@@ -9,7 +9,7 @@ The audit in [docs/audit](../audit/13-findings-register.md) does not change. Thi
 | Work branch | `feature/audit-remediation` |
 | Release verdict | **HOLD** |
 
-For tools: [register.json](register.json). [Owner decisions](owner-decisions.md). Reviews: [Batch A](acceptance-review.md), [Batch B](batch-b-acceptance.md), [Batch C](batch-c-acceptance.md), [Batch D](batch-d-acceptance.md), [Batch E](batch-e-acceptance.md). [Batch F1](batch-f1-acceptance.md), [Batch F2a](batch-f2a-acceptance.md). Latest report: [PA-1 acceptance and consolidation](pa-1-acceptance.md).
+For tools: [register.json](register.json). [Owner decisions](owner-decisions.md). Reviews: [Batch A](acceptance-review.md), [Batch B](batch-b-acceptance.md), [Batch C](batch-c-acceptance.md), [Batch D](batch-d-acceptance.md), [Batch E](batch-e-acceptance.md). [Batch F1](batch-f1-acceptance.md), [Batch F2a](batch-f2a-acceptance.md). Latest report: [PA-1 acceptance and consolidation](pa-1-acceptance.md). Current work: [PA-2/3 reassessment](pa-2-3-reassessment.md).
 
 Statuses: **Open** → **Partially resolved** (part of the finding remains) → **Implemented** (code and tests are in) → **Verified** (also seen in the running app or build) → **Accepted** (by the owner). **Deferred** means postponed on purpose.
 
@@ -33,7 +33,7 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-014](../audit/13-findings-register.md#phc-014) | P1 | A rule can be saved with no group, so it applies to nobody | Accepted | `7a02571`, `53e5486` | Accepted by the owner with documented limitations |
 | [PHC-015](../audit/13-findings-register.md#phc-015) | P1 | Offline, a newly selected instance shows the previous instance's data | Accepted | `5e50b14`, `05b3595`, `5a1c40e` | Accepted by the owner with documented limitations |
 | [PHC-016](../audit/13-findings-register.md#phc-016) | P1 | Pi-hole and proxy passwords are stored in clear text | Accepted | `ccfdb68`, `af23806`, `10b0c34`, `282f911` | Accepted by the owner with documented limitations |
-| [PHC-017](../audit/13-findings-register.md#phc-017) | P1 | "Trust all certificates" removes all protection from HTTPS | Verified | `7e55729`, `50586da`, `0149076`, `e2cca29`, `7b2910c`, `9c1dd71` | Independent review: accepted with documented limitations. Awaiting the owner |
+| [PHC-017](../audit/13-findings-register.md#phc-017) | P1 | "Trust all certificates" removes all protection from HTTPS | Accepted | `7e55729`, `50586da`, `0149076`, `e2cca29`, `7b2910c`, `9c1dd71` | Accepted by the owner with documented limitations |
 | [PHC-018](../audit/13-findings-register.md#phc-018) | P1 | The coverage report measures 135 lines, so coverage is unknown to CI | Accepted | `6be73e9`, `76e2fa2` | Accepted by the owner with documented limitations |
 | [PHC-019](../audit/13-findings-register.md#phc-019) | P2 | Back does not go back: Settings and tabs intercept it, and tabs stack up | Open | – | – |
 | [PHC-020](../audit/13-findings-register.md#phc-020) | P2 | Rotation discards unsaved connection edits; process death loses all form and filter state | Partially resolved | `712992e` | Awaiting review |

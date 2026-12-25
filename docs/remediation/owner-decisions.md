@@ -2,6 +2,17 @@
 
 Decisions about findings and the order of work, newest first. The audit itself does not change.
 
+## 25 December 2026, PA-2/3 authorised
+
+| Subject | Decision |
+|---|---|
+| PA-1 | **Accepted** with its documented limitations |
+| PHC-017 | **Accepted** with its documented limitations |
+| PA-2/3 | Authorised as one phase in four batches (architecture; lifecycle and state; tests and coverage; integration and feature readiness), without approval between them while their criteria are met and no significant new risk appears. Progress report after each. Independent acceptance review at the end, then stop |
+| PA-5 | Roadmap only. No features |
+| Physical device | Stays a release requirement, arranged by the owner. Does not block PA-2/3 |
+| Release verdict | Stays **HOLD**. Nothing is pushed, merged, published or released |
+
 ## 25 December 2026, before the F2b acceptance review
 
 | Subject | Decision |

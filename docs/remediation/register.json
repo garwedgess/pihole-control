@@ -18,8 +18,7 @@
       "Accepted": 3
     },
     "P1": {
-      "Accepted": 14,
-      "Verified": 1
+      "Accepted": 15
     },
     "P2": {
       "Open": 17,
@@ -265,7 +264,7 @@
       "severity": "P1",
       "title": "\"Trust all certificates\" removes all protection from HTTPS",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "7e55729",
         "50586da",
@@ -276,7 +275,7 @@
       ],
       "remaining": "Android 7 as recorded in the PA-1 report; physical phones, hardware key stores, public certificate authorities, certificate transparency and TalkBack were not tried. A request already past the check can finish after trust is taken away",
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-018",
