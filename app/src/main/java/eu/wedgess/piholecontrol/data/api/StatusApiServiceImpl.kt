@@ -1,7 +1,6 @@
 package eu.wedgess.piholecontrol.data.api
 
 import eu.wedgess.piholecontrol.data.model.requests.PiHoleStatusRequestData
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleStatusResponseData
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
@@ -19,13 +18,13 @@ class StatusApiServiceImpl @Inject constructor(
 
     override suspend fun fetchStatus(
         activeMiHole: ConnectionEntity
-    ): PiHoleApiResult<PiHoleStatusResponseData> {
+    ): Result<PiHoleStatusResponseData> {
         return requestExecutor.execute(activeMiHole, STATUS_ENDPOINT)
     }
 
     override suspend fun enableAdBlocking(
         activeMiHole: ConnectionEntity
-    ): PiHoleApiResult<PiHoleStatusResponseData> {
+    ): Result<PiHoleStatusResponseData> {
         return requestExecutor.execute(activeMiHole, STATUS_ENDPOINT) {
             method = HttpMethod.Post
             contentType(ContentType.Application.Json)
@@ -41,7 +40,7 @@ class StatusApiServiceImpl @Inject constructor(
     override suspend fun disableAdBlocking(
         activeMiHole: ConnectionEntity,
         duration: Duration
-    ): PiHoleApiResult<PiHoleStatusResponseData> {
+    ): Result<PiHoleStatusResponseData> {
         return requestExecutor.execute(activeMiHole, STATUS_ENDPOINT) {
             method = HttpMethod.Post
             contentType(ContentType.Application.Json)

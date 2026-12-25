@@ -27,7 +27,7 @@ import eu.wedgess.piholecontrol.domain.usecases.app.FetchBlockingTargetsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
 import eu.wedgess.piholecontrol.fakes.refreshed
-import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
+import eu.wedgess.piholecontrol.domain.model.PiHoleAppInfo
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.AppDialogs
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.DISABLE_HOURS_TAG
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.DISABLE_MINUTES_TAG

@@ -1,5 +1,6 @@
 package eu.wedgess.piholecontrol.presentation.common.components
 
+import eu.wedgess.piholecontrol.presentation.logs.extensions.label
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
+import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
 @Composable
@@ -118,7 +119,7 @@ private fun RadioGroupPreview() {
         RadioGroup(
             itemsList = LogEntryStatus.entries,
             selectedItem = LogEntryStatus.ALL,
-            labelFormatter = { it.uiText.asString() },
+            labelFormatter = { it.label.asString() },
             onItemClick = {}
         )
     }

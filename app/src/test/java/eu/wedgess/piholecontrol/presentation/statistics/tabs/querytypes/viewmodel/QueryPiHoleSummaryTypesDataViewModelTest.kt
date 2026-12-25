@@ -11,13 +11,12 @@ import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
-import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.QueryTypeChartData
+import eu.wedgess.piholecontrol.domain.model.QueryTypeEntity
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.querytypes.QueryTypesContract
 import eu.wedgess.piholecontrol.utils.UiText
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.impl.annotations.RelaxedMockK
-import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -80,12 +79,12 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
         runTest {
             // Given
             val queryTypeChartDataList = listOf(
-                QueryTypeChartData(
-                    title = "Query Type 1",
+                QueryTypeEntity(
+                    type = "Query Type 1",
                     percentage = 59.643f
                 ),
-                QueryTypeChartData(
-                    title = "Query Type 2",
+                QueryTypeEntity(
+                    type = "Query Type 2",
                     percentage = 40.433f
                 )
             )
@@ -152,14 +151,8 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
         runTest {
             // Given
             val queryTypeChartDataList = listOf(
-                mockk<QueryTypeChartData>(relaxed = true) {
-                    coEvery { title } returns "Query Type 1"
-                    coEvery { percentage } returns 60f
-                },
-                mockk<QueryTypeChartData>(relaxed = true) {
-                    coEvery { title } returns "Query Type 2"
-                    coEvery { percentage } returns 40f
-                }
+                QueryTypeEntity("Query Type 1", 60f),
+                QueryTypeEntity("Query Type 2", 40f)
             )
             coEvery { fetchQueryTypesUseCase() } returns flowOf(refreshed(queryTypeChartDataList))
             viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)

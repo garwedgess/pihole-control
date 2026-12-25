@@ -2,7 +2,6 @@ package eu.wedgess.piholecontrol.data.api
 
 import eu.wedgess.piholecontrol.data.extensions.fetchBaseRequestInfo
 import eu.wedgess.piholecontrol.data.model.requests.PiHoleAuthPasswordRequestData
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleAuthSessionStatusResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleStatusResponseData
 import eu.wedgess.piholecontrol.data.network.tls.HttpClientProvider
@@ -22,7 +21,7 @@ class AuthApiServiceImpl @Inject constructor(private val httpClients: HttpClient
     override suspend fun generateSessionId(
         connection: ConnectionEntity,
         beforeSending: () -> Unit
-    ): PiHoleApiResult<PiHoleAuthSessionStatusResponseData> {
+    ): Result<PiHoleAuthSessionStatusResponseData> {
         return apiResult<PiHoleAuthSessionStatusResponseData> {
             val client = clientFor(connection)
             beforeSending()
@@ -38,14 +37,14 @@ class AuthApiServiceImpl @Inject constructor(private val httpClients: HttpClient
     override suspend fun fetchStatusWithSession(
         connection: ConnectionEntity,
         sessionId: String
-    ): PiHoleApiResult<PiHoleStatusResponseData> = apiResult {
+    ): Result<PiHoleStatusResponseData> = apiResult {
         clientFor(connection).request { fetchBaseRequestInfo(connection, STATUS_ENDPOINT, sessionId) }
     }
 
     override suspend fun endSession(
         connection: ConnectionEntity,
         sessionId: String
-    ): PiHoleApiResult<Unit> = apiResult {
+    ): Result<Unit> = apiResult {
         clientFor(connection).request {
             fetchBaseRequestInfo(connection, AUTH_ENDPOINT, sessionId)
             method = HttpMethod.Delete

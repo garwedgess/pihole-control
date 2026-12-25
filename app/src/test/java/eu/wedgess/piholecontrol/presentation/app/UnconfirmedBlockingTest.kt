@@ -29,7 +29,7 @@ import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUs
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
 import eu.wedgess.piholecontrol.fakes.notRefreshed
 import eu.wedgess.piholecontrol.fakes.refreshed
-import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
+import eu.wedgess.piholecontrol.domain.model.PiHoleAppInfo
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.AppDialogs
 import eu.wedgess.piholecontrol.presentation.app.viewmodel.AppViewModel
 import eu.wedgess.piholecontrol.presentation.common.components.CurrentConnectionStatus

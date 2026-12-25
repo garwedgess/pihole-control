@@ -6,11 +6,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchUpstreamDestinationsUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
-import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
+import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.UpstreamDestinationsChartData
+import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.toLegend
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.upstreams.UpstreamDestinationsContract
 import eu.wedgess.piholecontrol.utils.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +19,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import java.text.DecimalFormat
 import javax.inject.Inject
 
 @HiltViewModel
@@ -33,17 +33,12 @@ class UpstreamDestinationsViewModel @Inject constructor(
             destinations.toUIResult(
                 errorTitle = UiText.StringResource(R.string.upstream_destinations_error),
                 onRetry = fetchUpstreamDestinationsUseCase::retry
-            ) { chartData ->
+            ) { slices ->
+                val chartData = slices.map { UpstreamDestinationsChartData(it.destination, it.percentage) }
                 UIResult.Loaded(
                     UpstreamDestinationsContract.UiState(
                         donutChartDataCollection = DonutChartDataCollection(chartData),
-                        legendData = chartData.mapIndexed { index, destination ->
-                            LegendData(
-                                title = destination.title,
-                                subTitle = "${DecimalFormat("#.#").format(destination.percentage)}%",
-                                isSelected = selectedIndex == index
-                            )
-                        }
+                        legendData = chartData.toLegend(selectedIndex)
                     )
                 )
             }

@@ -4,7 +4,7 @@ import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.Refreshed
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
-import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
+import eu.wedgess.piholecontrol.domain.model.PiHoleAppInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import javax.inject.Inject

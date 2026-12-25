@@ -9,7 +9,7 @@ import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogsResponseData
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.repository.LogsRepository
 import eu.wedgess.piholecontrol.initThreeTen
-import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
+import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery

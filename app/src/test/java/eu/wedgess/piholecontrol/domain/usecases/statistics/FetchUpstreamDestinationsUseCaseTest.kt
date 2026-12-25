@@ -6,7 +6,6 @@ import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.model.UpstreamDestinationEntity
 import eu.wedgess.piholecontrol.domain.repository.StatisticsRepository
 import eu.wedgess.piholecontrol.fakes.TestPolling
-import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.UpstreamDestinationsChartData
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
@@ -30,7 +29,7 @@ class FetchUpstreamDestinationsUseCaseTest {
 
         assertThat(
             refreshed.lastSuccess?.value
-        ).isEqualTo(destinations.map { UpstreamDestinationsChartData(it.key, it.value) })
+        ).isEqualTo(destinations.map { UpstreamDestinationEntity(it.key, it.value) })
     }
 
     @Test

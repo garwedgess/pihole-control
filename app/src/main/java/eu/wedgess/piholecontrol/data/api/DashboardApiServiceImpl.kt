@@ -1,6 +1,5 @@
 package eu.wedgess.piholecontrol.data.api
 
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleClientsOverTimeResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleOverTimeResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleSummaryResponseData
@@ -14,19 +13,19 @@ class DashboardApiServiceImpl @Inject constructor(
 
     override suspend fun fetchStatusSummary(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleSummaryResponseData> {
+    ): Result<PiHoleSummaryResponseData> {
         return requestExecutor.execute(connection, SUMMARY_ENDPOINT)
     }
 
     override suspend fun fetchOverTimeData10Minutes(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleOverTimeResponseData> {
+    ): Result<PiHoleOverTimeResponseData> {
         return requestExecutor.execute(connection, OVERTIME_DATA_ENDPOINT)
     }
 
     override suspend fun fetchOverTimeDataClients(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleClientsOverTimeResponseData> {
+    ): Result<PiHoleClientsOverTimeResponseData> {
         return requestExecutor.execute(connection, CLIENTS_OVERTIME_DATA_ENDPOINT)
     }
 

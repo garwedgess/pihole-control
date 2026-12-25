@@ -1,6 +1,5 @@
 package eu.wedgess.piholecontrol.data.api
 
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleQueryTypesResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopClientsCombinedResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopQueriesCombinedResponseData
@@ -10,17 +9,17 @@ import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 interface StatisticsApiService {
     suspend fun fetchQueryTypes(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleQueryTypesResponseData>
+    ): Result<PiHoleQueryTypesResponseData>
 
     suspend fun fetchUpstreams(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleUpstreamsResponseData>
+    ): Result<PiHoleUpstreamsResponseData>
 
     suspend fun fetchTopCombinedQueries(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleTopQueriesCombinedResponseData>
+    ): Result<PiHoleTopQueriesCombinedResponseData>
 
     suspend fun fetchTopCombinedClients(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleTopClientsCombinedResponseData>
+    ): Result<PiHoleTopClientsCombinedResponseData>
 }

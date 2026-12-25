@@ -10,7 +10,7 @@ import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.UnexpectedAnswer
 import eu.wedgess.piholecontrol.domain.model.QueryLog
 import eu.wedgess.piholecontrol.domain.repository.LogsRepository
-import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
+import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
 import kotlinx.coroutines.withContext
 

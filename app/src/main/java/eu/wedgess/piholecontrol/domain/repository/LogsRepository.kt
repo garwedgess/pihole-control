@@ -3,7 +3,7 @@ package eu.wedgess.piholecontrol.domain.repository
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.LogFilterSuggestionsEntity
 import eu.wedgess.piholecontrol.domain.model.QueryLog
-import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
+import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 
 interface LogsRepository {
     suspend fun fetchLogs(

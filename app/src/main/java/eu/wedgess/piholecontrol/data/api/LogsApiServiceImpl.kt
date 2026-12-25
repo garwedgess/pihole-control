@@ -1,6 +1,5 @@
 package eu.wedgess.piholecontrol.data.api
 
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogSuggestionsResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogsResponseData
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
@@ -21,7 +20,7 @@ class LogsApiServiceImpl @Inject constructor(
         advancedStatus: String?,
         from: Long?,
         until: Long?
-    ): PiHoleApiResult<PiHoleLogsResponseData> {
+    ): Result<PiHoleLogsResponseData> {
         return requestExecutor.execute(connection, QUERIES_ENDPOINT) {
             url {
                 parameters.append(PARAM_LENGTH, limit.toString())
@@ -38,7 +37,7 @@ class LogsApiServiceImpl @Inject constructor(
 
     override suspend fun fetchLogFilterSuggestions(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleLogSuggestionsResponseData> {
+    ): Result<PiHoleLogSuggestionsResponseData> {
         return requestExecutor.execute(connection, QUERIE_SUGGESTIONS_ENDPOINT)
     }
 

@@ -18,7 +18,7 @@ import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.app.AppContract
 import eu.wedgess.piholecontrol.presentation.app.model.AppBarState
 import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
-import eu.wedgess.piholecontrol.presentation.app.model.PiHoleAppInfo
+import eu.wedgess.piholecontrol.domain.model.PiHoleAppInfo
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify

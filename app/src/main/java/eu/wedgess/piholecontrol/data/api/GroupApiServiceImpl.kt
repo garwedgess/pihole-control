@@ -1,6 +1,5 @@
 package eu.wedgess.piholecontrol.data.api
 
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleGroupsResponseData
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
@@ -12,7 +11,7 @@ class GroupApiServiceImpl @Inject constructor(
 
     override suspend fun fetchAllGroups(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleGroupsResponseData> {
+    ): Result<PiHoleGroupsResponseData> {
         return requestExecutor.execute(connection, GROUPS_ENDPOINT)
     }
 

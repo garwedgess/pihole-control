@@ -6,11 +6,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchQueryTypesUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
-import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
+import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.QueryTypeChartData
+import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.toLegend
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.querytypes.QueryTypesContract
 import eu.wedgess.piholecontrol.utils.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +19,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import java.text.DecimalFormat
 import javax.inject.Inject
 
 @HiltViewModel
@@ -33,17 +33,12 @@ class QueryTypesViewModel @Inject constructor(
             queryTypes.toUIResult(
                 errorTitle = UiText.StringResource(R.string.query_types_error),
                 onRetry = fetchQueryTypesUseCase::retry
-            ) { chartData ->
+            ) { slices ->
+                val chartData = slices.map { QueryTypeChartData(it.type, it.percentage) }
                 UIResult.Loaded(
                     QueryTypesContract.UiState(
                         donutChartDataCollection = DonutChartDataCollection(chartData),
-                        legendData = chartData.mapIndexed { index, queryType ->
-                            LegendData(
-                                title = queryType.title,
-                                subTitle = "${DecimalFormat("#.#").format(queryType.percentage)}%",
-                                isSelected = selectedIndex == index
-                            )
-                        }
+                        legendData = chartData.toLegend(selectedIndex)
                     )
                 )
             }

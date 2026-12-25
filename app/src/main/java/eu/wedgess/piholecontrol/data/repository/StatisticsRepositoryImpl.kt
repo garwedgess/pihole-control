@@ -3,7 +3,6 @@ package eu.wedgess.piholecontrol.data.repository
 import eu.wedgess.piholecontrol.data.api.StatisticsApiService
 import eu.wedgess.piholecontrol.data.mappers.toEntity
 import eu.wedgess.piholecontrol.data.mappers.toEntityList
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.QueryTypeEntity
 import eu.wedgess.piholecontrol.domain.model.TopClientQueriesEntity
@@ -20,7 +19,7 @@ class StatisticsRepositoryImpl(
 
     override suspend fun fetchQueryTypes(
         activeConnection: ConnectionEntity
-    ): PiHoleApiResult<List<QueryTypeEntity>> =
+    ): Result<List<QueryTypeEntity>> =
         withContext(dispatcherProvider.io) {
             statisticsApiService.fetchQueryTypes(activeConnection)
                 .mapCatching { it.toEntityList() }
@@ -28,7 +27,7 @@ class StatisticsRepositoryImpl(
 
     override suspend fun fetchUpstreamDestinations(
         activeConnection: ConnectionEntity
-    ): PiHoleApiResult<List<UpstreamDestinationEntity>> =
+    ): Result<List<UpstreamDestinationEntity>> =
         withContext(dispatcherProvider.io) {
             statisticsApiService.fetchUpstreams(activeConnection).mapCatching {
                 it.combinedUpstreamPercentages.toEntityList()
@@ -37,7 +36,7 @@ class StatisticsRepositoryImpl(
 
     override suspend fun fetchTopQueries(
         activeConnection: ConnectionEntity
-    ): PiHoleApiResult<TopQueriesEntity> =
+    ): Result<TopQueriesEntity> =
         withContext(dispatcherProvider.io) {
             statisticsApiService.fetchTopCombinedQueries(activeConnection).mapCatching {
                 it.toEntity()
@@ -46,7 +45,7 @@ class StatisticsRepositoryImpl(
 
     override suspend fun fetchTopClients(
         activeConnection: ConnectionEntity
-    ): PiHoleApiResult<TopClientQueriesEntity> =
+    ): Result<TopClientQueriesEntity> =
         withContext(dispatcherProvider.io) {
             statisticsApiService.fetchTopCombinedClients(activeConnection).mapCatching {
                 it.toEntity()

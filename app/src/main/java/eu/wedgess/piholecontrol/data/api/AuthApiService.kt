@@ -1,6 +1,5 @@
 package eu.wedgess.piholecontrol.data.api
 
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleAuthSessionStatusResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleStatusResponseData
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
@@ -11,14 +10,14 @@ interface AuthApiService {
     suspend fun generateSessionId(
         connection: ConnectionEntity,
         beforeSending: () -> Unit = {}
-    ): PiHoleApiResult<PiHoleAuthSessionStatusResponseData>
+    ): Result<PiHoleAuthSessionStatusResponseData>
 
     /** Reads whether blocking is on, which only a Pi-hole can answer. */
     suspend fun fetchStatusWithSession(
         connection: ConnectionEntity,
         sessionId: String
-    ): PiHoleApiResult<PiHoleStatusResponseData>
+    ): Result<PiHoleStatusResponseData>
 
     /** Ends [sessionId], and no other session. */
-    suspend fun endSession(connection: ConnectionEntity, sessionId: String): PiHoleApiResult<Unit>
+    suspend fun endSession(connection: ConnectionEntity, sessionId: String): Result<Unit>
 }

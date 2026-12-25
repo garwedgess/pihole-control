@@ -3,7 +3,6 @@ package eu.wedgess.piholecontrol.data.api
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType
 import eu.wedgess.piholecontrol.data.model.requests.PiHoleAddFilterRuleRequestData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleAddFilterRuleResponseData
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleFilterRulesResponseData
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.data.utils.fitsInPathSegment
@@ -23,7 +22,7 @@ class FilterRulesApiServiceImpl @Inject constructor(
     override suspend fun fetchFilterRules(
         connection: ConnectionEntity,
         ruleType: PiHoleFilterRuleType
-    ): PiHoleApiResult<PiHoleFilterRulesResponseData> {
+    ): Result<PiHoleFilterRulesResponseData> {
         val path = when (ruleType) {
             PiHoleFilterRuleType.ALLOW, PiHoleFilterRuleType.REGEX_ALLOW ->
                 FILTER_RULES_ALLOW_ENDPOINT
@@ -38,7 +37,7 @@ class FilterRulesApiServiceImpl @Inject constructor(
         connection: ConnectionEntity,
         body: PiHoleAddFilterRuleRequestData,
         ruleType: PiHoleFilterRuleType
-    ): PiHoleApiResult<PiHoleAddFilterRuleResponseData> {
+    ): Result<PiHoleAddFilterRuleResponseData> {
         return requestExecutor.execute(connection, ruleType.path()) {
             method = HttpMethod.Post
             contentType(ContentType.Application.Json)
@@ -50,7 +49,7 @@ class FilterRulesApiServiceImpl @Inject constructor(
         connection: ConnectionEntity,
         domainRule: String,
         ruleType: PiHoleFilterRuleType
-    ): PiHoleApiResult<Unit> {
+    ): Result<Unit> {
         if (!domainRule.fitsInPathSegment()) return Result.failure(RuleNotChangeable())
         return requestExecutor.execute(connection, "${ruleType.path()}/${domainRule.toPathSegment()}") {
             method = HttpMethod.Delete
@@ -62,7 +61,7 @@ class FilterRulesApiServiceImpl @Inject constructor(
         domainRule: String,
         body: PiHoleAddFilterRuleRequestData,
         ruleType: PiHoleFilterRuleType
-    ): PiHoleApiResult<PiHoleAddFilterRuleResponseData> {
+    ): Result<PiHoleAddFilterRuleResponseData> {
         if (!domainRule.fitsInPathSegment()) return Result.failure(RuleNotChangeable())
         return requestExecutor.execute(connection, "${ruleType.path()}/${domainRule.toPathSegment()}") {
             method = HttpMethod.Put

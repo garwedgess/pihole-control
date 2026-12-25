@@ -1,8 +1,4 @@
-package eu.wedgess.piholecontrol.presentation.app.model
-
-import eu.wedgess.piholecontrol.domain.model.BlockingStatus
-import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import eu.wedgess.piholecontrol.domain.model.Refreshed
+package eu.wedgess.piholecontrol.domain.model
 
 data class PiHoleAppInfo(
     val currentConnection: ConnectionEntity,

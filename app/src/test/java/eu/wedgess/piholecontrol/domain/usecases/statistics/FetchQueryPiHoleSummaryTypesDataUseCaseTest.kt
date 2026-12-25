@@ -6,7 +6,6 @@ import eu.wedgess.piholecontrol.domain.model.QueryTypeEntity
 import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.repository.StatisticsRepository
 import eu.wedgess.piholecontrol.fakes.TestPolling
-import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.QueryTypeChartData
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.flow.first
@@ -28,7 +27,7 @@ class FetchQueryPiHoleSummaryTypesDataUseCaseTest {
 
         val refreshed = target().first { it.lastSuccess != null }
 
-        assertThat(refreshed.lastSuccess?.value).isEqualTo(queryTypes.map { QueryTypeChartData(it.key, it.value) })
+        assertThat(refreshed.lastSuccess?.value).isEqualTo(queryTypes.map { QueryTypeEntity(it.key, it.value) })
     }
 
     @Test

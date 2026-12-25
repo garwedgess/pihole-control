@@ -1,6 +1,6 @@
 package eu.wedgess.piholecontrol.domain.model
 
-import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
+import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 
 /** Which queries to show. Null and "ALL" both mean that something does not matter. */
 data class LogsRequest(

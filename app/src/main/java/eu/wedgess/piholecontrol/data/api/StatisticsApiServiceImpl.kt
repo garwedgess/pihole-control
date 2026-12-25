@@ -1,7 +1,6 @@
 package eu.wedgess.piholecontrol.data.api
 
 import eu.wedgess.piholecontrol.data.model.enums.TopQueriesType
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleQueryTypesResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopClientsCombinedResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopClientsResponseData
@@ -21,19 +20,19 @@ class StatisticsApiServiceImpl @Inject constructor(
 
     override suspend fun fetchQueryTypes(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleQueryTypesResponseData> {
+    ): Result<PiHoleQueryTypesResponseData> {
         return requestExecutor.execute(connection, QUERY_TYPES_ENDPOINT)
     }
 
     override suspend fun fetchUpstreams(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleUpstreamsResponseData> {
+    ): Result<PiHoleUpstreamsResponseData> {
         return requestExecutor.execute(connection, UPSTREAM_ENDPOINT)
     }
 
     override suspend fun fetchTopCombinedQueries(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleTopQueriesCombinedResponseData> {
+    ): Result<PiHoleTopQueriesCombinedResponseData> {
         return supervisorScope {
             val permittedDeferred =
                 async { fetchTopQueries(connection, type = TopQueriesType.Permitted) }
@@ -46,7 +45,7 @@ class StatisticsApiServiceImpl @Inject constructor(
                 onSuccess = { permitted ->
                     blockedResult.fold(
                         onSuccess = { blocked ->
-                            PiHoleApiResult.success(
+                            Result.success(
                                 PiHoleTopQueriesCombinedResponseData(
                                     permitted = permitted.domains,
                                     blocked = blocked.domains
@@ -54,12 +53,12 @@ class StatisticsApiServiceImpl @Inject constructor(
                             )
                         },
                         onFailure = { blockedError ->
-                            PiHoleApiResult.failure(blockedError)
+                            Result.failure(blockedError)
                         }
                     )
                 },
                 onFailure = { permittedError ->
-                    PiHoleApiResult.failure(permittedError)
+                    Result.failure(permittedError)
                 }
             )
         }
@@ -68,7 +67,7 @@ class StatisticsApiServiceImpl @Inject constructor(
     private suspend fun fetchTopQueries(
         connection: ConnectionEntity,
         type: TopQueriesType
-    ): PiHoleApiResult<PiHoleTopQueriesResponseData> {
+    ): Result<PiHoleTopQueriesResponseData> {
         return requestExecutor.execute(connection, TOP_DOMAINS_ENDPOINT) {
             if (type == TopQueriesType.Blocked) {
                 parameter("blocked", true)
@@ -78,7 +77,7 @@ class StatisticsApiServiceImpl @Inject constructor(
 
     override suspend fun fetchTopCombinedClients(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleTopClientsCombinedResponseData> {
+    ): Result<PiHoleTopClientsCombinedResponseData> {
         return supervisorScope {
             val permittedDeferred =
                 async { fetchTopClients(connection, type = TopQueriesType.Permitted) }
@@ -91,7 +90,7 @@ class StatisticsApiServiceImpl @Inject constructor(
                 onSuccess = { permitted ->
                     blockedResult.fold(
                         onSuccess = { blocked ->
-                            PiHoleApiResult.success(
+                            Result.success(
                                 PiHoleTopClientsCombinedResponseData(
                                     all = permitted.clients,
                                     blocked = blocked.clients
@@ -99,12 +98,12 @@ class StatisticsApiServiceImpl @Inject constructor(
                             )
                         },
                         onFailure = { blockedError ->
-                            PiHoleApiResult.failure(blockedError)
+                            Result.failure(blockedError)
                         }
                     )
                 },
                 onFailure = { permittedError ->
-                    PiHoleApiResult.failure(permittedError)
+                    Result.failure(permittedError)
                 }
             )
         }
@@ -113,7 +112,7 @@ class StatisticsApiServiceImpl @Inject constructor(
     private suspend fun fetchTopClients(
         connection: ConnectionEntity,
         type: TopQueriesType
-    ): PiHoleApiResult<PiHoleTopClientsResponseData> {
+    ): Result<PiHoleTopClientsResponseData> {
         return requestExecutor.execute(connection, TOP_CLIENTS_ENDPOINT) {
             if (type == TopQueriesType.Blocked) {
                 parameter("blocked", true)
