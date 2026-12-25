@@ -34,6 +34,12 @@ class FakeConnectionRepository(vararg connections: ConnectionEntity) : Connectio
 
     override suspend fun fetchEvery(): Result<List<ConnectionEntity>> = fetchAll().first()
 
+    val unreadable = MutableStateFlow(0)
+
+    override fun countUnreadable(): Flow<Result<Int>> = unreadable.map { Result.success(it) }
+
+    override suspend fun deleteUnreadable(): Result<Unit> = Result.success(unreadable.run { value = 0 })
+
     override fun fetchActiveFlow(): Flow<Result<ConnectionEntity>> =
         combine(activeConnectionId, storedConnections) { id, _ -> find(id) }.distinctUntilChanged()
 

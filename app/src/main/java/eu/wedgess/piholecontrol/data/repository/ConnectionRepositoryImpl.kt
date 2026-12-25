@@ -42,6 +42,15 @@ class ConnectionRepositoryImpl @Inject constructor(
             resultOf { connectionDao.fetchEvery() }
         }
 
+    override fun countUnreadable(): Flow<Result<Int>> =
+        connectionDao.countUnreadableAsFlow()
+            .distinctUntilChanged()
+            .resultOf()
+
+    override suspend fun deleteUnreadable(): Result<Unit> = withContext(dispatcherProvider.io) {
+        resultOf { connectionDao.deleteUnreadable() }
+    }
+
     override fun fetchActiveFlow(): Flow<Result<ConnectionEntity>> =
         connectionDao.fetchActiveFlow()
             .map { it ?: ConnectionEntity.default }

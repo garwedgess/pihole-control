@@ -53,6 +53,10 @@ SELECT COUNT(*) != 0 FROM Connection;
 delete:
 DELETE FROM Connection WHERE Id = :id;
 
+-- For a row that cannot be read, whose Id may not even be a UUID.
+deleteByStoredId:
+DELETE FROM Connection WHERE CAST(Id AS TEXT) = :id;
+
 markAsDeleted:
 UPDATE Connection
 SET IsDeleted = 1

@@ -10,6 +10,11 @@ interface ConnectionRepository {
 
     /** Unlike [fetchAll], which leaves a damaged connection out, this fails when one of them cannot be read. */
     suspend fun fetchEvery(): Result<List<ConnectionEntity>>
+
+    /** How many stored connections are damaged. No other function returns them. */
+    fun countUnreadable(): Flow<Result<Int>>
+
+    suspend fun deleteUnreadable(): Result<Unit>
     fun fetchActiveFlow(): Flow<Result<ConnectionEntity>>
     suspend fun checkHasConnections(): Result<Boolean>
     suspend fun fetchById(id: UUID): Result<ConnectionEntity>

@@ -415,4 +415,23 @@ class ConnectionDaoTest {
         assertThat(dao.needsCertificateReview(checked)).isFalse()
         dao.completeCertificateReview(checked)
     }
+
+    @Test
+    fun `a damaged row is left out, counted, and can be removed`() = runTest {
+        val sound = ConnectionEntity.default.copy(id = UUID.randomUUID(), name = "Sound")
+        val damaged = ConnectionEntity.default.copy(id = UUID.randomUUID(), name = "Damaged")
+        dao.insert(sound, sessionId = "")
+        dao.insert(damaged, sessionId = "")
+        driver.execute(null, "UPDATE Connection SET Id = 'not an id' WHERE Id = '${damaged.id}'", 0)
+
+        assertThat(dao.fetchAllAsFlow().first().map { it.name }).containsExactly("Sound")
+        assertThat(dao.countUnreadableAsFlow().first()).isEqualTo(1)
+
+        dao.deleteUnreadable()
+
+        assertThat(dao.countUnreadableAsFlow().first()).isEqualTo(0)
+        assertThat(dao.fetchEvery().map { it.name }).containsExactly("Sound")
+        // It was the selected one, so another is selected now.
+        assertThat(dao.fetchActive()?.name).isEqualTo("Sound")
+    }
 }

@@ -11,6 +11,7 @@ import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsU
 import eu.wedgess.piholecontrol.domain.usecases.connections.MarkConnectionForDeletionUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.SetConnectionAsActiveUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.UnMarkConnectionForDeletionUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.UnreadableConnectionsUseCase
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.connections.list.ConnectionsContract
@@ -18,6 +19,7 @@ import eu.wedgess.piholecontrol.utils.UiText
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,6 +56,10 @@ class ConnectionsViewModelTest {
     @RelaxedMockK
     private lateinit var unMarkConnectionForDeletionUseCase: UnMarkConnectionForDeletionUseCase
 
+    private val unreadableConnections = mockk<UnreadableConnectionsUseCase> {
+        every { count() } returns flowOf(0)
+    }
+
     private lateinit var viewModel: ConnectionsViewModel
 
     @Before
@@ -70,7 +76,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // Then
@@ -95,7 +102,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
             advanceUntilIdle()
 
@@ -120,7 +128,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
             advanceUntilIdle()
 
@@ -151,7 +160,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
             advanceUntilIdle()
 
@@ -179,7 +189,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -206,7 +217,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -228,7 +240,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -258,7 +271,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -284,7 +298,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -317,7 +332,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -354,7 +370,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -392,7 +409,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -432,7 +450,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -468,7 +487,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -503,7 +523,8 @@ class ConnectionsViewModelTest {
             setConnectionAsActiveUseCase,
             deleteConnectionMarkedForDeletionUseCase,
             markConnectionForDeletionUseCase,
-            unMarkConnectionForDeletionUseCase
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
         )
 
         viewModel.uiResult.test {
@@ -513,5 +534,44 @@ class ConnectionsViewModelTest {
             assertThat(error.subTitle).isEqualTo(UiText.StringResource(R.string.all_error_msg_unknown))
             cancelAndConsumeRemainingEvents()
         }
+    }
+
+    @Test
+    fun `damaged connections are reported when there is no other connection to show`() = runTest {
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyList()))
+        every { unreadableConnections.count() } returns flowOf(2)
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+
+        viewModel.uiResult.test {
+            advanceUntilIdle()
+            val loaded = expectMostRecentItem()
+            assertThat((loaded as UIResult.Loaded).data.unreadable).isEqualTo(2)
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `removing damaged connections is passed on`() = runTest {
+        coEvery { unreadableConnections.remove() } returns Result.success(Unit)
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+
+        viewModel.onEvent(ConnectionsContract.Event.RemoveUnreadableConnections)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { unreadableConnections.remove() }
     }
 }

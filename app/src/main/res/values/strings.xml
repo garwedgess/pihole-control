@@ -489,4 +489,11 @@
     <string name="connection_delete_old_failed_message">The old passwords could not be deleted. Try again.</string>
     <string name="not_deleted_title">Not all deleted</string>
     <string name="not_deleted_message">These were not confirmed as deleted from %1$s. Check the list.\n\n%2$s</string>
+    <plurals name="connections_unreadable">
+        <item quantity="one">%d saved connection is damaged and cannot be read.</item>
+        <item quantity="other">%d saved connections are damaged and cannot be read.</item>
+    </plurals>
+    <string name="connections_unreadable_remove">Remove damaged connections</string>
+    <string name="connections_unreadable_remove_message">What is saved of them, passwords included, is deleted. Add the connections again afterwards.</string>
+    <string name="connections_unreadable_confirm">Remove</string>
 </resources>

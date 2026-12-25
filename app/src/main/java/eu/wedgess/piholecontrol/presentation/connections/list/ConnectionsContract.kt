@@ -7,7 +7,7 @@ import java.util.UUID
 
 interface ConnectionsContract {
 
-    data class UiState(val connections: List<ConnectionEntity>) {
+    data class UiState(val connections: List<ConnectionEntity>, val unreadable: Int = 0) {
         companion object {
             fun initial() = UiState(
                 connections = emptyList()
@@ -61,6 +61,7 @@ interface ConnectionsContract {
         data object AddConnection : Event
         data class EditConnection(val id: UUID) : Event
         data class DeleteConnection(val id: UUID, val name: String) : Event
+        data object RemoveUnreadableConnections : Event
         data class UndoDeleteConnection(val id: UUID, val name: String) : Event
         data class CompleteDeleteConnection(val name: String) : Event
         data class SetActive(val id: UUID, val name: String) : Event

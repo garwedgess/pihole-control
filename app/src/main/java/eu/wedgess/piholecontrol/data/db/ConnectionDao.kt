@@ -66,6 +66,23 @@ class ConnectionDao(
         queries.selectIds().asFlow().mapToList(dispatcherProvider.io).map(::entities)
     }
 
+    /** How many stored connections cannot be read. The other functions leave them out. */
+    fun countUnreadableAsFlow(): Flow<Int> = observe {
+        queries.selectIds().asFlow().mapToList(dispatcherProvider.io).map { unreadable(it).size }
+    }
+
+    /** Removes them, with whatever clear text they held. Nothing else can be done with them. */
+    fun deleteUnreadable() {
+        queries.transaction {
+            unreadable(queries.selectIds().executeAsList()).forEach(queries::deleteByStoredId)
+            queries.requireCleanup()
+        }
+        security.removeLeftovers()
+    }
+
+    private fun unreadable(ids: List<String>): List<String> =
+        ids.filter { id -> runCatching { storedRow(UUID.fromString(id)) }.isFailure }
+
     fun fetchById(id: UUID): ConnectionEntity = read { queries.selectById(id).executeAsOne().toEntity(cipher) }
 
     fun fetchByIdOrNull(id: UUID): ConnectionEntity? = read { storedRow(id)?.toEntity(cipher) }

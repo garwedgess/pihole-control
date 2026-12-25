@@ -21,6 +21,7 @@ import eu.wedgess.piholecontrol.presentation.compose.LoadingScreen
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.connections.list.ConnectionsContract
 import eu.wedgess.piholecontrol.presentation.connections.list.view.components.ConnectionsList
+import eu.wedgess.piholecontrol.presentation.connections.list.view.components.UnreadableConnectionsNote
 
 @Composable
 fun ConnectionsScreen(
@@ -52,7 +53,14 @@ fun ConnectionsScreen(
                 onLoading = { LoadingScreen(modifier = Modifier.fillMaxSize(), it) },
                 onEmpty = { EmptyScreen(modifier = Modifier.fillMaxSize(), it) },
                 onError = { ErrorScreen(modifier = Modifier.fillMaxSize(), it) },
-                onLoaded = { ConnectionsList(connections = it.connections, onEvent) }
+                onLoaded = {
+                    if (it.unreadable > 0) {
+                        UnreadableConnectionsNote(count = it.unreadable) {
+                            onEvent(ConnectionsContract.Event.RemoveUnreadableConnections)
+                        }
+                    }
+                    ConnectionsList(connections = it.connections, onEvent)
+                }
             )
         }
     }
