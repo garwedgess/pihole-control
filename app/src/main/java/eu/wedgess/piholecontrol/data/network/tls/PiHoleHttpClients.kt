@@ -95,11 +95,14 @@ class PiHoleHttpClients(
             okHttpClient.trusting(trustManager, nameVerifier, pool, CertificateCheckInterceptor { !isRevoked })
         )
 
-        /** A request that still holds this client is refused before anything is sent. */
+        /**
+         * A request that still holds this client is refused before anything is sent. The client is not closed: a closed
+         * one ends a request as cancelled, which would silently stop whatever is polling. Its idle threads end by
+         * themselves.
+         */
         fun revoke() {
             isRevoked = true
             pool.evictAll()
-            httpClient.close()
         }
     }
 
@@ -113,7 +116,7 @@ class PiHoleHttpClients(
     ): OkHttpClient {
         val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustManager), null) }
         return newBuilder()
-            // Closing a client shuts down the threads of its dispatcher, which must not be those of the other clients.
+            // Threads of its own: what happens to this client must not touch the others.
             .dispatcher(Dispatcher())
             .connectionPool(pool)
             .sslSocketFactory(context.socketFactory, trustManager)

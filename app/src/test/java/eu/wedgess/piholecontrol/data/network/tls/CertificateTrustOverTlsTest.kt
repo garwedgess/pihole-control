@@ -22,6 +22,7 @@ import okhttp3.tls.HeldCertificate
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 import java.security.cert.X509Certificate
 import java.util.UUID
 import kotlin.time.Duration.Companion.days
@@ -212,6 +213,31 @@ class CertificateTrustOverTlsTest {
 
         assertThat(held.signIn(connection).isFailure).isTrue()
         assertThat(server.received()).isEqualTo(before)
+    }
+
+    /**
+     * A closed client would end the request as cancelled, which stops whatever is polling without an error. It has to
+     * fail like any request that could not be sent.
+     */
+    @Test
+    fun `a request still holding a replaced client fails as a request, not as cancelled`() {
+        val certificate = TestCertificates.server()
+        val approvedServer = server(certificate)
+        val own = server(TestCertificates.server(signedBy = ownAuthority))
+        installed += ownAuthority.certificate
+        val approved = connection(approvedServer, approved(certificate))
+        val opted = connection(own, CertificateTrust.UserAuthorities)
+        val forgotten = clients.clientFor(approved)
+        val replaced = clients.clientFor(opted)
+
+        clients.forget(approved.id)
+        installed += TestCertificates.authority.certificate
+        clients.clientFor(opted)
+
+        listOf(forgotten to approved, replaced to opted).forEach { (client, connection) ->
+            assertThat(client.read(connection).exceptionOrNull()).isInstanceOf(IOException::class.java)
+        }
+        assertThat(approvedServer.received()).isEmpty()
     }
 
     @Test
