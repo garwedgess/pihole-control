@@ -156,7 +156,7 @@ class AppScaffoldTest {
                     bottomBarVisible = isMainScreen,
                     bottomBar = {
                         BottomNavigationBar(
-                            selectedItemRoute = currentScreen::class.qualifiedName,
+                            isSelected = { it == currentScreen },
                             onNavigateTo = { currentScreen = it }
                         )
                     },

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import eu.wedgess.piholecontrol.presentation.app.AppContract
@@ -33,6 +34,7 @@ import eu.wedgess.piholecontrol.presentation.compose.CollectSideEffect
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.presentation.navigation.bottom.BottomNavigationBar
 import eu.wedgess.piholecontrol.presentation.navigation.graphs.MainNavigationGraph
+import eu.wedgess.piholecontrol.presentation.navigation.switchTab
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
 @Composable
@@ -80,12 +82,8 @@ fun PiHoleControlApp(
                 bottomBarVisible = uiState.appBarState.bottomBarVisible,
                 bottomBar = {
                     BottomNavigationBar(
-                        selectedItemRoute = backStackEntry.value?.destination?.route,
-                        onNavigateTo = { route ->
-                            if (route != backStackEntry.value?.destination) {
-                                navHostController.navigate(route)
-                            }
-                        }
+                        isSelected = { tab -> backStackEntry.value?.destination?.hasRoute(tab::class) == true },
+                        onNavigateTo = navHostController::switchTab
                     )
                 },
                 snackbarHost = {
