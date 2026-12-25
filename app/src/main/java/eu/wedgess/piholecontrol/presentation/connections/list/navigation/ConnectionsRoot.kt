@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,6 +19,7 @@ import eu.wedgess.piholecontrol.presentation.connections.list.view.ConnectionsSc
 import eu.wedgess.piholecontrol.presentation.connections.list.viewmodel.ConnectionsViewModel
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.utils.UiText
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 fun NavGraphBuilder.connectionsRoot(
@@ -41,18 +43,21 @@ fun NavGraphBuilder.connectionsRoot(
             )
         }
 
+        // Not in the collector, which stops with the screen: a deletion whose Undo is cut off would stay half done.
+        val snackbarScope = rememberCoroutineScope()
         CollectSideEffect(viewModel.sideEffect) { effect ->
             when (effect) {
                 is ConnectionsContract.Effect.Navigation.Edit ->
                     navigateToModifyConnection(effect.id)
 
                 is ConnectionsContract.Effect.Navigation.Add -> navigateToCreateConnection()
-                is ConnectionsContract.Effect.Snackbar ->
+                is ConnectionsContract.Effect.Snackbar -> snackbarScope.launch {
                     effect.handle(
                         snackbarHostState = snackbarHostState,
                         context = context,
                         onEvent = viewModel::onEvent
                     )
+                }
             }
         }
 

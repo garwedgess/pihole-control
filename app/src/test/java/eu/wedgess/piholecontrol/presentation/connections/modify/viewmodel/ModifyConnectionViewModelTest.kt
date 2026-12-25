@@ -526,7 +526,7 @@ class ModifyConnectionViewModelTest {
         viewModel.onEvent(ModifyConnectionsContract.Event.FetchCurrentConnection)
         viewModel.onEvent(ModifyConnectionsContract.Event.OnPasswordChanged("typed"))
 
-        viewModel.onEvent(ModifyConnectionsContract.Event.DeleteClearTextPasswords)
+        viewModel.onEvent(ModifyConnectionsContract.Event.DeleteClearTextPasswordsConfirmed)
 
         coVerify(exactly = 1) { deleteClearTextPasswordsUseCase(id) }
         assertThat(viewModel.uiState.value.currentConnection).isEqualTo(cleared)
@@ -546,10 +546,28 @@ class ModifyConnectionViewModelTest {
             savedStateHandleRule.savedStateHandleMock
         )
 
+        viewModel.onEvent(ModifyConnectionsContract.Event.DeleteClearTextPasswordsConfirmed)
+
+        assertThat(viewModel.uiState.value.dialogType)
+            .isEqualTo(ModifyConnectionDialogType.FailedToDeleteClearTextPasswords)
+    }
+
+    @Test
+    fun `an old password is deleted only after being asked`() = runTest {
+        savedStateHandleRule.setRoute(Screens.ModifyConnection(UUID.randomUUID().toString()))
+        viewModel = ModifyConnectionViewModel(
+            fetchConnectionByIdUseCase,
+            saveConnectionUseCase,
+            deleteClearTextPasswordsUseCase,
+            inspectCertificateUseCase,
+            savedStateHandleRule.savedStateHandleMock
+        )
+
         viewModel.onEvent(ModifyConnectionsContract.Event.DeleteClearTextPasswords)
 
         assertThat(viewModel.uiState.value.dialogType)
-            .isInstanceOf(ModifyConnectionDialogType.FailedToSaveConnection::class.java)
+            .isEqualTo(ModifyConnectionDialogType.ConfirmDeleteClearTextPasswords)
+        coVerify(exactly = 0) { deleteClearTextPasswordsUseCase(any()) }
     }
 
     private fun inspectionOf(fingerprint: String) = CertificateInspection(

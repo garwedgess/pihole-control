@@ -16,6 +16,24 @@ fun ModifyConnectionDialogs(
     when (dialogType) {
         ModifyConnectionDialogType.None -> Unit
 
+        ModifyConnectionDialogType.ConfirmDeleteClearTextPasswords -> AlertMessageDialog(
+            titleText = stringResource(R.string.connection_delete_old_title),
+            messageText = stringResource(R.string.connection_delete_old_message),
+            dismissText = stringResource(R.string.all_btn_cancel),
+            onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) },
+            confirmText = stringResource(R.string.connection_credentials_delete_old),
+            onConfirm = { onEvent(ModifyConnectionsContract.Event.DeleteClearTextPasswordsConfirmed) }
+        )
+
+        ModifyConnectionDialogType.FailedToDeleteClearTextPasswords -> AlertMessageDialog(
+            titleText = stringResource(R.string.connection_delete_old_failed_title),
+            messageText = stringResource(R.string.connection_delete_old_failed_message),
+            dismissText = stringResource(R.string.all_btn_cancel),
+            onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) },
+            confirmText = stringResource(R.string.all_btn_retry),
+            onConfirm = { onEvent(ModifyConnectionsContract.Event.DeleteClearTextPasswordsConfirmed) }
+        )
+
         is ModifyConnectionDialogType.CertificateReview -> CertificateReviewDialog(
             review = dialogType,
             onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) },

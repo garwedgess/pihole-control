@@ -29,6 +29,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
 
@@ -66,7 +67,10 @@ class ModifyConnectionViewModel @Inject constructor(
         when (event) {
             ModifyConnectionsContract.Event.FetchCurrentConnection -> fetchConnection()
             ModifyConnectionsContract.Event.SaveConnection -> saveConnection()
-            ModifyConnectionsContract.Event.DeleteClearTextPasswords -> deleteClearTextPasswords()
+            ModifyConnectionsContract.Event.DeleteClearTextPasswords -> updateUiState {
+                copy(dialogType = ModifyConnectionDialogType.ConfirmDeleteClearTextPasswords)
+            }
+            ModifyConnectionsContract.Event.DeleteClearTextPasswordsConfirmed -> deleteClearTextPasswords()
             ModifyConnectionsContract.Event.InspectCertificate -> inspectCertificate()
 
             ModifyConnectionsContract.Event.OnDismissDialog -> {
@@ -177,11 +181,15 @@ class ModifyConnectionViewModel @Inject constructor(
     /** What was typed stays. Only the saved connection is read again. */
     private fun deleteClearTextPasswords() {
         val id = existingConnectionId ?: return
+        updateUiState { copy(dialogType = ModifyConnectionDialogType.None) }
         viewModelScope.launch {
             deleteClearTextPasswordsUseCase(id)
                 .mapCatching { fetchConnectionByIdUseCase(id).getOrThrow() }
                 .onSuccess { updateUiState { copy(currentConnection = it) } }
-                .onFailure(::showFailure)
+                .onFailure {
+                    Timber.e(it, "Failed to delete old passwords")
+                    updateUiState { copy(dialogType = ModifyConnectionDialogType.FailedToDeleteClearTextPasswords) }
+                }
         }
     }
 

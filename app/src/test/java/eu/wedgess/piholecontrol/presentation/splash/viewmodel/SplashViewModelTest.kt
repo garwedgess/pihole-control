@@ -6,6 +6,7 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.domain.model.AppPreferencesEntity
 import eu.wedgess.piholecontrol.domain.usecases.app.CheckHasConnectionsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.DeleteConnectionMarkedForDeletionUseCase
 import eu.wedgess.piholecontrol.domain.usecases.settings.FetchAppPreferencesUseCase
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
@@ -13,9 +14,12 @@ import eu.wedgess.piholecontrol.presentation.settings.model.AppThemePres
 import eu.wedgess.piholecontrol.presentation.splash.model.SplashInfo
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
+import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -41,6 +45,10 @@ class SplashViewModelTest {
     @RelaxedMockK
     private lateinit var checkHasConnectionsUseCase: CheckHasConnectionsUseCase
 
+    private val finishDeletions = mockk<DeleteConnectionMarkedForDeletionUseCase> {
+        coEvery { this@mockk() } returns Result.success(Unit)
+    }
+
     private lateinit var viewModel: SplashViewModel
 
     @Before
@@ -52,7 +60,7 @@ class SplashViewModelTest {
     fun `WHEN viewmodel is initialized THEN splashInfo should emit Loading state initially`() =
         runTest {
             // When
-            viewModel = SplashViewModel(fetchAppPreferencesUseCase, checkHasConnectionsUseCase)
+            viewModel = SplashViewModel(fetchAppPreferencesUseCase, checkHasConnectionsUseCase, finishDeletions)
 
             // Then
             viewModel.splashInfo.test {
@@ -74,7 +82,7 @@ class SplashViewModelTest {
             coEvery { checkHasConnectionsUseCase() } returns Result.success(hasConnections)
 
             // When
-            viewModel = SplashViewModel(fetchAppPreferencesUseCase, checkHasConnectionsUseCase)
+            viewModel = SplashViewModel(fetchAppPreferencesUseCase, checkHasConnectionsUseCase, finishDeletions)
             val splashInfos = mutableListOf<UIResult<SplashInfo>>()
             backgroundScope.launch {
                 viewModel.splashInfo.toList(splashInfos)
@@ -102,7 +110,7 @@ class SplashViewModelTest {
             )
 
             // When
-            viewModel = SplashViewModel(fetchAppPreferencesUseCase, checkHasConnectionsUseCase)
+            viewModel = SplashViewModel(fetchAppPreferencesUseCase, checkHasConnectionsUseCase, finishDeletions)
             val splashInfos = mutableListOf<UIResult<SplashInfo>>()
             backgroundScope.launch {
                 viewModel.splashInfo.toList(splashInfos)
@@ -117,4 +125,18 @@ class SplashViewModelTest {
                 cancelAndConsumeRemainingEvents()
             }
         }
+
+    @Test
+    fun `a deletion left pending is finished before the app asks whether there is a connection`() = runTest {
+        every { fetchAppPreferencesUseCase() } returns flowOf(AppPreferencesEntity.default)
+        coEvery { checkHasConnectionsUseCase() } returns Result.success(false)
+
+        viewModel = SplashViewModel(fetchAppPreferencesUseCase, checkHasConnectionsUseCase, finishDeletions)
+        viewModel.splashInfo.first { it is UIResult.Loaded }
+
+        coVerifyOrder {
+            finishDeletions()
+            checkHasConnectionsUseCase()
+        }
+    }
 }

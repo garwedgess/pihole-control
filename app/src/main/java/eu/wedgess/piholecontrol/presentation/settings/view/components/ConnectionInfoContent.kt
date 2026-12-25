@@ -19,7 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
@@ -40,7 +42,9 @@ fun ConnectionInfoContent(
         ConnectionInfoRow(
             icon = Icons.Default.Bolt,
             title = "Status",
-            value = "Connected".takeIf { connection.isActive } ?: "Disconnected"
+            value = stringResource(
+                if (connection.isActive) R.string.connection_status_active else R.string.connection_status_not_active
+            )
         )
         ConnectionInfoRow(
             icon = Icons.Default.Token,

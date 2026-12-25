@@ -35,6 +35,13 @@ class ConnectionsViewModel @Inject constructor(
     EventDrivenViewModel<ConnectionsContract.Event>,
     SideEffectViewModel<ConnectionsContract.Effect> by SideEffectViewModelImpl() {
 
+    init {
+        // What an earlier visit marked and could not finish, because its Undo was cut off.
+        viewModelScope.launch {
+            deleteConnectionMarkedForDeletionUseCase().onFailure { Timber.e(it, "Failed to finish a deletion") }
+        }
+    }
+
     val uiResult = fetchAllConnectionsUseCase()
         .map { result ->
             result.getOrElse {

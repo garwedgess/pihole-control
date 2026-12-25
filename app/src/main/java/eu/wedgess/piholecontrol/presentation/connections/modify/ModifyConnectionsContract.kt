@@ -77,6 +77,9 @@ interface ModifyConnectionsContract {
         data class OnToggleAdvancedSettingsChanged(val showAdvancedSettings: Boolean) : Event
         data object OnDismissDialog : Event
         data object SaveConnection : Event
+
+        /** Asks first: what is deleted cannot be brought back. */
         data object DeleteClearTextPasswords : Event
+        data object DeleteClearTextPasswordsConfirmed : Event
     }
 }

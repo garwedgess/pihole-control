@@ -480,4 +480,13 @@
     <string name="failure_name_not_found">The address of the Pi-hole was not found on this network.</string>
     <string name="failure_timed_out">The Pi-hole did not answer in time.</string>
     <string name="failure_rate_limited">The Pi-hole is getting too many requests. Wait a while and try again.</string>
+    <string name="failure_list_changed">The list changed since it was read, so nothing was sent. Check the list and try again.</string>
+    <string name="connection_status_active">Active</string>
+    <string name="connection_status_not_active">Not active</string>
+    <string name="connection_delete_old_title">Delete the old passwords?</string>
+    <string name="connection_delete_old_message">The passwords that an earlier version of the app saved without encryption are removed from this connection. They cannot be brought back.</string>
+    <string name="connection_delete_old_failed_title">Not deleted</string>
+    <string name="connection_delete_old_failed_message">The old passwords could not be deleted. Try again.</string>
+    <string name="not_deleted_title">Not all deleted</string>
+    <string name="not_deleted_message">These were not confirmed as deleted from %1$s. Check the list.\n\n%2$s</string>
 </resources>

@@ -5,6 +5,8 @@ import eu.wedgess.piholecontrol.utils.UiText
 
 sealed interface ModifyConnectionDialogType {
     data object None : ModifyConnectionDialogType
+    data object ConfirmDeleteClearTextPasswords : ModifyConnectionDialogType
+    data object FailedToDeleteClearTextPasswords : ModifyConnectionDialogType
     data class FailedToSaveConnection(
         val message: UiText,
         val canRetry: Boolean,
