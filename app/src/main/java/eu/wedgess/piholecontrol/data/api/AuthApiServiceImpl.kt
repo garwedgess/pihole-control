@@ -20,10 +20,13 @@ import javax.inject.Inject
 class AuthApiServiceImpl @Inject constructor(private val httpClients: HttpClientProvider) : AuthApiService {
 
     override suspend fun generateSessionId(
-        connection: ConnectionEntity
+        connection: ConnectionEntity,
+        beforeSending: () -> Unit
     ): PiHoleApiResult<PiHoleAuthSessionStatusResponseData> {
         return apiResult<PiHoleAuthSessionStatusResponseData> {
-            clientFor(connection).request {
+            val client = clientFor(connection)
+            beforeSending()
+            client.request {
                 fetchBaseRequestInfo(connection, path = AUTH_ENDPOINT)
                 method = HttpMethod.Post
                 contentType(ContentType.Application.Json)

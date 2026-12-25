@@ -85,6 +85,7 @@ class RefreshTimingTest {
                 Reason.NotSupported,
                 Reason.UnreadableAnswer,
                 Reason.AccessDenied,
+                Reason.Redirected,
                 Reason.CertificateUntrusted,
                 Reason.CertificateWrongName,
                 Reason.CertificateExpired,

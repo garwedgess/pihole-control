@@ -23,9 +23,10 @@ private fun Reason.connectionMessage(): Int =
         Reason.CredentialsUnavailable -> R.string.refresh_failure_credentials_unavailable
         Reason.AuthenticationRequired -> R.string.connection_failure_authentication_required
         Reason.AccessDenied -> R.string.connection_failure_access_denied
-        Reason.NameNotFound -> R.string.connection_failure_name_not_found
-        Reason.Unreachable -> R.string.connection_failure_unreachable
-        Reason.TimedOut -> R.string.connection_failure_timed_out
+        Reason.NameNotFound,
+        Reason.Unreachable,
+        Reason.Redirected,
+        Reason.TimedOut -> addressMessage()
         Reason.InsecureConnection,
         Reason.CertificateUntrusted,
         Reason.CertificateWrongName,
@@ -39,3 +40,12 @@ private fun Reason.connectionMessage(): Int =
         Reason.ServerError -> R.string.connection_failure_server_error
         Reason.Unknown -> R.string.connection_failure_unknown
     }
+
+/** For a server that could not be reached at the address. */
+@StringRes
+private fun Reason.addressMessage(): Int = when (this) {
+    Reason.NameNotFound -> R.string.connection_failure_name_not_found
+    Reason.TimedOut -> R.string.connection_failure_timed_out
+    Reason.Redirected -> R.string.connection_failure_redirected
+    else -> R.string.connection_failure_unreachable
+}

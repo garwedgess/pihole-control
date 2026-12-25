@@ -12,6 +12,7 @@ import eu.wedgess.piholecontrol.fakes.RecordingTlsServer
 import eu.wedgess.piholecontrol.fakes.TestCertificates
 import eu.wedgess.piholecontrol.fakes.TestCertificates.fingerprint
 import io.ktor.client.HttpClient
+import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -259,6 +260,76 @@ class CertificateTrustOverTlsTest {
         assertThat(signIn(connection(server, CertificateTrust.Standard)).isFailure).isTrue()
 
         assertThat(other.received()).isEmpty()
+    }
+
+    /** OkHttp reads the last of two headers, Ktor the first. A "wss" address is one only Ktor understands. */
+    @Test
+    fun `a redirect that two libraries could read differently takes nothing to another server`() {
+        val certificate = TestCertificates.server(signedBy = TestCertificates.authority)
+        val other = server(certificate)
+        listOf(
+            "https://127.0.0.1:${other.port}/api/auth\r\nLocation: /api/auth",
+            "wss://127.0.0.1:${other.port}/api/auth"
+        ).forEach { location ->
+            val server = server(certificate)
+            server.redirectTo = location
+
+            signIn(connection(server, CertificateTrust.Standard))
+
+            assertThat(other.received()).isEmpty()
+        }
+    }
+
+    private fun HttpClient.read(connection: ConnectionEntity): Result<Int> = runBlocking {
+        runCatching {
+            get("https://${connection.host}:${connection.port}/api/info") { header("X-FTL-SID", SESSION) }.status.value
+        }
+    }
+
+    /** Neither an open connection nor a resumed session is checked by the trust manager again. */
+    @Test
+    fun `removing an installed authority stops an open connection and a resumed session`() {
+        listOf(false, true).forEach { closes ->
+            val server = server(TestCertificates.server(signedBy = ownAuthority))
+            server.closesAfterAnswer = closes
+            installed.clear()
+            installed += ownAuthority.certificate
+            val connection = connection(server, CertificateTrust.UserAuthorities)
+            // A read, as polling does: only a change always gets a connection of its own.
+            assertThat(clients.clientFor(connection).read(connection).getOrThrow()).isEqualTo(200)
+            val before = server.received()
+
+            installed.clear()
+            val failure = clients.clientFor(connection).read(connection).exceptionOrNull()
+
+            assertThat(failure?.toCertificateProblem()).isEqualTo(CertificateProblem.UntrustedIssuer)
+            assertThat(server.received()).isEqualTo(before)
+        }
+    }
+
+    @Test
+    fun `a certificate that expires is not used on a connection that is still open`() {
+        val certificate = TestCertificates.server(validUntil = 3.seconds)
+        val server = server(certificate)
+        val connection = connection(server, approved(certificate))
+        assertThat(clients.clientFor(connection).read(connection).getOrThrow()).isEqualTo(200)
+        val before = server.received()
+
+        Thread.sleep(4_000)
+
+        val failure = clients.clientFor(connection).read(connection).exceptionOrNull()
+        assertThat(failure?.toCertificateProblem()).isEqualTo(CertificateProblem.Expired)
+        assertThat(server.received()).isEqualTo(before)
+    }
+
+    @Test
+    fun `a certificate that changes while it is looked at is not reported as fine`() = runBlocking {
+        val server = server(TestCertificates.server())
+        server.replaceCertificateAfterNextConnection(TestCertificates.server(signedBy = TestCertificates.authority))
+
+        val inspection = inspector.inspect("127.0.0.1", server.port)
+
+        assertThat(inspection.isFailure).isTrue()
     }
 
     @Test

@@ -37,6 +37,10 @@ class RecordingTlsServer(certificate: HeldCertificate, vararg intermediates: Hel
     @Volatile
     var stopsListeningAfterHandshake = false
 
+    /** Used from the second connection after this is set. */
+    @Volatile
+    private var nextContext: SSLContext? = null
+
     val port: Int get() = listener.localPort
 
     init {
@@ -55,6 +59,10 @@ class RecordingTlsServer(certificate: HeldCertificate, vararg intermediates: Hel
         context = contextFor(certificate, *intermediates)
     }
 
+    fun replaceCertificateAfterNextConnection(certificate: HeldCertificate) {
+        nextContext = contextFor(certificate)
+    }
+
     /** Everything received so far, once no connection is still being read. */
     fun received(): String {
         val running = synchronized(sockets) { handlers.toList() }
@@ -64,7 +72,12 @@ class RecordingTlsServer(certificate: HeldCertificate, vararg intermediates: Hel
 
     private fun serve(socket: Socket) {
         socket.soTimeout = PATIENCE_MILLIS
-        val tls = context.socketFactory.createSocket(
+        val current = context
+        nextContext?.let {
+            context = it
+            nextContext = null
+        }
+        val tls = current.socketFactory.createSocket(
             socket,
             socket.inetAddress.hostAddress,
             socket.port,

@@ -3,6 +3,7 @@ package eu.wedgess.piholecontrol.data.utils
 import eu.wedgess.piholecontrol.data.model.responses.ApiErrorResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleErrorResponseData
 import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
+import eu.wedgess.piholecontrol.data.network.RedirectRefused
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
@@ -29,6 +30,7 @@ internal suspend inline fun <reified T> apiResult(sendRequest: () -> HttpRespons
 internal suspend fun Exception.toShowableException(): Throwable = when (this) {
     is PiHoleRequestException, is ApiErrorThrowable -> this
     is ResponseException -> toApiError()
+    is RedirectRefused -> PiHoleRequestException.Redirected(this)
     is IOException -> PiHoleRequestException.Unreachable(this)
     else -> PiHoleRequestException.UnexpectedAnswer("The Pi-hole sent an answer the app cannot read.", this)
 }

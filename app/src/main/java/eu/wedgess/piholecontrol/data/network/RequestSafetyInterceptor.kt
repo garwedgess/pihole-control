@@ -6,6 +6,9 @@ import okhttp3.Request
 import okhttp3.Response
 import okio.IOException
 
+/** An answer sent the app to an address it does not follow. Nothing was sent there. */
+class RedirectRefused : IOException("Redirect to another address refused")
+
 /**
  * Keeps a request with the Pi-hole it is for.
  *
@@ -22,17 +25,20 @@ object RequestSafetyInterceptor : Interceptor {
         val isChange = request.method != "GET"
         if (isChange) chain.connectionPool.evictAll()
         val response = chain.withRetryOnConnectionFailure(!isChange).proceed(request)
-        if (response.isRedirectElsewhere(request)) {
-            response.close()
-            throw IOException("Redirect to another address refused")
-        }
-        return response
+        return if (response.isRedirect) response.withCheckedTarget(request) else response
     }
 
-    private fun Response.isRedirectElsewhere(request: Request): Boolean {
-        if (!isRedirect) return false
-        val target = header("Location")?.let(request.url::resolve) ?: return false
-        return !request.url.isSameServerAs(target) || !request.url.isSamePathAs(target)
+    /**
+     * Ktor reads the address with its own parser, and takes the first of several where OkHttp takes the last. So it is
+     * given exactly the one address that was checked, and anything that cannot be checked is refused.
+     */
+    private fun Response.withCheckedTarget(request: Request): Response {
+        val target = headers("Location").singleOrNull()?.let(request.url::resolve)
+        if (target == null || !request.url.isSameServerAs(target) || !request.url.isSamePathAs(target)) {
+            close()
+            throw RedirectRefused()
+        }
+        return newBuilder().header("Location", target.toString()).build()
     }
 
     /** From HTTPS only to the same port over HTTPS. From HTTP also to HTTPS, on any port. */

@@ -23,31 +23,32 @@ interface HttpClientProvider {
 
 /**
  * Connections with normal checking share one client, those that also trust installed authorities share another, and
- * each approved certificate has a client of its own, with its own pool of connections and its own TLS sessions.
+ * each approved certificate has a client of its own. The last two have their own pool of connections and their own TLS
+ * sessions, which are given up when what they trust is taken away: neither is checked again once it exists.
  *
  * @param buildClient wraps an OkHttp client in the client the app sends requests with.
  */
 class PiHoleHttpClients(
     private val okHttpClient: OkHttpClient,
-    userAuthorities: UserCertificateAuthorities,
+    private val userAuthorities: UserCertificateAuthorities,
     private val buildClient: (OkHttpClient) -> HttpClient
 ) : HttpClientProvider {
 
     private val standardClient by lazy { buildClient(okHttpClient) }
 
-    private val userAuthorityClient by lazy {
-        val platform = platformTrustManager() as X509ExtendedTrustManager
-        buildClient(okHttpClient.trusting(UserAuthorityTrustManager(platform, userAuthorities)))
-    }
+    private val platform by lazy { platformTrustManager() as X509ExtendedTrustManager }
+
+    private val userAuthorityLock = Any()
+    private var userAuthorityClient: UserAuthorityClient? = null
 
     /** One entry for each address and certificate. Candidates of the form are among them until the next [forget]. */
-    private val approvedClients = mutableMapOf<ApprovedKey, ApprovedClient>()
+    private val approvedClients = mutableMapOf<ApprovedKey, RevocableClient>()
 
     override fun clientFor(connection: ConnectionEntity): HttpClient {
         if (connection.protocol != URLProtocol.HTTPS) return standardClient
         return when (val trust = connection.certificateTrust) {
             CertificateTrust.Standard -> standardClient
-            CertificateTrust.UserAuthorities -> userAuthorityClient
+            CertificateTrust.UserAuthorities -> userAuthorityClient()
             is CertificateTrust.Approved -> approvedClient(
                 ApprovedKey(connection.id, connection.host, connection.port, trust.fingerprint)
             )
@@ -61,38 +62,54 @@ class PiHoleHttpClients(
         forgotten.forEach { it.revoke() }
     }
 
-    private fun approvedClient(key: ApprovedKey): HttpClient = synchronized(approvedClients) {
-        approvedClients.getOrPut(key) { ApprovedClient(key.fingerprint) }.client
+    /** A new client whenever the installed authorities are not the ones that the last one was made with. */
+    private fun userAuthorityClient(): HttpClient = synchronized(userAuthorityLock) {
+        val installed = userAuthorities.certificates().map { it.sha256Fingerprint() }.toSet()
+        val current = userAuthorityClient?.takeIf { it.authorities == installed }
+            ?: UserAuthorityClient(
+                installed,
+                RevocableClient(UserAuthorityTrustManager(platform, userAuthorities))
+            ).also {
+                userAuthorityClient?.client?.revoke()
+                userAuthorityClient = it
+            }
+        current.client.httpClient
     }
 
-    private inner class ApprovedClient(fingerprint: String) {
+    private fun approvedClient(key: ApprovedKey): HttpClient = synchronized(approvedClients) {
+        approvedClients.getOrPut(key) {
+            RevocableClient(
+                ApprovedCertificateTrustManager(key.fingerprint),
+                approvedCertificateNameVerifier(key.fingerprint)
+            )
+        }.httpClient
+    }
+
+    private inner class RevocableClient(trustManager: X509TrustManager, nameVerifier: HostnameVerifier? = null) {
         @Volatile
         private var isRevoked = false
 
         private val pool = ConnectionPool()
 
-        val client = buildClient(
-            okHttpClient.trusting(
-                trustManager = ApprovedCertificateTrustManager(fingerprint),
-                nameVerifier = approvedCertificateNameVerifier(fingerprint),
-                pool = pool,
-                check = CertificateCheckInterceptor { !isRevoked }
-            )
+        val httpClient = buildClient(
+            okHttpClient.trusting(trustManager, nameVerifier, pool, CertificateCheckInterceptor { !isRevoked })
         )
 
         /** A request that still holds this client is refused before anything is sent. */
         fun revoke() {
             isRevoked = true
             pool.evictAll()
-            client.close()
+            httpClient.close()
         }
     }
 
+    private class UserAuthorityClient(val authorities: Set<String>, val client: RevocableClient)
+
     private fun OkHttpClient.trusting(
         trustManager: X509TrustManager,
-        nameVerifier: HostnameVerifier? = null,
-        pool: ConnectionPool = ConnectionPool(),
-        check: CertificateCheckInterceptor? = null
+        nameVerifier: HostnameVerifier?,
+        pool: ConnectionPool,
+        check: CertificateCheckInterceptor
     ): OkHttpClient {
         val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustManager), null) }
         return newBuilder()
@@ -101,7 +118,7 @@ class PiHoleHttpClients(
             .connectionPool(pool)
             .sslSocketFactory(context.socketFactory, trustManager)
             .apply { if (nameVerifier != null) hostnameVerifier(nameVerifier) }
-            .apply { if (check != null) addNetworkInterceptor(check) }
+            .addNetworkInterceptor(check)
             .build()
     }
 

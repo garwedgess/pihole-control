@@ -14,6 +14,16 @@ class SingleClient(private val httpClient: HttpClient) : HttpClientProvider {
     override fun forget(connectionId: UUID) = Unit
 }
 
+/** Runs [whenAsked] each time a client is asked for, which is just before something is sent with it. */
+class InterruptedClients(private val httpClient: HttpClient, private val whenAsked: () -> Unit) : HttpClientProvider {
+    override fun clientFor(connection: ConnectionEntity): HttpClient {
+        whenAsked()
+        return httpClient
+    }
+
+    override fun forget(connectionId: UUID) = Unit
+}
+
 /** A connection with this name gets the answers of the second mock. */
 const val FAILING_CONNECTION = "answers-with-errors"
 

@@ -21,16 +21,22 @@ internal class CertificateCheckInterceptor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         // The session of the socket, not the chain that OkHttp rebuilds, which needs a known authority.
-        val socket = chain.connection()?.socket() as? SSLSocket
-        if (socket != null) {
-            val certificate = socket.session.peerCertificates.first() as X509Certificate
-            try {
-                certificate.checkValidity()
-                if (!isAllowed(certificate)) throw CertificateException("Not allowed any more")
-            } catch (refusal: CertificateException) {
-                throw SSLHandshakeException("The certificate is not accepted any more").apply { initCause(refusal) }
-            }
-        }
+        if (chain.request().url.isHttps) requireAllowed(chain.connection()?.socket() as? SSLSocket)
         return chain.proceed(chain.request())
     }
+
+    private fun requireAllowed(socket: SSLSocket?) {
+        try {
+            val certificate = socket?.session?.peerCertificates?.firstOrNull() as? X509Certificate
+            requireNotNull(certificate) { "No certificate to look at" }.checkValidity()
+            require(isAllowed(certificate)) { "Not allowed any more" }
+        } catch (refusal: CertificateException) {
+            throw refused(refusal)
+        } catch (refusal: IllegalArgumentException) {
+            throw refused(refusal)
+        }
+    }
+
+    private fun refused(cause: Exception) =
+        SSLHandshakeException("The certificate is not accepted any more").apply { initCause(cause) }
 }

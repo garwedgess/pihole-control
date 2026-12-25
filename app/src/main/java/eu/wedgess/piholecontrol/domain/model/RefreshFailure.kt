@@ -35,6 +35,9 @@ data class RefreshFailure(val reason: Reason, val retryAfter: Duration? = null) 
         NotSupported(Recovery.RetryRarely),
         UnreadableAnswer(Recovery.RetryRarely),
 
+        /** The address leads elsewhere, and the app does not go there. */
+        Redirected(Recovery.RetryRarely),
+
         /** Something, most likely a proxy or a firewall, forbids the request. No password would change that. */
         AccessDenied(Recovery.RetryRarely),
 
@@ -77,6 +80,7 @@ fun Throwable.toRefreshFailure(): RefreshFailure {
         httpFailure?.httpStatus != null -> reasonForStatus(httpFailure.httpStatus)
         toCertificateProblem() != null -> checkNotNull(toCertificateProblem()).reason
         this is UnexpectedAnswer -> RefreshFailure.Reason.UnreadableAnswer
+        this is PiHoleRequestException.Redirected -> RefreshFailure.Reason.Redirected
         // Reading and signing in ask for no item that could be gone, so it is the address that does not exist.
         this is NotFound -> RefreshFailure.Reason.NotSupported
         else -> reasonForConnectionProblem()

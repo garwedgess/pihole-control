@@ -6,7 +6,9 @@ import eu.wedgess.piholecontrol.data.utils.apiResult
 import eu.wedgess.piholecontrol.data.utils.errorBodyOrNull
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OutcomeUnknown
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.Redirected
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.Unreachable
+import io.ktor.client.HttpClient
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.request
@@ -45,15 +47,20 @@ class PiHoleRequestExecutor @Inject constructor(
         path: String,
         configureRequest: HttpRequestBuilder.() -> Unit
     ): HttpResponse {
+        // The client first: if trust is taken away from here on, either the check of the connection that follows
+        // fails, or the client is revoked before it sends.
+        val client = httpClients.clientFor(connection)
         val sessionId = connectionSessions.currentSessionId(connection)
-        val response = send(connection, sessionId, path, configureRequest)
+        val response = send(client, connection, sessionId, path, configureRequest)
         if (!response.isSessionRefused()) return response
 
+        val clientAfterRenewal = httpClients.clientFor(connection)
         val renewedSessionId = connectionSessions.renewSession(connection, rejectedSessionId = sessionId)
-        return send(connection, renewedSessionId, path, configureRequest)
+        return send(clientAfterRenewal, connection, renewedSessionId, path, configureRequest)
     }
 
     private suspend fun send(
+        client: HttpClient,
         connection: ConnectionEntity,
         sessionId: String,
         path: String,
@@ -64,7 +71,10 @@ class PiHoleRequestExecutor @Inject constructor(
             configureRequest()
         }
         return try {
-            httpClients.clientFor(connection).request(request)
+            client.request(request)
+        } catch (e: RedirectRefused) {
+            // Whoever answered may have carried out a change before sending the app elsewhere.
+            throw if (request.method == HttpMethod.Get) Redirected(e) else OutcomeUnknown(e)
         } catch (e: IOException) {
             val nothingWasChanged = request.method == HttpMethod.Get || e.happenedBeforeSending()
             throw if (nothingWasChanged) Unreachable(e) else OutcomeUnknown(e)

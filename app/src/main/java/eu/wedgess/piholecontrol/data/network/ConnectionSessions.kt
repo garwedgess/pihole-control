@@ -92,18 +92,30 @@ class ConnectionSessions @Inject constructor(
         if (storedSessionId != renewal.rejectedSessionId) return storedSessionId
 
         throwIfSignInWasRefused(connection)
-        val newSessionId = authApiService.generateSessionId(connection)
+        val newSessionId = authApiService.generateSessionId(connection) { storedSessionId(connection) }
             .getOrElse { throw rememberIfRefused(connection, it) }
             .session.sid.orEmpty()
-        if (!store(connection, newSessionId)) throw ConnectionChanged()
+        store(connection, newSessionId)
         return newSessionId
     }
 
-    /** A session that could not be written is never used again, so it must not keep one of the Pi-hole's places. */
-    private suspend fun store(connection: ConnectionEntity, sessionId: String): Boolean =
-        resultOf { connectionDao.storeSession(connection, sessionId) }
-            .onFailure { if (sessionId.isNotEmpty()) authApiService.endSession(connection, sessionId) }
+    /**
+     * A session that could not be written is never used again, so it must not keep one of the Pi-hole's places.
+     *
+     * When the connection was edited in the meantime, it is not ended if trust in a certificate was taken away or the
+     * connection removed: ending it would send it under that trust once more.
+     */
+    private suspend fun store(connection: ConnectionEntity, sessionId: String) {
+        suspend fun end() {
+            if (sessionId.isNotEmpty()) authApiService.endSession(connection, sessionId)
+        }
+        val isStored = resultOf { connectionDao.storeSession(connection, sessionId) }
+            .onFailure { end() }
             .getOrThrow()
+        if (isStored) return
+        if (connectionDao.fetchByIdOrNull(connection.id)?.certificateTrust == connection.certificateTrust) end()
+        throw ConnectionChanged()
+    }
 
     /** Nothing is sent with passwords that cannot be used, also not without them. */
     private fun requireUsablePasswords(connection: ConnectionEntity) {

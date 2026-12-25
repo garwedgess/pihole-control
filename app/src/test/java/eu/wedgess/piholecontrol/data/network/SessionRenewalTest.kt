@@ -10,10 +10,14 @@ import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType
 import eu.wedgess.piholecontrol.data.repository.ConnectionRepositoryImpl
 import eu.wedgess.piholecontrol.di.NetworkModule
+import eu.wedgess.piholecontrol.domain.model.CertificateTrust
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure
+import eu.wedgess.piholecontrol.domain.model.toRefreshFailure
 import eu.wedgess.piholecontrol.fakes.FakePiHole
 import eu.wedgess.piholecontrol.fakes.InMemoryDatabase
+import eu.wedgess.piholecontrol.fakes.InterruptedClients
 import eu.wedgess.piholecontrol.fakes.SingleClient
 import eu.wedgess.piholecontrol.fakes.edit
 import eu.wedgess.piholecontrol.fakes.testTlsInspector
@@ -131,6 +135,59 @@ class SessionRenewalTest {
         connectionDao.insert(livingRoomConnection, sessionId = "expired")
 
         assertThat(statusApi.fetchStatus(livingRoomConnection).isSuccess).isTrue()
+    }
+
+    @Test
+    fun `a connection removed while its client is fetched gets nothing`() = runTest {
+        connectionDao.storeSession(livingRoomConnection, "current")
+        livingRoom.acceptSession("current")
+        val clients = InterruptedClients(httpClient) { connectionDao.delete(livingRoomConnection.id) }
+        val api = StatusApiServiceImpl(PiHoleRequestExecutor(clients, sessions))
+
+        val status = api.fetchStatus(livingRoomConnection)
+
+        assertThat(status.exceptionOrNull()).isInstanceOf(PiHoleRequestException.ConnectionChanged::class.java)
+        assertThat(livingRoom.requests).isEmpty()
+    }
+
+    @Test
+    fun `a connection removed just before the sign-in does not send its password`() = runTest {
+        val clients = InterruptedClients(httpClient) { connectionDao.delete(livingRoomConnection.id) }
+        val signingIn =
+            ConnectionSessions(connectionDao, AuthApiServiceImpl(clients), testTlsInspector(), dispatchers)
+
+        val renewed = runCatching { signingIn.renewSession(livingRoomConnection, rejectedSessionId = "expired") }
+
+        assertThat(renewed.exceptionOrNull()).isInstanceOf(PiHoleRequestException.ConnectionChanged::class.java)
+        assertThat(livingRoom.signIns.get()).isEqualTo(0)
+    }
+
+    @Test
+    fun `a session for a connection that was edited during the sign-in is ended`() = runTest {
+        livingRoom.holdSignIns()
+        val status = async { statusApi.fetchStatus(livingRoomConnection) }
+        livingRoom.duringSignIn {
+            connectionRepository.edit(livingRoomConnection.copy(password = "new"))
+        }
+
+        assertThat(status.await().isFailure).isTrue()
+        assertThat(livingRoom.requests).contains("DELETE /api/auth session-of-living-room-1")
+        assertThat(livingRoom.sessions).isEmpty()
+    }
+
+    /** Ending it would send the session once more under trust that the user has just taken back. */
+    @Test
+    fun `a session is not ended when trust was changed during the sign-in`() = runTest {
+        livingRoom.holdSignIns()
+        val status = async { statusApi.fetchStatus(livingRoomConnection) }
+        livingRoom.duringSignIn {
+            connectionRepository.edit(
+                livingRoomConnection.copy(certificateTrust = CertificateTrust.UserAuthorities)
+            )
+        }
+
+        assertThat(status.await().isFailure).isTrue()
+        assertThat(livingRoom.requests.filter { it.startsWith("DELETE") }).isEmpty()
     }
 
     @Test
@@ -492,10 +549,17 @@ class SessionRenewalTest {
             MockResponse.Builder().code(307).addHeader("Location", office.url + "api/anything").build()
         }
 
-        assertThat(statusApi.fetchStatus(livingRoomConnection).isFailure).isTrue()
-        assertThat(runCatching { sessions.renewSession(livingRoomConnection, "expired") }.isFailure).isTrue()
+        // PHC-104: it is said to be a redirect, not that nothing answers.
+        val status = statusApi.fetchStatus(livingRoomConnection).exceptionOrNull()
+        assertThat(status).isInstanceOf(PiHoleRequestException.Redirected::class.java)
+        assertThat(status?.toRefreshFailure()?.reason).isEqualTo(RefreshFailure.Reason.Redirected)
+        assertThat(runCatching { sessions.renewSession(livingRoomConnection, "expired") }.exceptionOrNull())
+            .isInstanceOf(PiHoleRequestException.Redirected::class.java)
+        // A change may have been made by whoever answered, so that stays what is said about it.
+        assertThat(statusApi.disableAdBlocking(livingRoomConnection, 30.seconds).exceptionOrNull())
+            .isInstanceOf(PiHoleRequestException.OutcomeUnknown::class.java)
 
-        assertThat(livingRoom.requestCount).isEqualTo(2)
+        assertThat(livingRoom.requestCount).isEqualTo(3)
         assertThat(office.requestCount).isEqualTo(0)
     }
 

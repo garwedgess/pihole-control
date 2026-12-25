@@ -51,6 +51,7 @@ fun RefreshFailure.Reason.toUiText(): UiText = UiText.StringResource(
         RefreshFailure.Reason.CertificateChanged,
         RefreshFailure.Reason.CertificateReviewRequired ->
             certificateProblem?.message ?: R.string.refresh_failure_insecure_connection
+        RefreshFailure.Reason.Redirected -> R.string.refresh_failure_redirected
         RefreshFailure.Reason.NotSupported -> R.string.refresh_failure_not_supported
         RefreshFailure.Reason.UnreadableAnswer -> R.string.refresh_failure_unreadable_answer
         RefreshFailure.Reason.AccessDenied -> R.string.refresh_failure_access_denied

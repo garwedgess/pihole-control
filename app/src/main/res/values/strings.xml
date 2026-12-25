@@ -352,6 +352,7 @@
 
     <!-- Why data could not be read again -->
     <string name="refresh_failure_unreachable">The Pi-hole cannot be reached. The app keeps trying.</string>
+    <string name="refresh_failure_redirected">The server sends the app to another address, which it does not follow. Check the address and the API path.</string>
     <string name="refresh_failure_name_not_found">The address of the Pi-hole was not found on this network. The app keeps trying.</string>
     <string name="refresh_failure_timed_out">The Pi-hole did not answer in time. The app keeps trying.</string>
     <string name="refresh_failure_server_error">The server has a problem. The app keeps trying.</string>
@@ -426,6 +427,7 @@
     <string name="connection_failure_access_denied">The server refuses the request. Check whether a proxy or a firewall is in between.</string>
     <string name="connection_failure_name_not_found">There is no server with this name. Check the host, and whether this device is in the right network.</string>
     <string name="connection_failure_unreachable">Nothing answers at this address. Check the host and the port, whether the Pi-hole is running, and whether this device is in the right network.</string>
+    <string name="connection_failure_redirected">The server sends the app to another address, which the app does not follow. Nothing was sent there. Check the host, the port and the API path.</string>
     <string name="connection_failure_timed_out">The server did not answer in time. Check the host and the port, and whether this device is in the right network.</string>
     <string name="connection_failure_insecure_connection">No secure connection could be made. Check the certificate, the port and the HTTPS setting.</string>
     <string name="connection_failure_not_a_pi_hole">Something answers, but not like a Pi-hole of version 6. Check the port, the HTTPS setting and the API path.</string>

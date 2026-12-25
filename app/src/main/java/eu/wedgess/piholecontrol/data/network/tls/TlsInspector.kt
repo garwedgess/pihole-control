@@ -20,6 +20,7 @@ import java.security.cert.CertificateExpiredException
 import java.security.cert.CertificateNotYetValidException
 import java.security.cert.X509Certificate
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509TrustManager
 
 /**
@@ -32,7 +33,7 @@ class TlsInspector(
 ) : CertificateRepository {
 
     /**
-     * Returns when the server passes the normal check.
+     * Returns the certificate of the server when it passes the normal check.
      *
      * @throws IOException when it does not, or cannot be reached.
      */
@@ -44,7 +45,7 @@ class TlsInspector(
         withContext(dispatcherProvider.io) {
             resultOf {
                 val certificate = certificateOf(host, port)
-                val problem = dateProblemOf(certificate) ?: normalProblemOf(host, port)
+                val problem = dateProblemOf(certificate) ?: normalProblemOf(certificate, host, port)
                 CertificateInspection(certificate.details(), problem)
             }
         }
@@ -59,8 +60,9 @@ class TlsInspector(
         return recorder.certificate ?: throw failure ?: IOException("No certificate")
     }
 
-    private suspend fun normalProblemOf(host: String, port: Int): CertificateProblem? = try {
-        checkNormally(host, port)
+    /** The verdict must be about the certificate that is shown, so a second, different one is an error. */
+    private suspend fun normalProblemOf(shown: X509Certificate, host: String, port: Int): CertificateProblem? = try {
+        if (checkNormally(host, port) != shown) throw IOException("The certificate changed while it was looked at")
         null
     } catch (failure: IOException) {
         failure.toCertificateProblem() ?: throw failure
@@ -75,13 +77,22 @@ class TlsInspector(
         CertificateProblem.NotYetValid
     }
 
-    private fun handshake(builder: OkHttpClient.Builder, host: String, port: Int) {
+    /** Returns the certificate of the connection when the handshake succeeds. */
+    private fun handshake(builder: OkHttpClient.Builder, host: String, port: Int): X509Certificate? {
+        var certificate: X509Certificate? = null
         // None of the interceptors of requests, and no connection that is already open.
         builder.interceptors().clear()
         builder.networkInterceptors().clear()
         val client = builder
             .connectionPool(ConnectionPool())
-            .addNetworkInterceptor(Interceptor { throw HandshakeComplete() })
+            .addNetworkInterceptor(
+                Interceptor { chain ->
+                    // Only HTTPS is asked for, and a network interceptor runs on an open connection.
+                    val socket = chain.connection()?.socket() as SSLSocket
+                    certificate = socket.session.peerCertificates.first() as X509Certificate
+                    throw HandshakeComplete()
+                }
+            )
             .followRedirects(false)
             .followSslRedirects(false)
             .retryOnConnectionFailure(false)
@@ -90,10 +101,11 @@ class TlsInspector(
         try {
             client.newCall(Request.Builder().url(url).build()).execute().close()
         } catch (_: HandshakeComplete) {
-            return
+            return certificate
         } finally {
             client.connectionPool.evictAll()
         }
+        return null
     }
 
     private fun X509Certificate.details() = CertificateDetails(

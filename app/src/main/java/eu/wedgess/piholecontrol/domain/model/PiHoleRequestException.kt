@@ -28,6 +28,12 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
     /** Nothing was changed: the request never arrived, or it only asked for data. */
     class Unreachable(cause: Throwable) : PiHoleRequestException("The Pi-hole cannot be reached.", cause)
 
+    /** The server sent the app to an address that it does not follow. Nothing was sent there. */
+    class Redirected(cause: Throwable) : PiHoleRequestException(
+        "The server sends the app to another address, which it does not follow. Check the address and API path.",
+        cause
+    )
+
     /** Something answered, but not in the way a Pi-hole does. A proxy in front of it may have. */
     class UnexpectedAnswer(
         message: String,
