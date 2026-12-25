@@ -29,6 +29,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
+import eu.wedgess.piholecontrol.presentation.common.components.DropdownTextField
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import eu.wedgess.piholecontrol.presentation.logs.model.PickerType
@@ -121,44 +122,48 @@ fun LogFiltersBottomSheet(
                 ) {
                     AnimatedVisibility(visible = uiState.availableClientIps.isNotEmpty()) {
                         DropdownTextField(
-                            selectedValue = uiState.selectedClientIp,
+                            selectedValues = setOf(uiState.selectedClientIp),
                             options = uiState.availableClientIps,
                             label = stringResource(R.string.logs_advanced_filter_label_client_ip),
                             onValueChange = {
-                                onEvent(LogsContract.Event.OnClientIpFilterChanged(it))
-                            }
+                                onEvent(LogsContract.Event.OnClientIpFilterChanged(it.single()))
+                            },
+                            valueFormatter = { it }
                         )
                     }
 
                     AnimatedVisibility(visible = uiState.availableClientNames.isNotEmpty()) {
                         DropdownTextField(
-                            selectedValue = uiState.selectedClientName,
+                            selectedValues = setOf(uiState.selectedClientName),
                             options = uiState.availableClientNames,
                             label = stringResource(R.string.logs_advanced_filter_label_client_name),
                             onValueChange = {
-                                onEvent(LogsContract.Event.OnClientNameFilterChanged(it))
-                            }
+                                onEvent(LogsContract.Event.OnClientNameFilterChanged(it.single()))
+                            },
+                            valueFormatter = { it }
                         )
                     }
 
                     AnimatedVisibility(visible = uiState.availableQueryTypes.isNotEmpty()) {
                         DropdownTextField(
-                            selectedValue = uiState.selectedQueryType,
+                            selectedValues = setOf(uiState.selectedQueryType),
                             options = uiState.availableQueryTypes,
                             label = stringResource(R.string.logs_advanced_filter_label_query_type),
                             onValueChange = {
-                                onEvent(LogsContract.Event.OnQueryTypeFilterChanged(it))
-                            }
+                                onEvent(LogsContract.Event.OnQueryTypeFilterChanged(it.single()))
+                            },
+                            valueFormatter = { it }
                         )
                     }
                     AnimatedVisibility(visible = uiState.availableStatuses.isNotEmpty()) {
                         DropdownTextField(
-                            selectedValue = uiState.selectedAdvancedStatus,
+                            selectedValues = setOf(uiState.selectedAdvancedStatus),
                             options = uiState.availableStatuses,
                             label = stringResource(R.string.logs_advanced_filter_label_advanced_status),
                             onValueChange = {
-                                onEvent(LogsContract.Event.OnAdvancedStatusFilterChanged(it))
-                            }
+                                onEvent(LogsContract.Event.OnAdvancedStatusFilterChanged(it.single()))
+                            },
+                            valueFormatter = { it }
                         )
                     }
                 }

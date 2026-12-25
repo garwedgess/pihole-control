@@ -18,6 +18,7 @@ import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.model.selectedItems
+import eu.wedgess.piholecontrol.presentation.common.model.toggle
 import eu.wedgess.piholecontrol.presentation.compose.RefreshStatus
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
@@ -340,17 +341,6 @@ class LocalDnsViewModel @Inject constructor(
 
     private fun updateUiState(block: LocalDnsContract.UiState.() -> LocalDnsContract.UiState) {
         _uiState.update { it.block() }
-    }
-
-    private fun SelectionMode<LocalDnsRecordInfo>.toggle(item: LocalDnsRecordInfo): SelectionMode<LocalDnsRecordInfo> {
-        val selected = when (this) {
-            is SelectionMode.Active -> this.selected.toMutableSet()
-            SelectionMode.Inactive -> mutableSetOf()
-        }
-        if (!selected.add(item)) {
-            selected.remove(item)
-        }
-        return if (selected.isEmpty()) SelectionMode.Inactive else SelectionMode.Active(selected)
     }
 
     private fun List<LocalDnsRecordInfo>.toRecordsResult(): UIResult<List<LocalDnsRecordInfo>> {

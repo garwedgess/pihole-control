@@ -51,11 +51,8 @@
     <string name="summary_title_blocked_queries">Blocked Queries</string>
     <string name="summary_title_percent_blocked">Percent Blocked</string>
     <string name="summary_title_domains_on_blocklist">Domains on Blocklist</string>
-    <string name="filter_rules_error">Failed to fetch filter rules: %s</string>
-    <string name="filter_regex_rules_error">Failed to fetch regex filter rules: %s</string>
 
     <!-- Logs Screen -->
-    <string name="logs_msg_loading_query_logs">Loading query logs</string>
     <string name="logs_msg_empty">No logs found&#8230;</string>
     <string name="log_label_all">All</string>
     <string name="log_label_allowed">Allowed</string>
@@ -66,8 +63,6 @@
     <string name="log_label_response_time_sort_desc">Response Time Descending</string>
     <string name="logs_cd_search">Search logs</string>
     <string name="logs_menu_filter">Filter logs</string>
-    <string name="log_version_5_response_time_postfix">%s ms</string>
-    <string name="log_version_6_response_time_postfix">%s µs</string>
 
     <string name="log_dialog_details_title">Log Details</string>
     <string name="log_dialog_details_label_url">URL</string>
@@ -86,20 +81,15 @@
     <string name="logs_filter_sheet_btn_to_time">To Time</string>
     <string name="logs_filter_sheet_time_divider">-</string>
 
-    <string name="logs_type_label_allow_upstream">OK (Upstream)</string>
     <string name="logs_type_label_allow_cache">OK (Cache)</string>
     <string name="logs_type_label_allow_retried">OK (Retried)</string>
-    <string name="logs_type_label_allow_retried_ignored">OK (Retried Ignored)</string>
-    <string name="logs_type_label_allow_already_forwarded">OK (Already Forwarded)</string>
     <string name="logs_type_label_block_gravity">Blocked (Gravity)</string>
     <string name="logs_type_label_block_regex">Blocked (Regex)</string>
-    <string name="logs_type_label_block_exact">Blocked (Exact)</string>
     <string name="logs_type_label_block_external_ip">Blocked (External IP)</string>
     <string name="logs_type_label_block_external_null">Blocked (External Null)</string>
     <string name="logs_type_label_block_external_nrxa">Blocked (External NRXA)</string>
     <string name="logs_type_label_block_gravity_cname">Blocked (Gravity CNAME)</string>
     <string name="logs_type_label_block_regex_cname">Blocked (Regex CNAME)</string>
-    <string name="logs_type_label_block_exact_cname">Blocked (Exact CNAME)</string>
     <string name="logs_type_label_forwarded">OK (Forwarded)</string>
     <string name="logs_type_label_block_list">Blocked (Deny List)</string>
     <string name="logs_type_label_block_list_cname">Blocked (Deny List CNAME)</string>
@@ -123,9 +113,6 @@
     <string name="home_caption_clients">(Clients: %d)</string>
     <string name="home_legend_sub_title_queries_over_time">Hits: %s</string>
     <string name="home_title_queries_over_time">Queries Over The Last 24hours</string>
-    <string name="home_fetching_statistics">Fetching statistics</string>
-    <string name="home_fetching_over_time_data">Fetching over time data</string>
-    <string name="home_fetching_clients_over_time_data">Fetching clients over time data</string>
 
     <!-- Filters Screen -->
     <string name="filters_tab_title_allow_list">Allow List</string>
@@ -161,8 +148,6 @@
     <string name="filters_details_dialog_value_no_comment">No comment</string>
     <string name="filters_details_dialog_label_comment">Comment</string>
     <string name="filters_details_dialog_btn_edit">Edit</string>
-    <string name="filters_label_regex">Regex</string>
-    <string name="filters_msg_loading_filters">Loading filters</string>
     <string name="filters_label_allowlist">Allow</string>
     <string name="filters_label_denylist">Deny</string>
     <string name="filters_label_allowlist_regex">Allow Regex</string>
@@ -234,10 +219,6 @@
     <string name="statistics_title_top_permitted">Top Permitted</string>
     <string name="statistics_title_top_clients_all">Top Clients (all)</string>
     <string name="statistics_title_top_clients_blocked">Top Clients (blocked)</string>
-    <string name="statistics_msg_loading_server">Loading server statistics</string>
-    <string name="statistics_msg_loading_query_type">Loading query type statistics</string>
-    <string name="statistics_msg_loading_top_clients">Loading top clients</string>
-    <string name="statistics_msg_loading_top_domains">Loading top domains</string>
     <string name="statistics_tab_title_queries">Queries</string>
     <string name="statistics_tab_title_servers">Servers</string>
     <string name="statistics_tab_title_domains">Domains</string>
@@ -252,16 +233,13 @@
     <string name="modify_connection_label_host">Host</string>
     <string name="modify_connection_label_protocol">HTTPS Protocol</string>
     <string name="modify_connection_label_api_path">API Path</string>
-    <string name="modify_connection_label_api_token">API Token</string>
     <string name="modify_connection_label_basic_auth_username">Basic Auth Username</string>
     <string name="modify_connection_label_basic_auth_password">Basic Auth Password</string>
     <string name="modify_connection_label_show_advanced_settings">Show Advanced Settings</string>
-    <string name="modify_connection_label_api_version">API Version</string>
     <string name="modify_connection_label_port">Port</string>
     <string name="modify_connection_label_password">Password</string>
     <string name="modify_connection_btn_save">Save</string>
     <string name="modify_connection_btn_update">Update</string>
-    <string name="error_connection_not_found">Connection Not Found</string>
     <string name="status_disable_dialog_title">Disable</string>
     <string name="status_disable_summary_none">Choose how long blocking stays off.</string>
     <string name="status_disable_summary_duration">Blocking turns back on after %s.</string>
@@ -321,7 +299,6 @@
     <string name="filter_search_placeholder">Search for filter&#8230;</string>
     <string name="logs_search_placeholder">Search for logs&#8230;</string>
     <string name="local_dns_search_placeholder">Search local DNS&#8230;</string>
-    <string name="snackbar_dismiss">dismiss</string>
     <string name="title_activity_initial_connection">InitialConnectionActivity</string>
     <string name="initial_setup_title">Setup Connection</string>
 

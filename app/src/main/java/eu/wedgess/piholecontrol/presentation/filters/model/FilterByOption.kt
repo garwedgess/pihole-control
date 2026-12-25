@@ -45,7 +45,5 @@ enum class FilterByOption(val label: UiText, val icon: ImageVector) {
             }
             return this.contains(option)
         }
-
-        fun FilterByOption.isAllow(): Boolean = this == ALLOW_EXACT || this == ALLOW_REGEX
     }
 }

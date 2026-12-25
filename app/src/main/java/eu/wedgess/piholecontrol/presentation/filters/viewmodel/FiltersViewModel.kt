@@ -23,6 +23,7 @@ import eu.wedgess.piholecontrol.presentation.base.UiStateViewModel
 import eu.wedgess.piholecontrol.presentation.base.UiStateViewModelImpl
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.model.selectedItems
+import eu.wedgess.piholecontrol.presentation.common.model.toggle
 import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toBaseFilterRuleType
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toDraft
@@ -31,7 +32,6 @@ import eu.wedgess.piholecontrol.presentation.filters.extensions.withRegexFilterR
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterByOption
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterRuleDraft
-import eu.wedgess.piholecontrol.presentation.filters.model.FilterRuleIdentity
 import eu.wedgess.piholecontrol.presentation.filters.model.RuleGroups
 import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
 import eu.wedgess.piholecontrol.presentation.navigation.tabs.FilterTab
@@ -458,18 +458,5 @@ class FiltersViewModel @Inject constructor(
     private fun updateDraft(change: FilterRuleDraft.() -> FilterRuleDraft) {
         val form = uiState.value.dialogType as? FilterDialogType.RuleForm ?: return
         if (!form.isSaving) updateUiState { copy(dialogType = form.copy(draft = form.draft.change())) }
-    }
-
-    private fun SelectionMode<FilterRuleIdentity>.toggle(
-        item: FilterRuleIdentity
-    ): SelectionMode<FilterRuleIdentity> {
-        val selected = when (this) {
-            is SelectionMode.Active -> this.selected.toMutableSet()
-            SelectionMode.Inactive -> mutableSetOf()
-        }
-        if (!selected.add(item)) {
-            selected.remove(item)
-        }
-        return if (selected.isEmpty()) SelectionMode.Inactive else SelectionMode.Active(selected)
     }
 }

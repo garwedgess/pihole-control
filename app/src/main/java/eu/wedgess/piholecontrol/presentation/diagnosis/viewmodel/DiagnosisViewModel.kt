@@ -15,6 +15,7 @@ import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.model.selectedItems
+import eu.wedgess.piholecontrol.presentation.common.model.toggle
 import eu.wedgess.piholecontrol.presentation.compose.RefreshStatus
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
@@ -210,19 +211,6 @@ class DiagnosisViewModel @Inject constructor(
 
     private fun updateUiState(block: DiagnosisContract.UiState.() -> DiagnosisContract.UiState) {
         _uiState.update { it.block() }
-    }
-
-    private fun SelectionMode<DiagnosisMessageInfo>.toggle(
-        item: DiagnosisMessageInfo
-    ): SelectionMode<DiagnosisMessageInfo> {
-        val selected = when (this) {
-            is SelectionMode.Active -> selected.toMutableSet()
-            SelectionMode.Inactive -> mutableSetOf()
-        }
-        if (!selected.add(item)) {
-            selected.remove(item)
-        }
-        return if (selected.isEmpty()) SelectionMode.Inactive else SelectionMode.Active(selected)
     }
 
     private fun List<DiagnosisMessageInfo>.toMessagesResult(): UIResult<List<DiagnosisMessageInfo>> {

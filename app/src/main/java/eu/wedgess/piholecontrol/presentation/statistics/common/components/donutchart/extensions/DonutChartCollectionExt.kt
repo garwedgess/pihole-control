@@ -33,18 +33,3 @@ internal fun DonutChartDataCollection.calculateGapAngle(gapPercentage: Float): F
 
     return (gap / totalAmountWithGap) * DONUT_CHART_TOTAL_ANGLE
 }
-
-/**
- * Returns the sweep angle of a given point in the [DonutChartDataCollection]. This calculations
- * takes the gap between arcs into the account.
- */
-internal fun DonutChartDataCollection.findSweepAngle(
-    index: Int,
-    gapPercentage: Float
-): Float {
-    val amount = items[index].percentage
-    val gap = this.calculateGap(gapPercentage)
-    val totalWithGap = getTotalAmountWithGapIncluded(gapPercentage)
-    val gapAngle = this.calculateGapAngle(gapPercentage)
-    return ((((amount + gap) / totalWithGap) * DONUT_CHART_TOTAL_ANGLE)) - gapAngle
-}
