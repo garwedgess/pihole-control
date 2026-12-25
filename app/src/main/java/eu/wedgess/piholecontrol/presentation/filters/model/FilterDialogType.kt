@@ -40,4 +40,5 @@ sealed interface FilterDialogType {
 
     data class OnConfirmFilterDelete(val filterRule: FilterRuleInfo) : FilterDialogType
     data class OnConfirmSelectedFiltersDelete(val rules: Set<FilterRuleIdentity>) : FilterDialogType
+    data class SelectedRulesNotDeleted(val piHole: String, val domains: List<String>) : FilterDialogType
 }

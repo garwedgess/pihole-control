@@ -2,6 +2,7 @@ package eu.wedgess.piholecontrol.presentation
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.fakes.FakePiHole
 import eu.wedgess.piholecontrol.fakes.FakePiHole.Companion.json
 import eu.wedgess.piholecontrol.fakes.ManagedPiHole
@@ -17,6 +18,7 @@ import eu.wedgess.piholecontrol.presentation.diagnosis.viewmodel.DiagnosisViewMo
 import eu.wedgess.piholecontrol.presentation.localdns.LocalDnsContract
 import eu.wedgess.piholecontrol.presentation.localdns.model.LocalDnsDialogType
 import eu.wedgess.piholecontrol.presentation.localdns.viewmodel.LocalDnsViewModel
+import eu.wedgess.piholecontrol.utils.UiText
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -80,6 +82,9 @@ class ManagementFailureTest {
         assertThat(viewModel.sideEffect.awaitFirst())
             .isEqualTo(LocalDnsContract.Effect.Toast.SelectedRecordsDeleteFailed("Home", failed = 1, selected = 2))
         assertThat(home.hosts).isEmpty()
+        val named = viewModel.uiState.awaitFirst { it.dialogType is LocalDnsDialogType.SelectedRecordsNotDeleted }
+        assertThat((named.dialogType as LocalDnsDialogType.SelectedRecordsNotDeleted).records)
+            .containsExactly(OTHER_HOST)
     }
 
     @Test
@@ -140,6 +145,19 @@ class ManagementFailureTest {
         assertThat(effect.piHole).isEqualTo("Home")
         assertThat(home.server.requests.filter { it.startsWith("DELETE") }).hasSize(1)
         assertThat(viewModel.awaitMessages().map { it.id }).containsExactly(1, 2)
+    }
+
+    @Test
+    fun `a message whose number means something else by now is not dismissed`(): Unit = runBlocking {
+        val viewModel = piHoles.diagnosisViewModel()
+        val seen = viewModel.awaitMessages().first()
+        viewModel.send(DiagnosisContract.Event.OnDiagnosisMessageLongClick(seen.copy(plain = "what was there before")))
+        viewModel.send(DiagnosisContract.Event.OnDismissSelectedDiagnosisMessagesClick)
+        viewModel.send(DiagnosisContract.Event.OnDismissSelectedDiagnosisMessagesConfirmed)
+
+        val effect = viewModel.sideEffect.awaitFirst() as DiagnosisContract.Effect.Toast.MessageDismissFailed
+        assertThat(effect.reason).isEqualTo(UiText.StringResource(R.string.failure_list_changed))
+        assertThat(home.server.requests.filter { it.startsWith("DELETE") }).isEmpty()
     }
 
     @Test

@@ -25,4 +25,5 @@ sealed interface LocalDnsDialogType {
     data class ShowLocalDnsRecordInfo(val record: LocalDnsRecordInfo) : LocalDnsDialogType
     data class ConfirmDeleteLocalDnsRecord(val record: LocalDnsRecordInfo) : LocalDnsDialogType
     data class ConfirmDeleteSelectedLocalDnsRecords(val records: Set<LocalDnsRecordInfo>) : LocalDnsDialogType
+    data class SelectedRecordsNotDeleted(val piHole: String, val records: List<String>) : LocalDnsDialogType
 }

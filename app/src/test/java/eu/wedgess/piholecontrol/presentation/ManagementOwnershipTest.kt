@@ -21,6 +21,7 @@ import eu.wedgess.piholecontrol.presentation.diagnosis.model.DiagnosisMessageInf
 import eu.wedgess.piholecontrol.presentation.diagnosis.viewmodel.DiagnosisViewModel
 import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toInfo
+import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType.RuleForm
 import eu.wedgess.piholecontrol.presentation.filters.model.RuleGroups
 import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
@@ -146,6 +147,8 @@ class ManagementOwnershipTest {
             .isEqualTo(FiltersContract.Effect.Toast.SelectedRulesRemovalFailed("Home", failed = 1, selected = 2))
         assertThat(home.rules.domains(DENY)).isEmpty()
         assertThat(viewModel.uiState.value.selectionMode).isEqualTo(SelectionMode.Inactive)
+        val named = viewModel.uiState.awaitFirst { it.dialogType is FilterDialogType.SelectedRulesNotDeleted }
+        assertThat((named.dialogType as FilterDialogType.SelectedRulesNotDeleted).domains).containsExactly(RULE)
     }
 
     @Test

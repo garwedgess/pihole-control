@@ -33,6 +33,7 @@ import eu.wedgess.piholecontrol.presentation.filters.extensions.withRegexFilterR
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterByOption
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterRuleDraft
+import eu.wedgess.piholecontrol.presentation.filters.model.FilterRuleIdentity
 import eu.wedgess.piholecontrol.presentation.filters.model.RuleGroups
 import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
 import eu.wedgess.piholecontrol.presentation.navigation.tabs.FilterTab
@@ -318,18 +319,28 @@ class FiltersViewModel @Inject constructor(
         val rules = confirmation.rules
         val piHole = rules.first().connection.name
         viewModelScope.launch {
-            val failed = rules.count { rule ->
+            val failed = rules.filter { rule ->
                 removeFilterRuleUseCase(rule.connection, rule.domain, rule.type)
                     .onFailure { Timber.e(it, "Failed to remove a selected filter rule") }
                     .isFailure
             }
             emitSideEffect(
-                if (failed == 0) {
+                if (failed.isEmpty()) {
                     FiltersContract.Effect.Toast.SelectedRulesRemoved(piHole)
                 } else {
-                    FiltersContract.Effect.Toast.SelectedRulesRemovalFailed(piHole, failed, rules.size)
+                    FiltersContract.Effect.Toast.SelectedRulesRemovalFailed(piHole, failed.size, rules.size)
                 }
             )
+            nameNotDeleted(rules.first().connection, failed)
+        }
+    }
+
+    /** Unless another Pi-hole was selected or another dialog was opened in the meantime. */
+    private fun nameNotDeleted(connection: ConnectionEntity, failed: List<FilterRuleIdentity>) {
+        val isStillShown = selectedConnection?.hasSameAccessAs(connection) == true
+        if (failed.isNotEmpty() && isStillShown && uiState.value.dialogType == FilterDialogType.None) {
+            val notDeleted = FilterDialogType.SelectedRulesNotDeleted(connection.name, failed.map { it.domain })
+            updateUiState { copy(dialogType = notDeleted) }
         }
     }
 

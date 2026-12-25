@@ -28,6 +28,7 @@ private fun PiHoleRequestException.ownMessage(): Int? = when (this) {
     is PiHoleRequestException.ChangeRefused -> R.string.failure_change_refused
     is PiHoleRequestException.DefaultGroupOff -> R.string.failure_default_group_off
     is PiHoleRequestException.NotFound -> R.string.failure_not_found
+    is PiHoleRequestException.ListChanged -> R.string.failure_list_changed
     is PiHoleRequestException.RuleCreatedAgain -> R.string.failure_rule_created_again
     is PiHoleRequestException.RuleNotChangeable -> R.string.failure_rule_not_changeable
     is PiHoleRequestException.GroupsRemoved -> R.string.filters_problem_groups_removed

@@ -284,19 +284,33 @@ class LocalDnsViewModel @Inject constructor(
         val records = confirmation.records
         val connection = records.first().connection
         viewModelScope.launch {
-            val failed = records.count { record ->
+            val failed = records.filter { record ->
                 deleteLocalDnsRecordUseCase(record.connection, record.rawValue)
                     .onFailure { Timber.e(it, "Failed to delete a selected local DNS record") }
                     .isFailure
             }
             emitSideEffect(
-                if (failed == 0) {
+                if (failed.isEmpty()) {
                     LocalDnsContract.Effect.Toast.SelectedRecordsDeleted(connection.name)
                 } else {
-                    LocalDnsContract.Effect.Toast.SelectedRecordsDeleteFailed(connection.name, failed, records.size)
+                    LocalDnsContract.Effect.Toast.SelectedRecordsDeleteFailed(
+                        connection.name,
+                        failed.size,
+                        records.size
+                    )
                 }
             )
+            nameNotDeleted(connection, failed)
             refreshRecordsOf(connection)
+        }
+    }
+
+    /** Unless another Pi-hole was selected or another dialog was opened in the meantime. */
+    private fun nameNotDeleted(connection: ConnectionEntity, failed: List<LocalDnsRecordInfo>) {
+        val isStillShown = selectedConnection?.hasSameAccessAs(connection) == true
+        if (failed.isNotEmpty() && isStillShown && _uiState.value.dialogType == LocalDnsDialogType.None) {
+            val notDeleted = LocalDnsDialogType.SelectedRecordsNotDeleted(connection.name, failed.map { it.rawValue })
+            updateUiState { copy(dialogType = notDeleted) }
         }
     }
 

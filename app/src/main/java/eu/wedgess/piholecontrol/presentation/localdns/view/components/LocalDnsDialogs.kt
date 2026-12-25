@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.common.components.AlertMessageDialog
+import eu.wedgess.piholecontrol.presentation.common.components.NotDeletedDialog
 import eu.wedgess.piholecontrol.presentation.common.components.ProblemText
 import eu.wedgess.piholecontrol.presentation.localdns.LocalDnsContract
 import eu.wedgess.piholecontrol.presentation.localdns.model.LocalDnsDialogType
@@ -66,6 +67,9 @@ fun LocalDnsDialogs(
             onDismiss = onDismiss,
             onConfirm = { onEvent(LocalDnsContract.Event.OnDeleteSelectedLocalDnsRecordsConfirmed) }
         )
+        is LocalDnsDialogType.SelectedRecordsNotDeleted ->
+            NotDeletedDialog(dialogType.piHole, dialogType.records) { onEvent(LocalDnsContract.Event.OnDismissDialog) }
+
         LocalDnsDialogType.None -> Unit
     }
 }

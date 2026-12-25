@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.common.components.AlertMessageDialog
+import eu.wedgess.piholecontrol.presentation.common.components.NotDeletedDialog
 import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
 import eu.wedgess.piholecontrol.presentation.filters.view.components.dialogs.DisplayFilterRuleDetailsDialog
@@ -40,6 +41,9 @@ fun FilterDialogs(
             onConfirm = { onEvent(FiltersContract.Event.OnDeleteFilterRuleConfirmed) },
             onDismiss = onDismiss
         )
+
+        is FilterDialogType.SelectedRulesNotDeleted ->
+            NotDeletedDialog(dialogType.piHole, dialogType.domains, onDismiss)
 
         is FilterDialogType.OnConfirmSelectedFiltersDelete -> AlertMessageDialog(
             titleText = stringResource(id = R.string.delete_selected_filters_dialog_title),

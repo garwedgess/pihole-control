@@ -176,7 +176,7 @@ class DiagnosisViewModel @Inject constructor(
         updateUiState { copy(dialogType = DiagnosisDialogType.None, selectionMode = SelectionMode.Inactive) }
         val connection = messages.first().connection
         viewModelScope.launch {
-            dismissDiagnosisMessagesUseCase(connection, messages.map { it.id })
+            dismissDiagnosisMessagesUseCase(connection, messages.associate { it.id to it.plain })
                 .onSuccess { emitSideEffect(DiagnosisContract.Effect.Toast.MessageDismissed(connection.name)) }
                 .onFailure {
                     Timber.e(it, "Failed to dismiss diagnosis messages")

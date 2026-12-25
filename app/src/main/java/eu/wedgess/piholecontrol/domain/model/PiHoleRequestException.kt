@@ -106,6 +106,9 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
         "All groups of this rule were removed from the Pi-hole, so it applies to no client. Nothing was changed."
     )
 
+    /** What was to be changed is not what the Pi-hole has under that number any more. Nothing was sent. */
+    class ListChanged : PiHoleRequestException("The list changed since it was read, so nothing was sent.")
+
     /** No request can carry the name of this rule. Nothing was sent. */
     class RuleNotChangeable :
         PiHoleRequestException("The app cannot change this rule. Use the web interface of the Pi-hole.")
