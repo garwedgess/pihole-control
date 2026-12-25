@@ -79,3 +79,32 @@ PHC-104 was corrected in PA-1.
 4. **AT-4**: end-to-end suite in the repository (042), lab fixtures, design standards, PA-5 proposal.
 
 Each fault gets a test that fails without the correction. Stop rules of the brief apply.
+
+## After AT-2
+
+Verified by execution: unit tests, detekt, Spotless and Android lint pass; the instrumented tests pass on an
+Android 15 emulator (12 of 12); the journeys below were run on that emulator against two disposable Pi-holes.
+Coverage was not measured again after AT-2. The signed release build and Android 7 are left to the final
+verification. Nothing here has been independently reviewed yet.
+
+| Result | Findings |
+|---|---|
+| Corrected | PHC-019, 020, 022, 024, 026, 034 (scrolling), 046, 050 (text in resources), 051, 084, 088, 095, 096, 102, 111, 112 |
+| Corrected in part | PHC-028 (names what a bulk deletion left), PHC-031 (the donut chart is named), PHC-032 (unnamed controls named; no screen reader run) |
+| Also found and corrected | Back on the first-connection screen led nowhere |
+
+Emulator journeys: add two connections; delete one, leave the app, return and undo; each tab keeps its own
+history and back goes Home first; search and filter the log, and open the time picker over an empty one; end the
+process and return to the Logs tab with its search; end it on a half-filled connection form, which comes back
+without the password and says so; reach every setting in landscape; damage a stored connection and remove it from
+the Connections screen. No crash or ANR.
+
+Limits that remain:
+
+- Replacing a rule or record is still two requests, as the Pi-hole API offers no other way (PHC-028).
+- A diagnosis message could change between being read again and being dismissed (PHC-084).
+- "Active" says which connection is selected, not whether it can be reached (PHC-046).
+- After process death, rule and record dialogs do not come back, and a typed password must be typed again.
+- If the damaged connection was the selected one, the dashboard only says it could not load; the Connections
+  screen is where it is named and removed.
+- Chart colours, large-text dialog buttons and the navigation bar at 200% text belong to PA-4.
