@@ -3,10 +3,12 @@ package eu.wedgess.piholecontrol.presentation.dashboard.viewmodel
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.DashboardInfoEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import eu.wedgess.piholecontrol.domain.model.RefreshFailure
 import eu.wedgess.piholecontrol.domain.model.Refreshed
+import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.dashboard.FetchDashboardInfoUseCase
 import eu.wedgess.piholecontrol.fakes.notRefreshed
 import eu.wedgess.piholecontrol.fakes.refreshed
@@ -44,7 +46,9 @@ class DashboardViewModelTest {
     private val fetchDashboardInfoUseCase = mockk<FetchDashboardInfoUseCase>(relaxed = true) {
         every { this@mockk() } returns info
     }
-    private val viewModel by lazy { DashboardViewModel(fetchDashboardInfoUseCase) }
+    private val selected = MutableStateFlow(Result.success(ConnectionEntity.default))
+    private val observeSelected = mockk<ObserveActiveUserUseCase> { every { this@mockk() } returns selected }
+    private val viewModel by lazy { DashboardViewModel(fetchDashboardInfoUseCase, observeSelected) }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun dashboardTest(test: suspend TestScope.() -> Unit) = runTest {

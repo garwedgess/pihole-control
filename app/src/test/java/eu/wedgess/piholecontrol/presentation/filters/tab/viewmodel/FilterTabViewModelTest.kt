@@ -10,6 +10,7 @@ import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.usecases.filters.FetchFilterRulesUseCase
 import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.onePiHoleSelected
 import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
@@ -56,7 +57,8 @@ class FilterTabViewModelTest {
             // When
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
-                FilterTab.AllowList
+                FilterTab.AllowList,
+                onePiHoleSelected()
             )
 
             // Then
@@ -91,7 +93,8 @@ class FilterTabViewModelTest {
             // When
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
-                FilterTab.AllowList
+                FilterTab.AllowList,
+                onePiHoleSelected()
             )
 
             // Then
@@ -114,7 +117,8 @@ class FilterTabViewModelTest {
             // When
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
-                FilterTab.AllowList
+                FilterTab.AllowList,
+                onePiHoleSelected()
             )
 
             // Then
@@ -153,7 +157,8 @@ class FilterTabViewModelTest {
             } returns flowOf(refreshed(listOf(expectedResult)))
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
-                FilterTab.AllowList
+                FilterTab.AllowList,
+                onePiHoleSelected()
             )
             val query = "test"
 
@@ -180,7 +185,8 @@ class FilterTabViewModelTest {
             coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(notRefreshed(rulesException))
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
-                FilterTab.AllowList
+                FilterTab.AllowList,
+                onePiHoleSelected()
             )
 
             // Then
@@ -216,7 +222,8 @@ class FilterTabViewModelTest {
 
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
-                FilterTab.AllowList
+                FilterTab.AllowList,
+                onePiHoleSelected()
             )
 
             // When
@@ -258,7 +265,8 @@ class FilterTabViewModelTest {
 
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
-                FilterTab.AllowList
+                FilterTab.AllowList,
+                onePiHoleSelected()
             )
 
             // When - search for non-existent domain
@@ -281,7 +289,8 @@ class FilterTabViewModelTest {
         // Given
         viewModel = FilterTabViewModel(
             fetchFilterRulesUseCase,
-            FilterTab.AllowList
+            FilterTab.AllowList,
+            onePiHoleSelected()
         )
 
         // When

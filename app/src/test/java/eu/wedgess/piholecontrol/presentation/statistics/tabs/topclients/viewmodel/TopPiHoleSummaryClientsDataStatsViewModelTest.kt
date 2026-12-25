@@ -8,6 +8,7 @@ import eu.wedgess.piholecontrol.domain.model.TopClientEntity
 import eu.wedgess.piholecontrol.domain.model.TopClientQueriesEntity
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchTopClientsUseCase
 import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.onePiHoleSelected
 import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
@@ -61,7 +62,7 @@ class TopPiHoleSummaryClientsDataStatsViewModelTest {
             coEvery { fetchTopClientsUseCase() } returns flowOf(refreshed(mockk(relaxed = true)))
 
             // When
-            viewModel = TopClientsStatsViewModel(fetchTopClientsUseCase)
+            viewModel = TopClientsStatsViewModel(fetchTopClientsUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -91,7 +92,7 @@ class TopPiHoleSummaryClientsDataStatsViewModelTest {
             coEvery { fetchTopClientsUseCase() } returns flowOf(refreshed(expectedResultData))
 
             // When
-            viewModel = TopClientsStatsViewModel(fetchTopClientsUseCase)
+            viewModel = TopClientsStatsViewModel(fetchTopClientsUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -114,7 +115,7 @@ class TopPiHoleSummaryClientsDataStatsViewModelTest {
             coEvery { fetchTopClientsUseCase() } returns flowOf(notRefreshed(exception))
 
             // When
-            viewModel = TopClientsStatsViewModel(fetchTopClientsUseCase)
+            viewModel = TopClientsStatsViewModel(fetchTopClientsUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {

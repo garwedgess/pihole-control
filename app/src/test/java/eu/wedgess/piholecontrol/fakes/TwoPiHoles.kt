@@ -206,7 +206,8 @@ class TwoPiHoles : ExternalResource() {
         LogsViewModel(
             mockk(relaxed = true),
             mockk(relaxed = true),
-            AddRuleForQueryUseCase(groups, rules)
+            AddRuleForQueryUseCase(groups, rules),
+            ObserveActiveUserUseCase(connections)
         )
     )
 

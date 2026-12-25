@@ -9,6 +9,7 @@ import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import eu.wedgess.piholecontrol.domain.model.LogsRequest
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.domain.model.QueryLog
+import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.AddRuleForQueryUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogFilterSuggestionsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogsUseCase
@@ -17,6 +18,7 @@ import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
 import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import eu.wedgess.piholecontrol.presentation.logs.extensions.toInfo
@@ -29,7 +31,6 @@ import eu.wedgess.piholecontrol.utils.extensions.toEpochSeconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -39,7 +40,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -49,7 +49,8 @@ import javax.inject.Inject
 class LogsViewModel @Inject constructor(
     private val fetchLogsUseCase: FetchLogsUseCase,
     private val fetchLogsFilterSuggestionsUseCase: FetchLogFilterSuggestionsUseCase,
-    private val addRuleForQueryUseCase: AddRuleForQueryUseCase
+    private val addRuleForQueryUseCase: AddRuleForQueryUseCase,
+    observeActiveUserUseCase: ObserveActiveUserUseCase
 ) : ViewModel(),
     EventDrivenViewModel<LogsContract.Event>,
     SideEffectViewModel<LogsContract.Effect> by SideEffectViewModelImpl() {
@@ -99,9 +100,9 @@ class LogsViewModel @Inject constructor(
             .onStart { fetchLogFilterSuggestions() }
             // Otherwise every visit would leave a copy behind that asks again after each switch.
             .onCompletion { loadingFilterSuggestions?.cancel() }
-            .stateIn(
+            .stateOfSelectedPiHole(
                 viewModelScope,
-                SharingStarted.WhileSubscribed(5_000),
+                observeActiveUserUseCase(),
                 UIResult.Loading(ResultType.Loading.WithTitle())
             )
 

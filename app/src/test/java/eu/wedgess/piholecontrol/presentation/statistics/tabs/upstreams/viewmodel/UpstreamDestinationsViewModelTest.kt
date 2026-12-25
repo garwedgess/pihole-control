@@ -7,6 +7,7 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.UpstreamDestinationEntity
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchUpstreamDestinationsUseCase
 import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.onePiHoleSelected
 import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
@@ -63,7 +64,7 @@ class UpstreamDestinationsViewModelTest {
             coEvery { fetchForwardDestinationsUseCase() } returns flowOf(refreshed(emptyList()))
 
             // When
-            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
+            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -92,7 +93,7 @@ class UpstreamDestinationsViewModelTest {
             coEvery { fetchForwardDestinationsUseCase() } returns flowOf(refreshed(serversChartDataList))
 
             // When
-            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
+            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -120,7 +121,7 @@ class UpstreamDestinationsViewModelTest {
             coEvery { fetchForwardDestinationsUseCase() } returns flowOf(notRefreshed(exception))
 
             // When
-            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
+            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -146,7 +147,7 @@ class UpstreamDestinationsViewModelTest {
                 UpstreamDestinationEntity("Server 2", 30f)
             )
             coEvery { fetchForwardDestinationsUseCase() } returns flowOf(refreshed(serversChartDataList))
-            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
+            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase, onePiHoleSelected())
             viewModel.uiResult.first { it is UIResult.Loaded }
 
             // When

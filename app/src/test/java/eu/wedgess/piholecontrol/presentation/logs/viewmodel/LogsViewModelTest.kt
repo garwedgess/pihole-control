@@ -18,6 +18,7 @@ import eu.wedgess.piholecontrol.domain.usecases.filters.AddRuleForQueryUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogFilterSuggestionsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogsUseCase
 import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.onePiHoleSelected
 import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.initThreeTen
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
@@ -106,7 +107,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // Then
@@ -149,7 +151,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // Then
@@ -173,7 +176,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // Then
@@ -200,7 +204,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // Then
@@ -227,7 +232,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -249,7 +255,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -273,7 +280,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -306,7 +314,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -341,7 +350,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -376,7 +386,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -412,7 +423,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -441,7 +453,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
             val query = "test"
 
@@ -474,7 +487,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
             val query = ""
 
@@ -507,7 +521,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
             val expanded = true
 
@@ -542,7 +557,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
             viewModel.onEvent(
                 LogsContract.Event.OnTimeConfirmed(
@@ -577,7 +593,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
             viewModel.onEvent(
                 LogsContract.Event.OnTimeConfirmed(
@@ -612,7 +629,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -641,7 +659,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
             val query = "test"
 
@@ -672,7 +691,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             val isLive = true
@@ -706,7 +726,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             val isLive = false
@@ -740,7 +761,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -769,7 +791,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -799,7 +822,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             // When
@@ -826,7 +850,12 @@ class LogsViewModelTest {
         } returns Result.failure(Exception(errorMessage))
 
         viewModel =
-            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+            LogsViewModel(
+                fetchLogsUseCase,
+                fetchLogFilterSuggestionsUseCase,
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
+            )
 
         val sideEffects = mutableListOf<LogsContract.Effect>()
         val job = backgroundScope.launch {
@@ -857,7 +886,12 @@ class LogsViewModelTest {
         } returns Result.failure(Exception(errorMessage))
 
         viewModel =
-            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+            LogsViewModel(
+                fetchLogsUseCase,
+                fetchLogFilterSuggestionsUseCase,
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
+            )
 
         val sideEffects = mutableListOf<LogsContract.Effect>()
         val job = backgroundScope.launch {
@@ -891,7 +925,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             val status = LogEntryStatus.BLOCKED
@@ -922,7 +957,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             val limit = 100
@@ -953,7 +989,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             val advancedStatus = "example_status"
@@ -984,7 +1021,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             val clientIp = "192.168.1.1"
@@ -1015,7 +1053,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             val clientName = "example_client"
@@ -1046,7 +1085,8 @@ class LogsViewModelTest {
             viewModel = LogsViewModel(
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
-                addRuleForQueryUseCase
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
             )
 
             val queryType = "example_query_type"
@@ -1071,7 +1111,12 @@ class LogsViewModelTest {
         coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(QueryLog(listOf(mockk(relaxed = true)))))
 
         viewModel =
-            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+            LogsViewModel(
+                fetchLogsUseCase,
+                fetchLogFilterSuggestionsUseCase,
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
+            )
 
         // When
         viewModel.onEvent(LogsContract.Event.OnShowDatePicker(PickerType.FromTime))
@@ -1100,7 +1145,12 @@ class LogsViewModelTest {
         } returns Result.success(Unit)
 
         viewModel =
-            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+            LogsViewModel(
+                fetchLogsUseCase,
+                fetchLogFilterSuggestionsUseCase,
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
+            )
 
         val sideEffects = mutableListOf<LogsContract.Effect>()
         val job = backgroundScope.launch {
@@ -1127,7 +1177,12 @@ class LogsViewModelTest {
         } returns Result.success(Unit)
 
         viewModel =
-            LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+            LogsViewModel(
+                fetchLogsUseCase,
+                fetchLogFilterSuggestionsUseCase,
+                addRuleForQueryUseCase,
+                onePiHoleSelected()
+            )
 
         val sideEffects = mutableListOf<LogsContract.Effect>()
         val job = backgroundScope.launch {
@@ -1149,7 +1204,12 @@ class LogsViewModelTest {
         val suggestions = MutableSharedFlow<Result<LogFilterSuggestionsEntity>?>()
         coEvery { fetchLogFilterSuggestionsUseCase() } returns suggestions
         coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(Refreshed())
-        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        viewModel = LogsViewModel(
+            fetchLogsUseCase,
+            fetchLogFilterSuggestionsUseCase,
+            addRuleForQueryUseCase,
+            onePiHoleSelected()
+        )
         backgroundScope.launch { viewModel.uiResult.collect {} }
         runCurrent()
         suggestions.emit(
@@ -1190,7 +1250,12 @@ class LogsViewModelTest {
             addRuleForQueryUseCase(log.connection, log.domain, FilterRuleTypeEntity.DENY)
         } coAnswers { answer.await() }
         coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(QueryLog(listOf(mockk(relaxed = true)))))
-        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        viewModel = LogsViewModel(
+            fetchLogsUseCase,
+            fetchLogFilterSuggestionsUseCase,
+            addRuleForQueryUseCase,
+            onePiHoleSelected()
+        )
         backgroundScope.launch { viewModel.uiResult.collect {} }
         viewModel.onEvent(LogsContract.Event.OnLogSelected(log))
         runCurrent()
@@ -1207,7 +1272,12 @@ class LogsViewModelTest {
     @Test
     fun `only what changes the question asks the Pi-hole again`() = runTest {
         coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(refreshed(QueryLog(listOf(mockk(relaxed = true)))))
-        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        viewModel = LogsViewModel(
+            fetchLogsUseCase,
+            fetchLogFilterSuggestionsUseCase,
+            addRuleForQueryUseCase,
+            onePiHoleSelected()
+        )
         backgroundScope.launch { viewModel.uiResult.collect {} }
         runCurrent()
 
@@ -1228,7 +1298,12 @@ class LogsViewModelTest {
     fun `entries stay on the screen when they cannot be read again`() = runTest {
         val entries = MutableStateFlow(refreshed(QueryLog(listOf(mockk(relaxed = true)))))
         coEvery { fetchLogsUseCase(any(), any()) } returns entries
-        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        viewModel = LogsViewModel(
+            fetchLogsUseCase,
+            fetchLogFilterSuggestionsUseCase,
+            addRuleForQueryUseCase,
+            onePiHoleSelected()
+        )
         backgroundScope.launch { viewModel.uiResult.collect {} }
         runCurrent()
 
@@ -1246,7 +1321,12 @@ class LogsViewModelTest {
     fun `entries that cannot be read are counted, also when nothing else is there`() = runTest {
         val log = MutableStateFlow(refreshed(QueryLog(listOf(mockk(relaxed = true)), unreadableEntries = 2)))
         coEvery { fetchLogsUseCase(any(), any()) } returns log
-        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        viewModel = LogsViewModel(
+            fetchLogsUseCase,
+            fetchLogFilterSuggestionsUseCase,
+            addRuleForQueryUseCase,
+            onePiHoleSelected()
+        )
         backgroundScope.launch { viewModel.uiResult.collect {} }
         runCurrent()
         assertThat((viewModel.uiResult.value as UIResult.Loaded).data.unreadableEntries).isEqualTo(2)
@@ -1265,7 +1345,12 @@ class LogsViewModelTest {
         coEvery { fetchLogFilterSuggestionsUseCase() } returns suggestions
         val entries = MutableStateFlow(refreshed(QueryLog(emptyList())))
         coEvery { fetchLogsUseCase(any(), any()) } returns entries
-        viewModel = LogsViewModel(fetchLogsUseCase, fetchLogFilterSuggestionsUseCase, addRuleForQueryUseCase)
+        viewModel = LogsViewModel(
+            fetchLogsUseCase,
+            fetchLogFilterSuggestionsUseCase,
+            addRuleForQueryUseCase,
+            onePiHoleSelected()
+        )
         val screen = backgroundScope.launch { viewModel.uiResult.collect {} }
         runCurrent()
         assertThat(suggestions.subscriptionCount.value).isEqualTo(1)

@@ -22,6 +22,7 @@ import eu.wedgess.piholecontrol.presentation.common.model.toggle
 import eu.wedgess.piholecontrol.presentation.compose.RefreshStatus
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
 import eu.wedgess.piholecontrol.presentation.compose.withFailedRefresh
 import eu.wedgess.piholecontrol.presentation.compose.withRefreshStatus
 import eu.wedgess.piholecontrol.presentation.localdns.LocalDnsContract
@@ -35,11 +36,9 @@ import eu.wedgess.piholecontrol.utils.UiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -67,26 +66,15 @@ class LocalDnsViewModel @Inject constructor(
     private var loading: Job? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val recordsResult = observeActiveUserUseCase()
-        .onEach { onConnectionSelected(it.getOrNull()) }
-        .flatMapLatest { _recordsResult }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = UIResult.Loading(ResultType.Loading.WithTitle())
-        )
-
     val uiState = combine(
         _uiState,
-        recordsResult
+        observeActiveUserUseCase()
+            .onEach { onConnectionSelected(it.getOrNull()) }
+            .flatMapLatest { _recordsResult }
     ) { uiState, recordsResult ->
         uiState.copy(recordsResult = recordsResult)
     }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = LocalDnsContract.UiState.initial()
-        )
+        .stateOfSelectedPiHole(viewModelScope, observeActiveUserUseCase(), LocalDnsContract.UiState.initial())
 
     override fun onEvent(event: LocalDnsContract.Event) {
         when (event) {

@@ -7,10 +7,12 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.di.FilterTabViewModelFactory
+import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.FetchFilterRulesUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
 import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toInfo
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterByOption
@@ -19,15 +21,14 @@ import eu.wedgess.piholecontrol.presentation.filters.tab.FilterTabContract
 import eu.wedgess.piholecontrol.presentation.navigation.tabs.FilterTab
 import eu.wedgess.piholecontrol.utils.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel(assistedFactory = FilterTabViewModelFactory::class)
 class FilterTabViewModel @AssistedInject constructor(
     private val filterRulesUseCase: FetchFilterRulesUseCase,
-    @Assisted val filterTab: FilterTab
+    @Assisted val filterTab: FilterTab,
+    observeActiveUserUseCase: ObserveActiveUserUseCase
 ) : ViewModel(),
     EventDrivenViewModel<FilterTabContract.Event> {
 
@@ -56,9 +57,9 @@ class FilterTabViewModel @AssistedInject constructor(
             }
         }
     }
-        .stateIn(
+        .stateOfSelectedPiHole(
             viewModelScope,
-            SharingStarted.WhileSubscribed(5_000),
+            observeActiveUserUseCase(),
             UIResult.Loading(ResultType.Loading.WithTitle())
         )
 

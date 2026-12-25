@@ -7,6 +7,7 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.QueryTypeEntity
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchQueryTypesUseCase
 import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.onePiHoleSelected
 import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
@@ -62,7 +63,7 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
             coEvery { fetchQueryTypesUseCase() } returns flowOf(refreshed(emptyList()))
 
             // When
-            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
+            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -91,7 +92,7 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
             coEvery { fetchQueryTypesUseCase() } returns flowOf(refreshed(queryTypeChartDataList))
 
             // When
-            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
+            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -129,7 +130,7 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
             coEvery { fetchQueryTypesUseCase() } returns flowOf(notRefreshed(exception))
 
             // When
-            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
+            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -155,7 +156,7 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
                 QueryTypeEntity("Query Type 2", 40f)
             )
             coEvery { fetchQueryTypesUseCase() } returns flowOf(refreshed(queryTypeChartDataList))
-            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
+            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase, onePiHoleSelected())
 
             // When
             viewModel.onEvent(QueryTypesContract.Event.OnLegendItemSelected(1))

@@ -19,6 +19,7 @@ import eu.wedgess.piholecontrol.presentation.common.model.toggle
 import eu.wedgess.piholecontrol.presentation.compose.RefreshStatus
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
 import eu.wedgess.piholecontrol.presentation.compose.withFailedRefresh
 import eu.wedgess.piholecontrol.presentation.compose.withRefreshStatus
 import eu.wedgess.piholecontrol.presentation.diagnosis.DiagnosisContract
@@ -29,11 +30,9 @@ import eu.wedgess.piholecontrol.utils.UiText
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -59,26 +58,15 @@ class DiagnosisViewModel @Inject constructor(
     private var loading: Job? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val messagesResult = observeActiveUserUseCase()
-        .onEach { onConnectionSelected(it.getOrNull()) }
-        .flatMapLatest { _messagesResult }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = UIResult.Loading(ResultType.Loading.WithTitle())
-        )
-
     val uiState = combine(
         _uiState,
-        messagesResult
+        observeActiveUserUseCase()
+            .onEach { onConnectionSelected(it.getOrNull()) }
+            .flatMapLatest { _messagesResult }
     ) { uiState, messagesResult ->
         uiState.copy(messagesResult = messagesResult)
     }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = DiagnosisContract.UiState.initial()
-        )
+        .stateOfSelectedPiHole(viewModelScope, observeActiveUserUseCase(), DiagnosisContract.UiState.initial())
 
     override fun onEvent(event: DiagnosisContract.Event) {
         when (event) {
