@@ -12,6 +12,9 @@ import javax.inject.Inject
  *
  * Exactly the connection that was tested is saved. Until then the saved one, its session and its requests stay as they
  * are. An edit that changes only the name needs no test.
+ *
+ * Taking trust in a certificate back needs none either: the server would fail that test, and what the user wants to
+ * stop accepting would stay accepted. The session is dropped, so nothing is sent before the normal check has passed.
  */
 class SaveConnectionUseCase @Inject constructor(
     private val connectionRepository: ConnectionRepository,
@@ -36,6 +39,9 @@ class SaveConnectionUseCase @Inject constructor(
                 authRepository.allowSignInAgain(original.id)
                 onSaved()
             }
+        }
+        candidate.onlyWithdrawsTrustFrom(original) -> withContext(NonCancellable) {
+            connectionRepository.replace(original, candidate, sessionId = "").onSuccess { onSaved() }
         }
         else -> authRepository.signInToCandidate(candidate) { sessionId ->
             connectionRepository.replace(original, candidate, sessionId).onSuccess { onSaved() }

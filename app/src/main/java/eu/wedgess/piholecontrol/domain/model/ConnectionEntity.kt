@@ -35,6 +35,15 @@ data class ConnectionEntity(
     fun hasSameAccessAs(other: ConnectionEntity): Boolean =
         accessDetailsOnly() == other.accessDetailsOnly()
 
+    /**
+     * Whether this is [original] with nothing changed but its name and less trust in certificates: back to what Android
+     * confirms by itself.
+     */
+    fun onlyWithdrawsTrustFrom(original: ConnectionEntity): Boolean =
+        certificateTrust == CertificateTrust.Standard &&
+            original.certificateTrust != CertificateTrust.Standard &&
+            hasSameAccessAs(original.copy(certificateTrust = CertificateTrust.Standard))
+
     /** Leaves out the passwords, which the generated version would print. */
     override fun toString(): String = "ConnectionEntity(id=$id)"
 
