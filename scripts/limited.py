@@ -49,6 +49,9 @@ NETWORK = "pihole-control-dev"
 BUILD_IMAGE = os.environ.get("PIHOLE_DEV_BUILD_IMAGE", "pihole-control-android-build:local")
 EMULATOR_IMAGE = os.environ.get("PIHOLE_DEV_EMULATOR_IMAGE", "pihole-control-android-emu:local")
 PIHOLE_IMAGE = os.environ.get("PIHOLE_DEV_PIHOLE_IMAGE", "mpgirro/docker-pihole-unbound:2026.11.0")
+# The Android version of the test phone. The emulator image holds the newest one; an older one is mounted.
+ANDROID_API = os.environ.get("PIHOLE_DEV_ANDROID_API", "35")
+IMAGE_ANDROID_API = "35"
 
 # Processor threads that this project may use. All others stay free for everything else.
 PROCESSORS = os.environ.get("PIHOLE_DEV_PROCESSORS", "16-19")
@@ -125,6 +128,7 @@ def run_gradle(arguments):
 
 
 def lab_up(with_emulator):
+    phone = phone_options(ANDROID_API) if with_emulator else []
     with only_workload("lab-up"), stopping_on_signals(on_signal=stop_own_containers):
         require_room_for(2 * MEMORY["pihole"] + (MEMORY["emulator"] if with_emulator else 0))
         # Internal: neither the test Pi-holes nor the emulator can reach the home network or the internet.
@@ -143,8 +147,21 @@ def lab_up(with_emulator):
                 "run", "--detach", "--name", "pihole-control-dev-emulator", *limits("emulator", processors=4),
                 "--network", NETWORK, "--device", "/dev/kvm", "--group-add", str(os.stat("/dev/kvm").st_gid),
                 "--volume", f"{STATE / 'output'}:/output", "--volume", f"{PROJECT / 'scripts'}:/scripts:ro",
-                "--entrypoint", "bash", EMULATOR_IMAGE, "/scripts/start-emulator.sh",
+                *phone, "--entrypoint", "bash", EMULATOR_IMAGE, "/scripts/start-emulator.sh",
             )
+
+
+def phone_options(api):
+    """An Android version that the emulator image lacks comes from the official system image in STATE."""
+    if api == IMAGE_ANDROID_API:
+        return []
+    images = STATE / "system-images" / f"android-{api}"
+    if not (images / "default" / "x86_64" / "system.img").is_file():
+        sys.exit(f"No system image for Android API {api} under {images}")
+    return [
+        "--env", f"ANDROID_API={api}", "--env", "ANDROID_TAG=default",
+        "--volume", f"{images}:/opt/android-sdk/system-images/android-{api}:ro",
+    ]
 
 
 def run_watched_command(command):

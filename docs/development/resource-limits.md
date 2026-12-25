@@ -11,7 +11,7 @@ itself was reconfigured: the limits belong to the containers this script starts.
 |---|---|
 | `scripts/limited.py check` | Nothing. Says whether there is room for a build |
 | `scripts/limited.py gradle <arguments>` | One Gradle build on a copy of the working tree. Results are in `~/.cache/pihole-control-dev/workspace` |
-| `scripts/limited.py lab-up [--emulator]` | Two disposable Pi-holes on a network with no route out, and an Android emulator if asked for |
+| `scripts/limited.py lab-up [--emulator]` | Two disposable Pi-holes on a network with no route out, and an Android emulator if asked for. `PIHOLE_DEV_ANDROID_API=24` gives Android 7, from the official system image unpacked under the cache directory in `system-images/android-24/default/` |
 | `scripts/limited.py watch -- <command>` | A command on the machine itself, such as a test script that uses the lab |
 | `scripts/limited.py lab-down` | Removes the lab |
 | `scripts/limited.py stops` | Nothing. Lists the watchdog stops that wait for the owner |

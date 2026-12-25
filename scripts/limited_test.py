@@ -66,5 +66,20 @@ class LimitsTest(unittest.TestCase):
         self.assertEqual(limited.use_of_other_processors(host(), later), 0)
 
 
+class PhoneTest(unittest.TestCase):
+    def test_the_android_version_in_the_emulator_image_needs_nothing(self):
+        self.assertEqual(limited.phone_options(limited.IMAGE_ANDROID_API), [])
+
+    def test_an_older_version_is_mounted_read_only(self):
+        with mock.patch.object(limited.pathlib.Path, "is_file", lambda path: True):
+            options = limited.phone_options("24")
+        self.assertIn("ANDROID_API=24", options)
+        self.assertTrue(options[-1].endswith("/system-images/android-24:ro"))
+
+    def test_a_version_without_an_image_is_refused(self):
+        with self.assertRaises(SystemExit):
+            limited.phone_options("1")
+
+
 if __name__ == "__main__":
     unittest.main()
