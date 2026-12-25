@@ -65,14 +65,14 @@ fun ConnectionInfoContent(
             )
         ) {
             OutlinedButton(onClick = { onEditClick() }) {
-                Text(text = "Edit")
+                Text(text = stringResource(R.string.all_btn_edit))
             }
             OutlinedButton(onClick = { onDeleteClick() }) {
-                Text(text = "Delete")
+                Text(text = stringResource(R.string.all_btn_delete))
             }
             AnimatedVisibility(visible = !connection.isActive) {
                 OutlinedButton(onClick = { onSetActiveClick() }) {
-                    Text(text = "Set Active")
+                    Text(text = stringResource(R.string.connection_btn_set_active))
                 }
             }
         }

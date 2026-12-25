@@ -12,7 +12,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.BlockingTargetsText
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
@@ -52,10 +54,10 @@ private fun EnableStatusDialogContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = PiHoleControlTheme.dimens.padding.screenContent),
-            text = "Enable",
+            text = stringResource(R.string.status_btn_enable),
             style = MaterialTheme.typography.headlineSmall
         )
-        Text(text = "Enable ad-blocking?")
+        Text(text = stringResource(R.string.status_enable_title))
         BlockingTargetsText(targets)
         Row(
             modifier = Modifier
@@ -67,12 +69,12 @@ private fun EnableStatusDialogContent(
             )
         ) {
             TextButton(onClick = { onDismiss() }) {
-                Text(text = "Cancel")
+                Text(text = stringResource(R.string.all_btn_cancel))
             }
             TextButton(onClick = {
                 onEnable()
             }) {
-                Text(text = "Confirm")
+                Text(text = stringResource(R.string.all_btn_confirm))
             }
         }
     }

@@ -130,7 +130,7 @@ private fun LogDetailsDialogContent(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { addToAllowList(log) }
                 ) {
-                    Text(text = "Add to Allow List")
+                    Text(text = stringResource(R.string.logs_btn_add_to_allow_list))
                 }
             }
             AnimatedVisibility(visible = log.isAllowed) {
@@ -140,7 +140,7 @@ private fun LogDetailsDialogContent(
                         .padding(top = PiHoleControlTheme.dimens.padding.itemContent),
                     onClick = { addToBlockList(log) }
                 ) {
-                    Text(text = "Add to Block List")
+                    Text(text = stringResource(R.string.logs_btn_add_to_block_list))
                 }
             }
 
@@ -150,7 +150,7 @@ private fun LogDetailsDialogContent(
                     .padding(top = PiHoleControlTheme.dimens.padding.dialogContent),
                 horizontalArrangement = Arrangement.End
             ) {
-                TextButton(onClick = onDismiss) { Text("Dismiss") }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.all_btn_dismiss)) }
             }
         }
     }

@@ -510,4 +510,15 @@
     <string name="all_cd_hide_details">Hide details</string>
     <string name="statistics_cd_chart">Pie chart. The values are listed below.</string>
     <string name="logs_live_logging">Live Logging</string>
+    <string name="logs_btn_add_to_allow_list">Add to Allow List</string>
+    <string name="logs_btn_add_to_block_list">Add to Block List</string>
+    <string name="all_btn_dismiss">Dismiss</string>
+    <string name="status_btn_enable">Enable</string>
+    <string name="status_enable_title">Enable ad-blocking?</string>
+    <string name="status_custom_time_title">Enter Custom Time</string>
+    <string name="status_custom_time_hours">Hours</string>
+    <string name="status_custom_time_minutes">Minutes</string>
+    <string name="all_btn_edit">Edit</string>
+    <string name="all_btn_delete">Delete</string>
+    <string name="connection_btn_set_active">Set Active</string>
 </resources>
