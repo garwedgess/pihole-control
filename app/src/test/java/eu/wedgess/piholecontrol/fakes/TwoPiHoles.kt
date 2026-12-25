@@ -1,6 +1,8 @@
 package eu.wedgess.piholecontrol.fakes
 
 import TestDispatcherProvider
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.jakewharton.threetenabp.AndroidThreeTen
 import eu.wedgess.piholecontrol.data.api.AuthApiServiceImpl
@@ -58,10 +60,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.resetMain
@@ -95,6 +99,7 @@ class TwoPiHoles : ExternalResource() {
     private lateinit var sessions: ConnectionSessions
     private lateinit var connectionDao: ConnectionDao
     private val dispatchers = TestDispatcherProvider(io = Dispatchers.IO)
+    private val viewModels = mutableListOf<ViewModel>()
     private val httpClient by lazy {
         NetworkModule.buildHttpClient(NetworkModule.provideOkHttpClient())
     }
@@ -130,7 +135,14 @@ class TwoPiHoles : ExternalResource() {
         select(home)
     }
 
+    /** Has [viewModel] ended after the test, before the main thread is taken away. */
+    fun <T : ViewModel> endedAfterwards(viewModel: T): T = viewModel.also { viewModels += it }
+
     override fun after() {
+        // A request still on its way comes back to the main thread, so the view models have to be done before that goes.
+        runBlocking {
+            withTimeout(10.seconds) { viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
+        }
         httpClient.close()
         home.close()
         office.close()
@@ -153,12 +165,14 @@ class TwoPiHoles : ExternalResource() {
 
     fun remove(connection: ConnectionEntity) = connectionDao.markAsDeleted(connection.id)
 
-    fun filtersViewModel() = FiltersViewModel(
-        AddFilterRuleUseCase(rules),
-        RemoveFilterRuleUseCase(rules),
-        UpdateFilterRuleUseCase(rules),
-        FetchAllGroupsUseCase(groups),
-        ObserveActiveUserUseCase(connections)
+    fun filtersViewModel() = endedAfterwards(
+        FiltersViewModel(
+            AddFilterRuleUseCase(rules),
+            RemoveFilterRuleUseCase(rules),
+            UpdateFilterRuleUseCase(rules),
+            FetchAllGroupsUseCase(groups),
+            ObserveActiveUserUseCase(connections)
+        )
     )
 
     /** Reads the status over HTTP. Only the waiting between two reads is in the virtual time of [scheduler]. */
@@ -178,26 +192,32 @@ class TwoPiHoles : ExternalResource() {
         )
     }
 
-    fun logsViewModel() = LogsViewModel(
-        mockk(relaxed = true),
-        mockk(relaxed = true),
-        AddRuleForQueryUseCase(groups, rules)
+    fun logsViewModel() = endedAfterwards(
+        LogsViewModel(
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            AddRuleForQueryUseCase(groups, rules)
+        )
     )
 
-    fun localDnsViewModel() = LocalDnsViewModel(
-        FetchLocalDnsRecordsUseCase(hosts, authentication, signals),
-        AddLocalDnsRecordUseCase(hosts),
-        UpdateLocalDnsRecordUseCase(hosts),
-        DeleteLocalDnsRecordUseCase(hosts),
-        timeSource,
-        ObserveActiveUserUseCase(connections)
+    fun localDnsViewModel() = endedAfterwards(
+        LocalDnsViewModel(
+            FetchLocalDnsRecordsUseCase(hosts, authentication, signals),
+            AddLocalDnsRecordUseCase(hosts),
+            UpdateLocalDnsRecordUseCase(hosts),
+            DeleteLocalDnsRecordUseCase(hosts),
+            timeSource,
+            ObserveActiveUserUseCase(connections)
+        )
     )
 
-    fun diagnosisViewModel() = DiagnosisViewModel(
-        FetchDiagnosisMessagesUseCase(messages, authentication, signals),
-        DismissDiagnosisMessagesUseCase(messages),
-        timeSource,
-        ObserveActiveUserUseCase(connections)
+    fun diagnosisViewModel() = endedAfterwards(
+        DiagnosisViewModel(
+            FetchDiagnosisMessagesUseCase(messages, authentication, signals),
+            DismissDiagnosisMessagesUseCase(messages),
+            timeSource,
+            ObserveActiveUserUseCase(connections)
+        )
     )
 
     suspend fun rulesOf(piHole: ManagedPiHole, type: FilterRuleTypeEntity) =

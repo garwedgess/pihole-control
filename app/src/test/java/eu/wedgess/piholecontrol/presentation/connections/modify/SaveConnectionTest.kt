@@ -55,12 +55,14 @@ class SaveConnectionTest {
         repository: ConnectionRepository = piHoles.connections
     ): ModifyConnectionViewModel {
         savedStateHandleRule.setRoute(Screens.ModifyConnection(connection?.id?.toString()))
-        return ModifyConnectionViewModel(
-            FetchConnectionByIdUseCase(piHoles.connections),
-            piHoles.saveConnectionUseCase(repository),
-            DeleteClearTextPasswordsUseCase(repository),
-            mockk(),
-            savedStateHandleRule.savedStateHandleMock
+        return piHoles.endedAfterwards(
+            ModifyConnectionViewModel(
+                FetchConnectionByIdUseCase(piHoles.connections),
+                piHoles.saveConnectionUseCase(repository),
+                DeleteClearTextPasswordsUseCase(repository),
+                mockk(),
+                savedStateHandleRule.savedStateHandleMock
+            )
         )
     }
 
