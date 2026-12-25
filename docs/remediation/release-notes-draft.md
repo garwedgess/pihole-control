@@ -1,7 +1,7 @@
 # Release notes, draft
 
 Not a release. Nothing is published, and the verdict is HOLD. This collects what users must be told when the work of
-PA-1 Batch F2 is released. The parts marked "with F2b" are not built yet.
+PA-1 Batch F2 is released.
 
 ## Saved passwords are encrypted
 
@@ -34,9 +34,13 @@ data.
 - Earlier versions wrote passwords and sign-ins to Android's log. Updating does not remove logs that were already
   written, shared or attached to a report. If a log left your phone, change the password on the Pi-hole.
 
-## Certificates (with F2b)
+## Certificates
 
 - "Trust All Certificates" is removed. It accepted any server, so anyone on the way could read the password.
+- A connection that had it on is checked once, without sending anything. If Android accepts the certificate, nothing
+  changes for you. If not, the app sends nothing until you have looked at the certificate and approved it.
+- Over HTTP nothing is protected, and the app now says so.
+- A reverse proxy that redirects the app to **another path** is no longer followed. Put the final path in "API Path".
 - A Pi-hole with its own certificate is used after you have compared and approved that certificate.
 - **A Pi-hole makes itself a new certificate about every 45 days.** With its default settings you will be asked to
   approve it again each time. A certificate from an authority you install on the phone, or from a public one, avoids that.

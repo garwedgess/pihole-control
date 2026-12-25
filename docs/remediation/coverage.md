@@ -184,9 +184,26 @@ Eight files were read line by line next to the XML report. Line numbers matched 
 | `StringExt` (removed in Batch F1) | 6/6 | Both functions are tested |
 | `QueriesOverTimeMapper` (corrected in Batch F1) | 6/6 | Tested, although the expected value was wrong |
 | `UiText` | 5/21 | Tests create values and never resolve them |
-| `AllCertsTrustManager` | 0/4 | No test |
+| `AllCertsTrustManager` (removed in Batch F2b) | 0/4 | No test |
 
 `QueriesOverTimeMapper` and `StringExt` had full coverage and still contained PHC-010 and PHC-013. Coverage shows what ran, not what was checked.
+
+## After PA-1 Batch F2b
+
+1,036 unit tests at `e2cca29`, none skipped; 1,338 classes in the report.
+
+| Scope | Lines | Line coverage | Branches | Branch coverage | Long-term target |
+|---|---|---|---|---|---|
+| Overall | 5,098 of 6,546 | 77.9% | 2,013 of 2,542 | 79.2% | 85 / 80 |
+| Domain | 900 of 911 | 98.8% | 418 of 451 | 92.7% | 95 |
+| ViewModels | 1,358 of 1,405 | 96.7% | 673 of 798 | 84.3% | 90 |
+| Networking and sessions | 586 of 607 | 96.5% | 236 of 258 | 91.5% | 90 |
+| Repositories and data | 1,213 of 1,342 | 90.4% | 417 of 471 | 88.5% | 90 |
+| Everything else | 1,041 of 2,281 | 45.6% | 269 of 564 | 47.7% | – |
+
+F2a ended with 966 tests, 76.9% of lines and 78.0% of branches. No exclusion was added and no minimum lowered; the
+minimums and the expected number of classes were raised. Below target: overall lines, ViewModel branches, data branches,
+and everything that draws.
 
 ## Tests that expect the wrong behaviour
 

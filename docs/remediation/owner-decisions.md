@@ -2,6 +2,22 @@
 
 Decisions about findings and the order of work, newest first. The audit itself does not change.
 
+## 24 December 2026, before Batch F2b
+
+| Subject | Decision |
+|---|---|
+| Release verdict | Stays **HOLD**. Nothing is pushed, merged, published or released |
+| PHC-006, 010, 013, 023, 030 | **Accepted**, with their documented limitations |
+| PHC-016, 021, 059, 097 | Provisionally accepted; final only after an independent review of Batch F2a |
+| PHC-096 | Stays open until it has been looked into |
+| Shared development lock | Gives up at once by default: it says why and ends cleanly. No queue, retry or bypass. Adoption elsewhere is a separate task. The next project to adopt it is the one with the largest builds, to be confirmed by measurement |
+| Trust All on a connection from before | Changes to normal checking without asking when everything about the normal check passes |
+| Approved certificate | Never changes to another policy without asking. A new certificate needs a new approval |
+| Expired or not yet valid | Cannot be approved |
+| Authorities installed on the phone | Chosen per connection |
+| Certificate transparency | The default of the platform stays. No global exemption |
+| HTTP | Stays, with warnings. HTTPS is never changed to HTTP |
+
 ## 24 December 2026, before Batch F2a
 
 | Subject | Decision |

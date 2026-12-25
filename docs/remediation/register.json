@@ -2,8 +2,8 @@
   "description": "State of every finding. The audit in docs/audit does not change.",
   "auditedRevision": "b801acf3d399fcbca0d361cd8f165f559b95af21",
   "auditCommit": "e042473c7ad52bcdc339047884d131ff2ae723aa",
-  "codeRevision": "856645b",
-  "updated": "2026-12-24",
+  "codeRevision": "e2cca29",
+  "updated": "2026-12-25",
   "releaseVerdict": "HOLD",
   "statuses": [
     "Open",
@@ -18,23 +18,22 @@
       "Accepted": 3
     },
     "P1": {
-      "Accepted": 10,
-      "Verified": 4,
-      "Open": 1
+      "Accepted": 14,
+      "Implemented": 1
     },
     "P2": {
-      "Open": 18,
+      "Open": 17,
       "Partially resolved": 7,
-      "Verified": 6,
-      "Accepted": 7,
-      "Implemented": 3
+      "Accepted": 10,
+      "Implemented": 4,
+      "Verified": 4
     },
     "P3": {
-      "Open": 16,
-      "Verified": 2,
+      "Open": 18,
+      "Accepted": 11,
       "Implemented": 9,
-      "Accepted": 10,
-      "Partially resolved": 1
+      "Partially resolved": 1,
+      "Verified": 4
     }
   },
   "findings": [
@@ -112,13 +111,13 @@
       "severity": "P1",
       "title": "One unusual DNS query makes the whole query log unusable",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "856645b"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-007",
@@ -169,13 +168,13 @@
       "severity": "P1",
       "title": "Time labels on the \"Queries over the last 24 hours\" chart are wrong",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "1b94789"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-011",
@@ -208,13 +207,13 @@
       "severity": "P1",
       "title": "The connection form crashes on an empty port and rejects valid hosts",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "712992e"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-014",
@@ -250,7 +249,7 @@
       "severity": "P1",
       "title": "Pi-hole and proxy passwords are stored in clear text",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "ccfdb68",
         "af23806",
@@ -258,19 +257,24 @@
         "282f911"
       ],
       "remaining": "Where a password could not be converted, its clear text stays until it is converted or deleted. Nothing is claimed about earlier copies. Android 7 (API 24), physical phones and secure hardware were not tried",
-      "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "acceptanceReview": "Accepted with documented limitations",
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-017",
       "severity": "P1",
       "title": "\"Trust all certificates\" removes all protection from HTTPS",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Implemented",
+      "commits": [
+        "7e55729",
+        "50586da",
+        "0149076",
+        "e2cca29"
+      ],
+      "remaining": "Not independently reviewed. Some journeys on the emulator are incomplete (see the Batch F2b report). Android 7, physical phones and public certificate authorities were not tried",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-018",
@@ -315,13 +319,13 @@
       "severity": "P2",
       "title": "The Basic Auth realm field edits the username",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "285d839"
       ],
       "remaining": null,
-      "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "acceptanceReview": "Accepted",
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-022",
@@ -343,14 +347,14 @@
       "severity": "P2",
       "title": "Editing a connection is unchecked, clears the session and can be overwritten",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "72f01a0",
         "7bca2e4"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted with documented limitations",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-024",
@@ -434,14 +438,14 @@
       "severity": "P2",
       "title": "Group requests cannot renew an expired session",
       "origin": "audit",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "72f01a0",
         "1ffe835"
       ],
       "remaining": null,
       "acceptanceReview": "Accepted",
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-031",
@@ -645,11 +649,13 @@
       "severity": "P2",
       "title": "Clear-text HTTP is allowed for every host without a warning",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Implemented",
+      "commits": [
+        "7e55729"
+      ],
+      "remaining": "HTTP stays allowed by decision of the owner; the warnings are not yet seen on a device",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-049",
@@ -768,13 +774,13 @@
       "severity": "P3",
       "title": "Several HTTP clients open the same cache folder. OkHttp expects one owner. No response was found in it",
       "origin": "remediation",
-      "status": "Verified",
+      "status": "Accepted",
       "commits": [
         "81128bc"
       ],
       "remaining": "Removal of an earlier cache is covered by a test only, not seen on a device",
-      "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "acceptanceReview": "Accepted with documented limitations",
+      "ownerDecision": "Accepted"
     },
     {
       "id": "PHC-060",
@@ -1243,9 +1249,9 @@
       "origin": "remediation",
       "status": "Open",
       "commits": [],
-      "remaining": "Nothing is saved and nothing is lost; only the wording is wrong",
+      "remaining": "Nothing is saved, nothing is lost and no success is claimed. A new connection or a rename that cannot be written is reported as \"could not be tested\". Not blocking",
       "acceptanceReview": null,
-      "ownerDecision": "Awaiting review"
+      "ownerDecision": "Kept open"
     },
     {
       "id": "PHC-097",
@@ -1254,7 +1260,82 @@
       "origin": "remediation",
       "status": "Verified",
       "commits": [
-        "282f911"
+        "282f911",
+        "e043978"
+      ],
+      "remaining": null,
+      "acceptanceReview": "Reopened: corrected after the review",
+      "ownerDecision": "Provisionally accepted; reopened by the review"
+    },
+    {
+      "id": "PHC-098",
+      "severity": "P3",
+      "title": "A key of the key store that exists but cannot be used is never replaced, so no password can be saved again",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": "Recommended: an explicit reset that says what is lost",
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-099",
+      "severity": "P3",
+      "title": "A session that could not be stored stayed open on the Pi-hole",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "c883847"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-100",
+      "severity": "P3",
+      "title": "While the key store did not answer, the app said that the connection had been changed",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "e043978"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-101",
+      "severity": "P3",
+      "title": "A save that had happened was reported as failed when the cleanup check after it failed",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "e043978"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-102",
+      "severity": "P3",
+      "title": "Deleting an old clear-text password leaves an empty password, without a confirmation or a note",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-103",
+      "severity": "P2",
+      "title": "A redirect from HTTPS to HTTP on the same port, or to another path of the same server, was followed with the session",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "50586da"
       ],
       "remaining": null,
       "acceptanceReview": null,
