@@ -139,7 +139,7 @@ class TwoPiHoles : ExternalResource() {
     fun <T : ViewModel> endedAfterwards(viewModel: T): T = viewModel.also { viewModels += it }
 
     override fun after() {
-        // A request still on its way comes back to the main thread, so the view models have to be done before that goes.
+        // A request still on its way comes back to the main thread, so the view models must be done before that goes.
         runBlocking {
             withTimeout(10.seconds) { viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
         }
