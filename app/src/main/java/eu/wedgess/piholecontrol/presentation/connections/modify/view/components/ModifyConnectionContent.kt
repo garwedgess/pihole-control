@@ -86,12 +86,7 @@ fun ModifyConnectionContent(
 
         if (uiState.input.protocol == URLProtocol.HTTP) HttpWarning(uiState.input.host)
 
-        if (uiState.currentConnection?.needsCertificateReview == true) {
-            CertificateReviewNote(
-                canInspect = uiState.canInspectCertificate,
-                onInspect = { onEvent(ModifyConnectionsContract.Event.InspectCertificate) }
-            )
-        }
+        CertificateNotes(uiState, onEvent)
 
         uiState.currentConnection?.credentialProblem?.let { problem ->
             CredentialProblemNote(

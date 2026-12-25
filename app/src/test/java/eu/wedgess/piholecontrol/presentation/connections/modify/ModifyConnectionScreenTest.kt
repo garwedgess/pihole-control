@@ -20,6 +20,7 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.CertificateDetails
 import eu.wedgess.piholecontrol.domain.model.CertificateInspection
 import eu.wedgess.piholecontrol.domain.model.CertificateProblem
+import eu.wedgess.piholecontrol.domain.model.CertificateTrust
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.CredentialProblem
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract.Event
@@ -192,7 +193,15 @@ class ModifyConnectionScreenTest {
 
     @Test
     fun `an approved certificate is shown and can be forgotten`() {
-        uiState = uiState.copy(input = httpsInput().withApproved("ab01"), showAdvancedSettings = true)
+        val saved = ConnectionEntity.default.copy(
+            protocol = URLProtocol.HTTPS,
+            certificateTrust = CertificateTrust.Approved("ab01")
+        )
+        uiState = uiState.copy(
+            currentConnection = saved,
+            input = httpsInput().withApproved("ab01"),
+            showAdvancedSettings = true
+        )
 
         composeRule.onNodeWithText("AB:01").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Also trust authorities installed on this phone").assertDoesNotExist()
@@ -259,5 +268,17 @@ class ModifyConnectionScreenTest {
         composeRule.onNodeWithText("Check certificate").performClick()
 
         assertThat(events).containsExactly(Event.InspectCertificate)
+    }
+
+    @Test
+    fun `a certificate that was just trusted is shown before it is saved`() {
+        val old = ConnectionEntity.default.copy(protocol = URLProtocol.HTTPS, needsCertificateReview = true)
+        uiState = uiState.copy(currentConnection = old, input = httpsInput().withApproved("ab01"))
+
+        composeRule.onNodeWithText("Only this certificate is accepted. Save to apply a change.")
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("AB:01").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("This connection was set to accept any certificate.", substring = true)
+            .assertDoesNotExist()
     }
 }
