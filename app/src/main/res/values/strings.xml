@@ -498,4 +498,16 @@
     <string name="connections_unreadable_confirm">Remove</string>
     <string name="logs_clear_filters">Clear filters</string>
     <string name="connection_password_not_kept">A password you typed was not kept. Enter it again.</string>
+    <string name="search_cd_clear">Clear search</string>
+    <string name="filters_cd_add">Add rule</string>
+    <string name="connections_cd_add">Add connection</string>
+    <string name="filters_cd_filter_by">Choose what to search by</string>
+    <string name="filters_cd_search">Search rules</string>
+    <string name="local_dns_cd_search">Search records</string>
+    <string name="logs_cd_clear_time">Clear time</string>
+    <string name="diagnosis_cd_dismiss">Dismiss message</string>
+    <string name="all_cd_show_details">Show details</string>
+    <string name="all_cd_hide_details">Hide details</string>
+    <string name="statistics_cd_chart">Pie chart. The values are listed below.</string>
+    <string name="logs_live_logging">Live Logging</string>
 </resources>

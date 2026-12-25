@@ -21,6 +21,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
@@ -53,7 +55,9 @@ fun FilterSection(
                 Icon(
                     modifier = Modifier.graphicsLayer { rotationZ = animatedRotation },
                     imageVector = Icons.Default.ExpandMore,
-                    contentDescription = ""
+                    contentDescription = stringResource(
+                        if (expanded) R.string.all_cd_hide_details else R.string.all_cd_show_details
+                    )
                 )
             }
         }

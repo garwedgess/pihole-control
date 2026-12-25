@@ -21,7 +21,7 @@ fun BottomNavigationBar(
                 selected = isSelected(item.route),
                 onClick = { onNavigateTo(item.route) },
                 label = { Text(text = item.title.asString()) },
-                icon = { Icon(item.icon, contentDescription = "") },
+                icon = { Icon(item.icon, contentDescription = null) },
                 colors = NavigationBarItemDefaults.colors(
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
                         alpha = PiHoleControlTheme.dimens.weight.bottomNavUnselectedAlpha

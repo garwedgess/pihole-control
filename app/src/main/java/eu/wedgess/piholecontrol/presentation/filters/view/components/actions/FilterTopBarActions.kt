@@ -12,6 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterByOption
 
 @Composable
@@ -28,14 +30,14 @@ fun FilterTopBarActions(
         IconButton(onClick = onFilterByClick) {
             Icon(
                 imageVector = Icons.Outlined.FilterList,
-                contentDescription = null,
+                contentDescription = stringResource(R.string.filters_cd_filter_by),
                 tint = MaterialTheme.colorScheme.onBackground
             )
         }
         IconButton(onClick = onSearchClick) {
             Icon(
                 imageVector = Icons.Outlined.Search,
-                contentDescription = null,
+                contentDescription = stringResource(R.string.filters_cd_search),
                 tint = MaterialTheme.colorScheme.onBackground
             )
         }
@@ -52,7 +54,7 @@ fun FilterTopBarActions(
                         )
                     },
                     leadingIcon = {
-                        Icon(imageVector = option.icon, contentDescription = "")
+                        Icon(imageVector = option.icon, contentDescription = null)
                     },
                     text = { Text(text = option.label.asString()) },
                     onClick = { onFilterByOptionSelected(option) }

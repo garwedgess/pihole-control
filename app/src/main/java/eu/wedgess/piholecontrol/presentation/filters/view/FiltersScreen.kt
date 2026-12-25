@@ -10,6 +10,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.tabs.AnimatedTabContainer
 import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
@@ -30,7 +32,7 @@ fun FiltersScreen(
                 FloatingActionButton(
                     onClick = { onEvent(FiltersContract.Event.AddFilterRuleClick) }
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                    Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.filters_cd_add))
                 }
             }
         },

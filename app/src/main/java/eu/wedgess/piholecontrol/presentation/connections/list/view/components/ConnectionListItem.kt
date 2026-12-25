@@ -73,13 +73,13 @@ fun ConnectionListItem(
                 Icon(
                     modifier = Modifier.size(48.dp),
                     imageVector = Icons.Default.Dns,
-                    contentDescription = ""
+                    contentDescription = null
                 )
                 androidx.compose.animation.AnimatedVisibility(visible = connectionInfo.isActive) {
                     Surface(shape = RoundedCornerShape(percent = 50)) {
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = "",
+                            contentDescription = null,
                             modifier = Modifier.size(24.dp),
                             tint = LightTotalQueriesBackground
                         )
@@ -122,7 +122,9 @@ fun ConnectionListItem(
                 Icon(
                     modifier = Modifier.graphicsLayer { rotationZ = animatedRotation },
                     imageVector = Icons.Default.ExpandMore,
-                    contentDescription = ""
+                    contentDescription = stringResource(
+                        if (expandMoreDropdown) R.string.all_cd_hide_details else R.string.all_cd_show_details
+                    )
                 )
             }
         }

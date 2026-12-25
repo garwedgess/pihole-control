@@ -83,7 +83,7 @@ fun TimeButton(
                         Icon(
                             imageVector = Icons.Filled.Close,
                             tint = MaterialTheme.colorScheme.onSurface,
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.logs_cd_clear_time)
                         )
                     }
                 }

@@ -25,9 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.DiagnosisMessageInfo
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.color
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.icon
@@ -137,7 +139,7 @@ fun DiagnosisMessageItem(
                 IconButton(onClick = onDismissClick) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.diagnosis_cd_dismiss),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

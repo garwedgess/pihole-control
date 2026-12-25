@@ -14,6 +14,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.compose.Compose
 import eu.wedgess.piholecontrol.presentation.compose.EmptyScreen
 import eu.wedgess.piholecontrol.presentation.compose.ErrorScreen
@@ -34,7 +36,10 @@ fun ConnectionsScreen(
             FloatingActionButton(
                 onClick = { onEvent(ConnectionsContract.Event.AddConnection) },
                 content = {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "")
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.connections_cd_add)
+                    )
                 }
             )
         },

@@ -27,6 +27,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -38,6 +41,7 @@ import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.extensions.calculateGapAngle
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartState
@@ -127,9 +131,11 @@ fun DonutChart(
             .padding(top = 24.dp),
         contentAlignment = Alignment.Center
     ) {
+        val description = stringResource(R.string.statistics_cd_chart)
         Canvas(
             modifier = Modifier
                 .size(chartSize)
+                .semantics { contentDescription = description }
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onTap = { tapOffset ->
