@@ -61,7 +61,10 @@ internal suspend inline fun <reified T> HttpResponse.handleResponse(): T = when 
     HttpStatusCode.OK, HttpStatusCode.Created -> {
         // A Pi-hole confirms every deletion with 204. Another answer comes from something in between.
         if (request.method == HttpMethod.Delete) {
-            throw PiHoleRequestException.UnexpectedAnswer("The Pi-hole did not confirm the deletion.")
+            throw PiHoleRequestException.UnexpectedAnswer(
+                "The Pi-hole did not confirm the deletion.",
+                isAboutChange = true
+            )
         }
         body()
     }

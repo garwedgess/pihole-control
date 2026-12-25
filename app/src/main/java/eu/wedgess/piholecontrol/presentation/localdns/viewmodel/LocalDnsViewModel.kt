@@ -23,6 +23,7 @@ import eu.wedgess.piholecontrol.presentation.compose.RefreshStatus
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
+import eu.wedgess.piholecontrol.presentation.compose.toFailureText
 import eu.wedgess.piholecontrol.presentation.compose.withFailedRefresh
 import eu.wedgess.piholecontrol.presentation.compose.withRefreshStatus
 import eu.wedgess.piholecontrol.presentation.localdns.LocalDnsContract
@@ -162,10 +163,7 @@ class LocalDnsViewModel @Inject constructor(
                 UIResult.Error(
                     ResultType.Error.WithTitleAndSubTitleAndRetry(
                         title = UiText.StringResource(R.string.local_dns_fetch_error_title),
-                        subTitle = UiText.StringResourceWithArgs(
-                            R.string.local_dns_fetch_error,
-                            error.message.orEmpty()
-                        ),
+                        subTitle = error.toFailureText(),
                         onRetry = { onEvent(LocalDnsContract.Event.OnRetry) }
                     )
                 )
@@ -234,13 +232,13 @@ class LocalDnsViewModel @Inject constructor(
     }
 
     private fun showProblem(savingForm: LocalDnsDialogType.RecordForm, error: Throwable) {
-        val reason = error.message.orEmpty()
+        val reason = error.toFailureText()
         val isFormOpen = if (error is OriginalNotRemoved) {
             // The new record exists, so saving the form again would not help.
             replaceIfOpen(savingForm, LocalDnsDialogType.None)
             false
         } else {
-            replaceIfOpen(savingForm, savingForm.copy(isSaving = false, problem = UiText.DynamicString(reason)))
+            replaceIfOpen(savingForm, savingForm.copy(isSaving = false, problem = reason))
         }
         if (!isFormOpen) {
             val piHole = savingForm.connection.name
@@ -273,7 +271,7 @@ class LocalDnsViewModel @Inject constructor(
                 .onSuccess { emitSideEffect(LocalDnsContract.Effect.Toast.RecordDeleted(piHole)) }
                 .onFailure {
                     Timber.e(it, "Failed to delete local DNS record")
-                    emitSideEffect(LocalDnsContract.Effect.Toast.RecordDeleteFailed(piHole, it.message.orEmpty()))
+                    emitSideEffect(LocalDnsContract.Effect.Toast.RecordDeleteFailed(piHole, it.toFailureText()))
                 }
             refreshRecordsOf(record.connection)
         }

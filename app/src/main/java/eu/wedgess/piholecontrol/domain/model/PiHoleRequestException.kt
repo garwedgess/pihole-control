@@ -2,7 +2,10 @@ package eu.wedgess.piholecontrol.domain.model
 
 import kotlin.time.Duration
 
-/** Why a request to a Pi-hole did not succeed, for the cases the app treats differently. The messages can be shown. */
+/**
+ * Why a request to a Pi-hole did not succeed, for the cases the app treats differently. The messages are for logs: what
+ * the user reads is chosen by the presentation layer, from the type.
+ */
 sealed class PiHoleRequestException(message: String, cause: Throwable? = null) : Exception(message, cause) {
 
     /** The Pi-hole refused to sign in. Trying again is useless until the user changes something. */
@@ -34,12 +37,17 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
         cause
     )
 
-    /** Something answered, but not in the way a Pi-hole does. A proxy in front of it may have. */
+    /**
+     * Something answered, but not in the way a Pi-hole does. A proxy in front of it may have.
+     *
+     * @property isAboutChange whether this answered a change, which may or may not have been made then.
+     */
     class UnexpectedAnswer(
         message: String,
         cause: Throwable? = null,
         override val httpStatus: Int? = null,
-        override val retryAfter: Duration? = null
+        override val retryAfter: Duration? = null,
+        val isAboutChange: Boolean = false
     ) : PiHoleRequestException(message, cause), HttpFailure
 
     /** The connection was lost after a change was sent, so the Pi-hole may have applied it. */
@@ -47,8 +55,15 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
         PiHoleRequestException("The Pi-hole did not confirm the change. Check whether it was applied.", cause)
 
     /** The Pi-hole answered, but did not make the change. [reason] is its own explanation, if it gave one. */
-    class ChangeRefused(reason: String) :
+    class ChangeRefused(val reason: String) :
         PiHoleRequestException(reason.ifEmpty { "The Pi-hole did not make the change." })
+
+    /** A rule without a group of its own belongs to the Default group, which is off, so it would do nothing. */
+    class DefaultGroupOff : PiHoleRequestException("The Default group is off, so the rule would have no effect.")
+
+    /** The phone did not write the connection. When there was a test, the Pi-hole had passed it. */
+    class ConnectionNotSaved(cause: Throwable) :
+        PiHoleRequestException("The connection could not be saved.", cause)
 
     /** The item to change was removed in the meantime, or never existed. */
     class NotFound(cause: Throwable? = null) :

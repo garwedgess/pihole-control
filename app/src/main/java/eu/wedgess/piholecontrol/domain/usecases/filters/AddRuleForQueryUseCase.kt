@@ -3,7 +3,7 @@ package eu.wedgess.piholecontrol.domain.usecases.filters
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.GroupEntity
-import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ChangeRefused
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.DefaultGroupOff
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
 import eu.wedgess.piholecontrol.domain.repository.GroupRepository
 import eu.wedgess.piholecontrol.utils.extensions.resultOf
@@ -25,7 +25,7 @@ class AddRuleForQueryUseCase @Inject constructor(
         val defaultGroup = groupRepository.fetchAllGroups(connection).getOrThrow()
             .find { it.id == GroupEntity.DEFAULT_ID }
         if (defaultGroup?.enabled != true) {
-            throw ChangeRefused("The Default group is off, so the rule would have no effect. Add it under Filters.")
+            throw DefaultGroupOff()
         }
         filterRulesRepository.addFilterRule(
             activeConnection = connection,

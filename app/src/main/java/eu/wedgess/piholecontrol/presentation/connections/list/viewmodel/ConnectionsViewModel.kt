@@ -41,9 +41,7 @@ class ConnectionsViewModel @Inject constructor(
                 return@map UIResult.Error(
                     ResultType.Error.WithTitleAndSubTitle(
                         UiText.StringResource(id = R.string.connections_error_title),
-                        it.message?.run { UiText.DynamicString(this@run) } ?: UiText.StringResource(
-                            R.string.all_error_msg_unknown
-                        )
+                        UiText.StringResource(R.string.all_error_msg_unknown)
                     )
                 )
             }.run {

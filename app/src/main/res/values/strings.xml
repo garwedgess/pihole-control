@@ -168,7 +168,6 @@
     <string name="local_dns_empty_title">No local DNS records found</string>
     <string name="local_dns_empty_search_title">No matching local DNS records</string>
     <string name="local_dns_fetch_error_title">Failed to fetch local DNS records</string>
-    <string name="local_dns_fetch_error">Failed to fetch local DNS records: %s</string>
     <string name="local_dns_toast_record_added">Local DNS record added to %s</string>
     <string name="local_dns_toast_record_add_failed">Failed to add local DNS record to %1$s: %2$s</string>
     <string name="local_dns_toast_record_updated">Local DNS record updated on %s</string>
@@ -196,7 +195,6 @@
     <string name="diagnosis_empty_title">No diagnosis messages</string>
     <string name="diagnosis_empty_message">Pi-hole has not reported any active diagnosis issues.</string>
     <string name="diagnosis_fetch_error_title">Failed to fetch diagnosis messages</string>
-    <string name="diagnosis_fetch_error">Failed to fetch diagnosis messages: %s</string>
     <string name="diagnosis_toast_message_dismissed">Diagnosis messages dismissed on %s</string>
     <string name="diagnosis_toast_message_dismiss_failed">Failed to dismiss diagnosis messages on %1$s: %2$s</string>
     <string name="diagnosis_toast_refresh_failed">Failed to refresh diagnosis messages</string>
@@ -410,6 +408,7 @@
     <string name="connection_failure_not_a_pi_hole">Something answers, but not like a Pi-hole of version 6. Check the port, the HTTPS setting and the API path.</string>
     <string name="connection_failure_rate_limited">The Pi-hole accepts no more sign-ins at the moment. Wait a while and try again.</string>
     <string name="connection_failure_server_error">The server has a problem. Try again later.</string>
+    <string name="connection_failure_not_saved">The connection could not be saved on this phone. Try again.</string>
     <string name="connection_failure_unknown">The connection could not be tested. Try again.</string>
     <string name="connection_error_not_stored">This connection is not stored any more. It may have been deleted.</string>
     <string name="connection_password_error_refused">The Pi-hole refused this password</string>
@@ -465,4 +464,20 @@
     <string name="blocking_certificate_message">Nothing is sent to %1$s until its certificate has been checked.</string>
     <string name="password_btn_show">Show password</string>
     <string name="password_btn_hide">Hide password</string>
+    <!-- What went wrong when the user asked for something. -->
+    <string name="failure_connection_changed">This connection was changed or removed, so nothing was sent. Go back and try again.</string>
+    <string name="failure_outcome_unknown">The Pi-hole did not confirm the change. Check whether it was applied.</string>
+    <string name="failure_change_refused">The Pi-hole did not make the change.</string>
+    <string name="failure_default_group_off">The Default group is off, so the rule would have no effect. Add it under Filters.</string>
+    <string name="failure_not_found">The Pi-hole does not have this item any more.</string>
+    <string name="failure_rule_created_again">Someone had just removed this rule, and changing it created it again. Delete it if you do not want it.</string>
+    <string name="failure_rule_not_changeable">The app cannot change this rule. Use the web interface of the Pi-hole.</string>
+    <string name="failure_rule_groups_unconfirmed">The Pi-hole did not accept the groups, but may have saved the rule without them. Check the rule.</string>
+    <string name="failure_rule_groups_not_all_saved">The rule was saved, but not with all chosen groups. One of them may have been removed from the Pi-hole.</string>
+    <string name="failure_original_removal_unconfirmed">The new version was added. Whether the old one was removed was not confirmed. Check the list.</string>
+    <string name="failure_original_not_removed">The new version was added, but the old one could not be removed. Delete it yourself.</string>
+    <string name="failure_unreachable">The Pi-hole cannot be reached.</string>
+    <string name="failure_name_not_found">The address of the Pi-hole was not found on this network.</string>
+    <string name="failure_timed_out">The Pi-hole did not answer in time.</string>
+    <string name="failure_rate_limited">The Pi-hole is getting too many requests. Wait a while and try again.</string>
 </resources>

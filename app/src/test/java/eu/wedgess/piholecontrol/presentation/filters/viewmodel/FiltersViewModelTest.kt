@@ -4,6 +4,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
@@ -320,7 +321,7 @@ class FiltersViewModelTest {
 
             // Then
             val form = viewModel.uiState.value.dialogType as FilterDialogType.RuleForm
-            assertThat(form.problem).isEqualTo(UiText.DynamicString("Test"))
+            assertThat(form.problem).isEqualTo(UiText.StringResource(R.string.all_error_msg_unknown))
             assertThat(form.draft.domain).isEqualTo(rule.domain)
             assertThat(form.canConfirm).isTrue()
         }

@@ -2,6 +2,7 @@ package eu.wedgess.piholecontrol.presentation
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType.ALLOW
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType.DENY
@@ -30,6 +31,7 @@ import eu.wedgess.piholecontrol.presentation.localdns.model.LocalDnsRecordInfo
 import eu.wedgess.piholecontrol.presentation.localdns.viewmodel.LocalDnsViewModel
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
+import eu.wedgess.piholecontrol.utils.UiText
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.launch
@@ -252,7 +254,7 @@ class ManagementOwnershipTest {
         onMainThread { viewModel.onEvent(LogsContract.Event.AddToAllowList(home.loggedDomain())) }
 
         val effect = viewModel.sideEffect.awaitFirst() as LogsContract.Effect.Snackbar.AddDomainToAllowListFailed
-        assertThat(effect.reason).contains("Default group is off")
+        assertThat(effect.reason).isEqualTo(UiText.StringResource(R.string.failure_default_group_off))
         assertThat(home.server.changes).isEmpty()
     }
 

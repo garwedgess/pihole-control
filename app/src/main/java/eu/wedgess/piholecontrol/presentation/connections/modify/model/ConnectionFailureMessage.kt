@@ -3,6 +3,7 @@ package eu.wedgess.piholecontrol.presentation.connections.modify.model
 import androidx.annotation.StringRes
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionChanged
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.ConnectionNotSaved
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.CredentialsNotStored
 import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.model.toRefreshFailure
@@ -10,10 +11,11 @@ import eu.wedgess.piholecontrol.presentation.compose.message
 
 /** Why the connection in the form was not saved, and what to check. Holds no address and nothing the server sent. */
 @StringRes
-fun Throwable.toConnectionFailureMessage(): Int {
-    if (this is ConnectionChanged) return R.string.connection_failure_changed
-    if (this is CredentialsNotStored) return R.string.connection_failure_password_not_stored
-    return toRefreshFailure().reason.connectionMessage()
+fun Throwable.toConnectionFailureMessage(): Int = when (this) {
+    is ConnectionChanged -> R.string.connection_failure_changed
+    is CredentialsNotStored -> R.string.connection_failure_password_not_stored
+    is ConnectionNotSaved -> R.string.connection_failure_not_saved
+    else -> toRefreshFailure().reason.connectionMessage()
 }
 
 @StringRes

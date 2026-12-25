@@ -20,6 +20,7 @@ import eu.wedgess.piholecontrol.presentation.compose.RefreshStatus
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
+import eu.wedgess.piholecontrol.presentation.compose.toFailureText
 import eu.wedgess.piholecontrol.presentation.compose.withFailedRefresh
 import eu.wedgess.piholecontrol.presentation.compose.withRefreshStatus
 import eu.wedgess.piholecontrol.presentation.diagnosis.DiagnosisContract
@@ -129,10 +130,7 @@ class DiagnosisViewModel @Inject constructor(
                 UIResult.Error(
                     ResultType.Error.WithTitleAndSubTitleAndRetry(
                         title = UiText.StringResource(R.string.diagnosis_fetch_error_title),
-                        subTitle = UiText.StringResourceWithArgs(
-                            R.string.diagnosis_fetch_error,
-                            error.message.orEmpty()
-                        ),
+                        subTitle = error.toFailureText(),
                         onRetry = { onEvent(DiagnosisContract.Event.OnRetry) }
                     )
                 )
@@ -183,7 +181,7 @@ class DiagnosisViewModel @Inject constructor(
                 .onFailure {
                     Timber.e(it, "Failed to dismiss diagnosis messages")
                     emitSideEffect(
-                        DiagnosisContract.Effect.Toast.MessageDismissFailed(connection.name, it.message.orEmpty())
+                        DiagnosisContract.Effect.Toast.MessageDismissFailed(connection.name, it.toFailureText())
                     )
                 }
             if (selectedConnection?.hasSameAccessAs(connection) == true) refreshDiagnosisMessages()

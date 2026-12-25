@@ -15,6 +15,7 @@ import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleUpdateEntity
 import eu.wedgess.piholecontrol.domain.model.GroupEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.RemoveFilterRuleUseCase
@@ -25,6 +26,7 @@ import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
 import eu.wedgess.piholecontrol.presentation.filters.view.components.FilterDialogs
 import eu.wedgess.piholecontrol.presentation.filters.viewmodel.FiltersViewModel
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+import eu.wedgess.piholecontrol.utils.UiText
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
@@ -149,12 +151,15 @@ class FilterRuleDeletionTest {
 
     @Test
     fun `a refused deletion is reported as a failure`() {
-        filterRulesRepository.outcome = CompletableDeferred(Result.failure(Exception("refused")))
+        filterRulesRepository.outcome = CompletableDeferred(
+            Result.failure(PiHoleRequestException.ChangeRefused("refused"))
+        )
         openDeleteConfirmation()
 
         confirmDeletion()
 
-        assertThat(nextEffect()).isEqualTo(FiltersContract.Effect.Toast.RuleRemovalFailed("Living room", "refused"))
+        val reason = UiText.DynamicString("refused")
+        assertThat(nextEffect()).isEqualTo(FiltersContract.Effect.Toast.RuleRemovalFailed("Living room", reason))
     }
 
     @Test

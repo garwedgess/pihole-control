@@ -19,6 +19,7 @@ import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
+import eu.wedgess.piholecontrol.presentation.compose.toFailureText
 import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import eu.wedgess.piholecontrol.presentation.logs.extensions.toInfo
@@ -296,7 +297,7 @@ class LogsViewModel @Inject constructor(
         log: LogEntryInfo,
         type: FilterRuleTypeEntity,
         added: LogsContract.Effect,
-        failed: (reason: String) -> LogsContract.Effect
+        failed: (reason: UiText) -> LogsContract.Effect
     ) {
         _uiState.update { it.copy(dialogType = LogsDialogType.None) }
         viewModelScope.launch {
@@ -304,7 +305,7 @@ class LogsViewModel @Inject constructor(
                 .onSuccess { emitSideEffect(added) }
                 .onFailure {
                     Timber.e(it, "Failed to add a rule for a logged domain")
-                    emitSideEffect(failed(it.message.orEmpty()))
+                    emitSideEffect(failed(it.toFailureText()))
                 }
         }
     }

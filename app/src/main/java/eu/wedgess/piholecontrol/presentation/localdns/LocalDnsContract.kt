@@ -62,19 +62,19 @@ interface LocalDnsContract {
             data class RecordAdded(val piHole: String) :
                 Toast(UiText.StringResourceWithArgs(R.string.local_dns_toast_record_added, piHole))
 
-            data class RecordAddFailed(val piHole: String, val reason: String) :
+            data class RecordAddFailed(val piHole: String, val reason: UiText) :
                 Toast(UiText.StringResourceWithArgs(R.string.local_dns_toast_record_add_failed, piHole, reason))
 
             data class RecordUpdated(val piHole: String) :
                 Toast(UiText.StringResourceWithArgs(R.string.local_dns_toast_record_updated, piHole))
 
-            data class RecordUpdateFailed(val piHole: String, val reason: String) :
+            data class RecordUpdateFailed(val piHole: String, val reason: UiText) :
                 Toast(UiText.StringResourceWithArgs(R.string.local_dns_toast_record_update_failed, piHole, reason))
 
             data class RecordDeleted(val piHole: String) :
                 Toast(UiText.StringResourceWithArgs(R.string.local_dns_toast_record_deleted, piHole))
 
-            data class RecordDeleteFailed(val piHole: String, val reason: String) :
+            data class RecordDeleteFailed(val piHole: String, val reason: UiText) :
                 Toast(UiText.StringResourceWithArgs(R.string.local_dns_toast_record_delete_failed, piHole, reason))
 
             data class SelectedRecordsDeleted(val piHole: String) :

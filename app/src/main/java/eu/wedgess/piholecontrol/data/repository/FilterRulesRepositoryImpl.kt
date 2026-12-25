@@ -123,7 +123,10 @@ class FilterRulesRepositoryImpl(
             .domains.singleOrNull()
         val problem = when {
             changedRule?.domain != storedRule.domain ->
-                UnexpectedAnswer("The Pi-hole did not confirm the change of this rule. Check the list of rules.")
+                UnexpectedAnswer(
+                    "The Pi-hole did not confirm the change of this rule. Check the list of rules.",
+                    isAboutChange = true
+                )
 
             changedRule.id != storedRule.id -> RuleCreatedAgain()
             else -> null

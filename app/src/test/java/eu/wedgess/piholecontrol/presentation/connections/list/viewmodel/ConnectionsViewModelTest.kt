@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 import java.util.UUID
 
 @ExperimentalCoroutinesApi
@@ -163,7 +164,7 @@ class ConnectionsViewModelTest {
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitle).title)
                     .isEqualTo(UiText.StringResource(R.string.connections_error_title))
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitle).subTitle)
-                    .isEqualTo(UiText.DynamicString(exception.message ?: "Unknown error"))
+                    .isEqualTo(UiText.StringResource(R.string.all_error_msg_unknown))
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -492,4 +493,25 @@ class ConnectionsViewModelTest {
                 cancelAndConsumeRemainingEvents()
             }
         }
+
+    @Test
+    fun `an unreadable list is reported without the words of the exception`() = runTest {
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.failure(IOException("/data/app.db is locked")))
+
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase
+        )
+
+        viewModel.uiResult.test {
+            var result = awaitItem()
+            if (result is UIResult.Loading) result = awaitItem()
+            val error = (result as UIResult.Error).errorType as ResultType.Error.WithTitleAndSubTitle
+            assertThat(error.subTitle).isEqualTo(UiText.StringResource(R.string.all_error_msg_unknown))
+            cancelAndConsumeRemainingEvents()
+        }
+    }
 }

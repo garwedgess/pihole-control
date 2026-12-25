@@ -52,7 +52,7 @@ interface FiltersContract {
             data class RuleAdded(val piHole: String) :
                 Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_added, piHole))
 
-            data class RuleAddFailed(val piHole: String, val reason: String) :
+            data class RuleAddFailed(val piHole: String, val reason: UiText) :
                 Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_add_failed, piHole, reason))
 
             data class RuleRemoved(val piHole: String) :
@@ -61,7 +61,7 @@ interface FiltersContract {
             data class SelectedRulesRemoved(val piHole: String) :
                 Toast(UiText.StringResourceWithArgs(R.string.filters_toast_selected_rules_removed, piHole))
 
-            data class RuleRemovalFailed(val piHole: String, val reason: String) :
+            data class RuleRemovalFailed(val piHole: String, val reason: UiText) :
                 Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_removal_failed, piHole, reason))
 
             data class SelectedRulesRemovalFailed(val piHole: String, val failed: Int, val selected: Int) : Toast(
@@ -76,10 +76,10 @@ interface FiltersContract {
             data class RuleUpdated(val piHole: String) :
                 Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_updated, piHole))
 
-            data class RulePartlySaved(val piHole: String, val explanation: String) :
+            data class RulePartlySaved(val piHole: String, val explanation: UiText) :
                 Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_partly_saved, piHole, explanation))
 
-            data class RuleUpdateFailed(val piHole: String, val reason: String) :
+            data class RuleUpdateFailed(val piHole: String, val reason: UiText) :
                 Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_update_failed, piHole, reason))
         }
 

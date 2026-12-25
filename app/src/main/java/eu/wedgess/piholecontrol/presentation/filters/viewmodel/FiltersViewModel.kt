@@ -24,6 +24,7 @@ import eu.wedgess.piholecontrol.presentation.base.UiStateViewModelImpl
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.model.selectedItems
 import eu.wedgess.piholecontrol.presentation.common.model.toggle
+import eu.wedgess.piholecontrol.presentation.compose.toFailureText
 import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toBaseFilterRuleType
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toDraft
@@ -304,7 +305,7 @@ class FiltersViewModel @Inject constructor(
             removeFilterRuleUseCase(rule.connection, rule.domain, rule.type)
                 .onFailure {
                     Timber.e(it, "Failed to remove filter rule")
-                    emitSideEffect(FiltersContract.Effect.Toast.RuleRemovalFailed(piHole, it.reason()))
+                    emitSideEffect(FiltersContract.Effect.Toast.RuleRemovalFailed(piHole, it.toFailureText()))
                 }
                 .onSuccess { emitSideEffect(FiltersContract.Effect.Toast.RuleRemoved(piHole)) }
         }
@@ -389,7 +390,7 @@ class FiltersViewModel @Inject constructor(
 
             error is GroupsRemoved -> savingForm.toChooseRemovedGroups(error.currentRule.toInfo())
 
-            else -> savingForm.copy(isSaving = false, problem = UiText.DynamicString(error.reason()))
+            else -> savingForm.copy(isSaving = false, problem = error.toFailureText())
         }
         val isFormOpen = replaceIfOpen(savingForm, nextDialog)
         if (isFormOpen && nextDialog is FilterDialogType.RuleForm) {
@@ -404,9 +405,9 @@ class FiltersViewModel @Inject constructor(
         val piHole = connection.name
         val wasPartlySaved = error is GroupsNotSaved || error is OriginalNotRemoved || error is RuleCreatedAgain
         return when {
-            wasPartlySaved -> FiltersContract.Effect.Toast.RulePartlySaved(piHole, error.reason())
-            original == null -> FiltersContract.Effect.Toast.RuleAddFailed(piHole, error.reason())
-            else -> FiltersContract.Effect.Toast.RuleUpdateFailed(piHole, error.reason())
+            wasPartlySaved -> FiltersContract.Effect.Toast.RulePartlySaved(piHole, error.toFailureText())
+            original == null -> FiltersContract.Effect.Toast.RuleAddFailed(piHole, error.toFailureText())
+            else -> FiltersContract.Effect.Toast.RuleUpdateFailed(piHole, error.toFailureText())
         }
     }
 
@@ -444,8 +445,6 @@ class FiltersViewModel @Inject constructor(
         if (isOpen) updateUiState { copy(dialogType = dialog) }
         return isOpen
     }
-
-    private fun Throwable.reason() = message.orEmpty()
 
     private fun handleClearSearchQuery(query: String) {
         if (query.isEmpty()) {

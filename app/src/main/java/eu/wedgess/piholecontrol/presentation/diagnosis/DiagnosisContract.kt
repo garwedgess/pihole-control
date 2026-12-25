@@ -31,7 +31,7 @@ interface DiagnosisContract {
             data class MessageDismissed(val piHole: String) :
                 Toast(UiText.StringResourceWithArgs(R.string.diagnosis_toast_message_dismissed, piHole))
 
-            data class MessageDismissFailed(val piHole: String, val reason: String) :
+            data class MessageDismissFailed(val piHole: String, val reason: UiText) :
                 Toast(UiText.StringResourceWithArgs(R.string.diagnosis_toast_message_dismiss_failed, piHole, reason))
 
             data object RefreshFailed :

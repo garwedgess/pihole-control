@@ -89,14 +89,14 @@ interface LogsContract {
             data class DomainAddedToAllowList(val piHole: String) :
                 Snackbar(UiText.StringResourceWithArgs(R.string.logs_domain_added_to_allow_list, piHole))
 
-            data class AddDomainToAllowListFailed(val log: LogEntryInfo, val reason: String) : Snackbar(
+            data class AddDomainToAllowListFailed(val log: LogEntryInfo, val reason: UiText) : Snackbar(
                 UiText.StringResourceWithArgs(R.string.logs_adding_to_allow_list_failed, log.connection.name, reason)
             )
 
             data class DomainAddedToBlockList(val piHole: String) :
                 Snackbar(UiText.StringResourceWithArgs(R.string.logs_domain_added_to_deny_list, piHole))
 
-            data class AddDomainToDenyListFailed(val log: LogEntryInfo, val reason: String) : Snackbar(
+            data class AddDomainToDenyListFailed(val log: LogEntryInfo, val reason: UiText) : Snackbar(
                 UiText.StringResourceWithArgs(R.string.logs_adding_to_deny_list_failed, log.connection.name, reason)
             )
         }
