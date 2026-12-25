@@ -2,6 +2,22 @@
 
 Decisions about findings and the order of work, newest first. The audit itself does not change.
 
+## 25 December 2026, before the F2b acceptance review
+
+| Subject | Decision |
+|---|---|
+| Release verdict | Stays **HOLD** |
+| Batch F2b report | Provisionally accepted. An independent review of it and of the reopened PHC-097 is authorised, with narrow corrections |
+| PHC-016, 021, 059 | **Accepted**, with their limitations. PHC-016 is not resolved on an installation where old clear-text passwords remain because converting them failed |
+| PHC-097 | Needs another independent review, with the three related corrections |
+| PHC-096 | Stays open as P3 if the review confirms that nothing is lost, no failed save is reported as done, no configuration is overwritten and only the wording is at fault |
+| PHC-017 | Awaits independent acceptance |
+| PHC-104 | Stays open unless a narrow correction is sensible |
+| Android minimum | Stays 24. An Android 7 environment is to be looked for |
+| Hosted CI | A later push is approved in principle, after the security acceptance, the check of the history and of the CI configuration. Not during this task |
+| Physical device | A plan for the owner. No personal signing keys, app data or live passwords |
+| PA-2 | Not to be started. A revised roadmap is to be prepared |
+
 ## 24 December 2026, before Batch F2b
 
 | Subject | Decision |

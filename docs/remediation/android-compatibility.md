@@ -9,6 +9,8 @@ It was possible after all. Google's official repository has a system image for A
 the disposable emulator container; nothing on the host changes. Start it with
 `PIHOLE_DEV_ANDROID_API=24 scripts/limited.py lab-up --emulator`.
 
+It was then run: see the matrix. HTTPS to a Pi-hole's own certificate does **not** work on 7.0 (PHC-114).
+
 The image has no Google services and is an emulator: it says nothing about a manufacturer's own Android 7 or about
 hardware key stores.
 
@@ -23,4 +25,5 @@ missing there. That is a build-time statement only.
 
 ## Raising the minimum
 
-Nothing found requires it. It would drop users of Android 7 and gain little.
+Raising it to 25 would avoid PHC-114 by dropping Android 7.0. That is the owner's choice; the proposal is to keep 24 and
+say what does not work.

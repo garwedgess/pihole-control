@@ -218,3 +218,16 @@ None are known. `QueriesOverTimeMapperTest` expected milliseconds (PHC-010) and 
 - Coverage comes from JVM tests. Instrumented tests do not run in CI and do not count.
 - Inline Kotlin functions are reported at the call site.
 - The workflow changes were checked with actionlint and by running the same Gradle commands locally. The hosted workflow has not run, because nothing was pushed.
+
+## After the PA-1 acceptance corrections
+
+1,048 unit tests at `23ddf77`. No exclusion or minimum changed.
+
+| Scope | Line | Branch |
+|---|---|---|
+| **Eligible** | **78.0%** (5,142 of 6,593) | **79.3%** (2,044 of 2,576) |
+| Domain | 98.8% (905 of 916) | 92.7% (420 of 453) |
+| ViewModels | 96.7% (1,358 of 1,405) | 84.3% (673 of 798) |
+| Networking and sessions | 96.4% (616 of 639) | 92.0% (263 of 286) |
+| Repositories and data | 90.4% (1,219 of 1,348) | 88.4% (418 of 473) |
+| Everything else | 45.7% (1,044 of 2,285) | 47.7% (270 of 566) |

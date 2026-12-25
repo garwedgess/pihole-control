@@ -1,6 +1,7 @@
 # Batch F2b: certificate trust
 
-PHC-017. **Not accepted.** The release verdict is **HOLD**.
+PHC-017. **Not accepted** when this was written; see the [acceptance report](pa-1-acceptance.md) for what came after.
+The release verdict is **HOLD**.
 
 How far each statement goes is said with these words: **Implemented** (code is in), **Executed** (seen in a test or on
 the emulator), **Inspected** (read in the code only), **Not verified**. **Nothing of F2b has been independently

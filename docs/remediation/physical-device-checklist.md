@@ -32,4 +32,6 @@ Nothing here needs your signing key to leave you.
 | 15 | TalkBack on: walk through the connection form and the certificate dialog | Every control is read and can be used |
 | 16 | Restart the phone | Passwords still usable (hardware key store) |
 
+On Android 7.0, step 4 is expected to fail with a Pi-hole's own certificate (PHC-114).
+
 Note what differs, with the Android version and phone model. Do not send logs or screenshots that show your addresses.

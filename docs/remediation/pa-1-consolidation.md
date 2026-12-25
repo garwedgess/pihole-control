@@ -1,5 +1,7 @@
 # PA-1 consolidation review
 
+Replaced by the [acceptance and consolidation report](pa-1-acceptance.md); kept as it was.
+
 25 December 2026, at `e2cca29`. A review by the author of the work, **not** an independent audit. PA-2 is not started.
 
 ## The findings that mattered most

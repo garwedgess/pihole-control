@@ -1,0 +1,74 @@
+PA-1 final runtime checks, 25 December 2026
+============================================
+
+Build      23ddf77, release, signed with a throwaway key
+APK        SHA-256 87b8048a78b75ce285f048cf7c4a2c1eea319aae0bcafff7650eac5c24656d8c
+Upgrade    from the published app
+Setup      disposable emulator and two Pi-holes on a network without internet; a recording TLS relay; disposable
+           authorities. "Confirmed by Android" is an authority added to the emulator's system store.
+Scripts    driven through the screen; results read on the Pi-holes and the relay. The scripts are not in the repository.
+
+Android 15 (API 35)
+-------------------
+Instrumented tests                                                                          11 of 11
+
+Upgrade, three connections with "Trust all"
+  all kept, passwords converted; markers in app files and log                               none
+  confirmed certificate: changes over by itself; HTTP: works                                as expected
+  self-signed: handshakes only, application data sent                                       0 bytes
+  no retries on its own in 80 s; approval sends only after saving                           as expected
+
+Installed authority
+  not chosen / chosen but not installed / installed but not chosen                          0 bytes each
+  chosen and installed                                                                      works
+  removed again                                                                             0 bytes
+
+Certificates
+  the Pi-hole's own: fingerprint shown equals the file on the Pi-hole                       yes
+  replaced by the Pi-hole: "has changed"; bytes with the new one                            0
+  new sign-ins or activity on the Pi-hole meanwhile                                         none
+  replacement shown beside the approved one, approved, works                                yes
+  "Forget certificate", saved                                                               0 bytes
+  expired, not yet valid: cannot be approved                                                0 bytes
+  changed between looking and saving; approval of another connection                        0 bytes
+  redirect to another server: said as such (PHC-104); bytes at the target                   0
+
+Management, on a connection with a confirmed and one with an approved certificate
+  rule created; regex ^ad[0-9]+(x|y)\.example$ created and deleted; group assigned;
+  text replaced; allow rule                                                                 each seen on the Pi-hole
+  other Pi-hole                                                                             unchanged
+  Local DNS added (also answered by dig), changed, deleted                                  yes
+  sessions ended on the Pi-hole, then a change                                              one sign-in, one change
+  answer of a change lost                                                                   sent once, one rule
+  blocking switched off on the Pi-hole                                                      app shows disabled
+  Pi-hole unreachable, then back                                                            "Not up to date", recovers
+  query of unknown type (TYPE65280)                                                         shown with its type
+
+All connections
+  disable                                                                                   both, one request each
+  one unreachable                                                                           says which; "Retry these"
+  one stored row unreadable                                                                 "Nothing was changed", 0 sent
+  then "Only Home"                                                                          Home only
+
+Scan after the management checks: password markers in app files 0, in log 0; crashes 0.
+
+Android 7.0 (API 24, default image, no Google services)
+-------------------------------------------------------
+Instrumented tests                                                                          11 of 11
+Upgrade from the published app; certificate steps; installed authority and its removal      as on Android 15
+Rules, groups, regex, deletion, Local DNS, renewal, lost answer, outage, unknown type       as on Android 15
+Password markers in app files 0, in log 0; crashes 0
+All connections                                                                             not run
+Straight to the Pi-hole's own certificate (P-384)                                           fails, 0 bytes sent
+  two self-signed certificates in front of the same Pi-hole, differing only in the curve:
+  P-256  reviewed, can be approved
+  P-384  "No secure connection could be made", cannot be reviewed, 0 bytes
+  The Pi-hole itself, TLS 1.2: refuses a client that offers only P-256, accepts P-256 and P-384.
+
+Faults of the scripts, not of the app
+  j4 ends on the list of connections and cannot find the title; its checks are done, the next step covers the rest.
+  The first "unreadable row" check ran with no connection selected and proved nothing; it was repeated with one.
+  On the first Android 7 attempt the added authority had a label the app may not read; corrected, and run again.
+
+Seen beside the point: the published app crashes on its dashboard when a Pi-hole has no query history
+("At least one series should be added"). The new build shows the empty figures.

@@ -45,6 +45,11 @@ data.
 - **A Pi-hole makes itself a new certificate about every 45 days.** With its default settings you will be asked to
   approve it again each time. A certificate from an authority you install on the phone, or from a public one, avoids that.
 
+## Android 7.0
+
+On Android 7.0 (not 7.1 or later) the app cannot connect over HTTPS to the certificate a Pi-hole makes itself. Android
+7.0 lacks what that certificate needs. Use a certificate with a P-256 key, or a newer Android.
+
 ## Smaller changes
 
 - The field "Basic Auth Realm" is gone. It never did anything except overwrite the user name.

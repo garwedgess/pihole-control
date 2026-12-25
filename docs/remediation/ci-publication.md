@@ -38,6 +38,7 @@ not run.
 - Every line added by every commit not yet published, also lines deleted again later: no key, token, private path or name
   of another project. Addresses are from disposable container networks, private ranges used as test input, or examples.
 - All 42 screenshots, looked at one by one: test data only. No text metadata in them.
+- Checked at `23ddf77` and the commits of records after it.
 - The audit baseline `e042473` is unchanged. The [history rewrite](history-rewrite.md) of 24 December was done.
 - Signing secrets reach only the signing step, and the key file is removed when it ends.
 - Not tried: whether builds are reproducible. Actions are pinned to a major version, not to a commit.

@@ -9,7 +9,7 @@ The audit in [docs/audit](../audit/13-findings-register.md) does not change. Thi
 | Work branch | `feature/audit-remediation` |
 | Release verdict | **HOLD** |
 
-For tools: [register.json](register.json). [Owner decisions](owner-decisions.md). Reviews: [Batch A](acceptance-review.md), [Batch B](batch-b-acceptance.md), [Batch C](batch-c-acceptance.md), [Batch D](batch-d-acceptance.md), [Batch E](batch-e-acceptance.md). [Batch F1](batch-f1-acceptance.md), [Batch F2a](batch-f2a-acceptance.md). Latest report: [Batch F2b](batch-f2b-report.md). [PA-1 consolidation](pa-1-consolidation.md).
+For tools: [register.json](register.json). [Owner decisions](owner-decisions.md). Reviews: [Batch A](acceptance-review.md), [Batch B](batch-b-acceptance.md), [Batch C](batch-c-acceptance.md), [Batch D](batch-d-acceptance.md), [Batch E](batch-e-acceptance.md). [Batch F1](batch-f1-acceptance.md), [Batch F2a](batch-f2a-acceptance.md). Latest report: [PA-1 acceptance and consolidation](pa-1-acceptance.md).
 
 Statuses: **Open** → **Partially resolved** (part of the finding remains) → **Implemented** (code and tests are in) → **Verified** (also seen in the running app or build) → **Accepted** (by the owner). **Deferred** means postponed on purpose.
 
@@ -33,7 +33,7 @@ Statuses: **Open** → **Partially resolved** (part of the finding remains) → 
 | [PHC-014](../audit/13-findings-register.md#phc-014) | P1 | A rule can be saved with no group, so it applies to nobody | Accepted | `7a02571`, `53e5486` | Accepted by the owner with documented limitations |
 | [PHC-015](../audit/13-findings-register.md#phc-015) | P1 | Offline, a newly selected instance shows the previous instance's data | Accepted | `5e50b14`, `05b3595`, `5a1c40e` | Accepted by the owner with documented limitations |
 | [PHC-016](../audit/13-findings-register.md#phc-016) | P1 | Pi-hole and proxy passwords are stored in clear text | Accepted | `ccfdb68`, `af23806`, `10b0c34`, `282f911` | Accepted by the owner with documented limitations |
-| [PHC-017](../audit/13-findings-register.md#phc-017) | P1 | "Trust all certificates" removes all protection from HTTPS | Implemented | `7e55729`, `50586da`, `0149076`, `e2cca29` | Awaiting review |
+| [PHC-017](../audit/13-findings-register.md#phc-017) | P1 | "Trust all certificates" removes all protection from HTTPS | Verified | `7e55729`, `50586da`, `0149076`, `e2cca29`, `7b2910c`, `9c1dd71` | Independent review: accepted with documented limitations. Awaiting the owner |
 | [PHC-018](../audit/13-findings-register.md#phc-018) | P1 | The coverage report measures 135 lines, so coverage is unknown to CI | Accepted | `6be73e9`, `76e2fa2` | Accepted by the owner with documented limitations |
 | [PHC-019](../audit/13-findings-register.md#phc-019) | P2 | Back does not go back: Settings and tabs intercept it, and tabs stack up | Open | – | – |
 | [PHC-020](../audit/13-findings-register.md#phc-020) | P2 | Rotation discards unsaved connection edits; process death loses all form and filter state | Partially resolved | `712992e` | Awaiting review |
@@ -349,11 +349,21 @@ Not in the audit. Not fixed unless a commit is named. Severities are proposals.
 | PHC-094 | P3 | Home is drawn more often than needed | Accepted by the owner |
 | PHC-095 | P3 | Going back to Home can show the previous Pi-hole's numbers for some milliseconds | Open. Kept open by the owner |
 | PHC-096 | P3 | When a tested connection cannot be written to the database, the message says it could not be tested | Open. Kept open, not blocking |
-| PHC-097 | P3 | One row that cannot be decoded hid every connection while passwords were being converted | Verified (`282f911`, `e043978`). Reopened by the F2a review and corrected |
+| PHC-097 | P3 | One row that cannot be decoded hid every connection while passwords were being converted | Verified (`282f911`, `e043978`). Reviewed again: accepted with a documented limitation (PHC-112) |
 | PHC-098 | P3 | A key of the key store that exists but cannot be used is never replaced, so no password can be saved again | Open |
 | PHC-099 | P3 | A session that could not be stored stayed open on the Pi-hole | Verified (`c883847`) |
 | PHC-100 | P3 | While the key store did not answer, the app said that the connection had been changed | Verified (`e043978`) |
 | PHC-101 | P3 | A save that had happened was reported as failed when the cleanup check after it failed | Verified (`e043978`) |
 | PHC-102 | P3 | Deleting an old clear-text password leaves an empty password, without a confirmation or a note | Open |
-| PHC-103 | P2 | A redirect from HTTPS to HTTP on the same port, or to another path of the same server, was followed with the session | Verified (`50586da`) |
-| PHC-104 | P3 | A redirect that the app refuses is reported as "nothing answers at this address" | Open |
+| PHC-103 | P2 | A redirect from HTTPS to HTTP on the same port, or to another path of the same server, was followed with the session | Verified (`50586da`, `7b2910c`) |
+| PHC-104 | P3 | A redirect that the app refuses is reported as "nothing answers at this address" | Verified (`7b2910c`) |
+| PHC-105 | P2 | A redirect to another server was followed when it carried two Location headers or used ws or wss | Implemented (`7b2910c`) |
+| PHC-106 | P2 | Removing an installed authority did not stop open and resumed connections that relied on it | Implemented (`7b2910c`) |
+| PHC-107 | P3 | Looking at a certificate could give its verdict about another certificate than the one shown | Implemented (`7b2910c`) |
+| PHC-108 | P3 | A request with an old copy of a connection could create an approved client after the approval was forgotten | Implemented (`7b2910c`) |
+| PHC-109 | P3 | A request holding a replaced client was cancelled, which silently stops polling | Implemented (`9c1dd71`) |
+| PHC-110 | P2 | With a damaged row, "All connections" changed the other Pi-holes and reported success | Verified (`23ddf77`) |
+| PHC-111 | P3 | After a failed deletion of an old clear-text password, "Retry" saves the form instead | Open |
+| PHC-112 | P3 | A damaged row cannot be seen or removed; deleting the selected connection may select it | Open |
+| PHC-113 | P3 | The certificate dialog does not say that the name is ignored, and its openssl advice is wrong behind a reverse proxy | Open |
+| PHC-114 | P3 | On Android 7.0 the app cannot connect over HTTPS to a Pi-hole's own certificate | Open. Platform limitation |

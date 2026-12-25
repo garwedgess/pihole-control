@@ -2,7 +2,7 @@
   "description": "State of every finding. The audit in docs/audit does not change.",
   "auditedRevision": "b801acf3d399fcbca0d361cd8f165f559b95af21",
   "auditCommit": "e042473c7ad52bcdc339047884d131ff2ae723aa",
-  "codeRevision": "e2cca29",
+  "codeRevision": "23ddf77",
   "updated": "2026-12-25",
   "releaseVerdict": "HOLD",
   "statuses": [
@@ -19,21 +19,21 @@
     },
     "P1": {
       "Accepted": 14,
-      "Implemented": 1
+      "Verified": 1
     },
     "P2": {
       "Open": 17,
       "Partially resolved": 7,
       "Accepted": 10,
-      "Verified": 5,
-      "Implemented": 3
+      "Verified": 6,
+      "Implemented": 5
     },
     "P3": {
-      "Open": 19,
+      "Open": 22,
       "Accepted": 11,
-      "Implemented": 9,
+      "Implemented": 12,
       "Partially resolved": 1,
-      "Verified": 4
+      "Verified": 5
     }
   },
   "findings": [
@@ -265,15 +265,17 @@
       "severity": "P1",
       "title": "\"Trust all certificates\" removes all protection from HTTPS",
       "origin": "audit",
-      "status": "Implemented",
+      "status": "Verified",
       "commits": [
         "7e55729",
         "50586da",
         "0149076",
-        "e2cca29"
+        "e2cca29",
+        "7b2910c",
+        "9c1dd71"
       ],
-      "remaining": "Not independently reviewed. Android 7, physical phones and public certificate authorities were not tried",
-      "acceptanceReview": null,
+      "remaining": "Android 7 as recorded in the PA-1 report; physical phones, hardware key stores, public certificate authorities, certificate transparency and TalkBack were not tried. A request already past the check can finish after trust is taken away",
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1250,7 +1252,7 @@
       "status": "Open",
       "commits": [],
       "remaining": "Nothing is saved, nothing is lost and no success is claimed. A new connection or a rename that cannot be written is reported as \"could not be tested\". Not blocking",
-      "acceptanceReview": null,
+      "acceptanceReview": "Stays open (P3)",
       "ownerDecision": "Kept open"
     },
     {
@@ -1263,9 +1265,9 @@
         "282f911",
         "e043978"
       ],
-      "remaining": null,
-      "acceptanceReview": "Reopened: corrected after the review",
-      "ownerDecision": "Provisionally accepted; reopened by the review"
+      "remaining": "A damaged row is invisible and cannot be removed in the app (PHC-112)",
+      "acceptanceReview": "Accepted with documented limitations",
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-098",
@@ -1275,7 +1277,7 @@
       "status": "Open",
       "commits": [],
       "remaining": "Recommended: an explicit reset that says what is lost",
-      "acceptanceReview": null,
+      "acceptanceReview": "Stays open (P3)",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1287,8 +1289,8 @@
       "commits": [
         "c883847"
       ],
-      "remaining": null,
-      "acceptanceReview": null,
+      "remaining": "A session stays open when the trust of the connection differs afterwards, or its row was removed for good",
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1300,8 +1302,8 @@
       "commits": [
         "e043978"
       ],
-      "remaining": null,
-      "acceptanceReview": null,
+      "remaining": "A connection loaded while the key store did not answer and saved after it did is still called changed",
+      "acceptanceReview": "Accepted with documented limitations",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1314,7 +1316,7 @@
         "e043978"
       ],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Accepted",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1325,7 +1327,7 @@
       "status": "Open",
       "commits": [],
       "remaining": null,
-      "acceptanceReview": null,
+      "acceptanceReview": "Stays open (P3)",
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1335,7 +1337,8 @@
       "origin": "remediation",
       "status": "Verified",
       "commits": [
-        "50586da"
+        "50586da",
+        "7b2910c"
       ],
       "remaining": null,
       "acceptanceReview": null,
@@ -1346,9 +1349,133 @@
       "severity": "P3",
       "title": "A redirect that the app refuses is reported as \"nothing answers at this address\"",
       "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "7b2910c"
+      ],
+      "remaining": null,
+      "acceptanceReview": "Closed by reading",
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-105",
+      "severity": "P2",
+      "title": "A redirect to another server was followed when it carried two Location headers or used ws or wss",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "7b2910c"
+      ],
+      "remaining": null,
+      "acceptanceReview": "Found by the review; closed by reading",
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-106",
+      "severity": "P2",
+      "title": "Removing an installed authority did not stop open and resumed connections that relied on it",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "7b2910c"
+      ],
+      "remaining": null,
+      "acceptanceReview": "Found by the review; closed by reading",
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-107",
+      "severity": "P3",
+      "title": "Looking at a certificate could give its verdict about another certificate than the one shown",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "7b2910c"
+      ],
+      "remaining": "When the certificate changes during the look, the message is a general one",
+      "acceptanceReview": "Found by the review; closed by reading",
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-108",
+      "severity": "P3",
+      "title": "A request with an old copy of a connection could create an approved client after the approval was forgotten",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "7b2910c"
+      ],
+      "remaining": null,
+      "acceptanceReview": "Found by the review; closed by reading",
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-109",
+      "severity": "P3",
+      "title": "A request holding a replaced client was cancelled, which silently stops polling",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "9c1dd71"
+      ],
+      "remaining": null,
+      "acceptanceReview": "Found by the review of the corrections; closed by reading",
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-110",
+      "severity": "P2",
+      "title": "With a damaged row, \"All connections\" changed the other Pi-holes and reported success",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "23ddf77"
+      ],
+      "remaining": null,
+      "acceptanceReview": "Accepted with PHC-097",
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-111",
+      "severity": "P3",
+      "title": "After a failed deletion of an old clear-text password, \"Retry\" saves the form instead",
+      "origin": "remediation",
       "status": "Open",
       "commits": [],
-      "remaining": "Nothing is sent to the target; only the wording misleads",
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-112",
+      "severity": "P3",
+      "title": "A damaged row cannot be seen or removed; deleting the selected connection may select it",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": "Nothing is sent. \"All connections\" refuses while the row exists",
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-113",
+      "severity": "P3",
+      "title": "The certificate dialog does not say that the name is ignored, and its openssl advice is wrong behind a reverse proxy",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-114",
+      "severity": "P3",
+      "title": "On Android 7.0 the app cannot connect over HTTPS to a Pi-hole's own certificate",
+      "origin": "remediation",
+      "status": "Open",
+      "commits": [],
+      "remaining": "Android 7.0 offers only the P-256 curve; a Pi-hole makes a P-384 certificate. Not caused by the app and the same before. A certificate with P-256 works. The message is a general one",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     }
