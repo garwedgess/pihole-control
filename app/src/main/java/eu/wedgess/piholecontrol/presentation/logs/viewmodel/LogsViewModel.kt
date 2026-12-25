@@ -5,9 +5,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
+import eu.wedgess.piholecontrol.domain.model.LogsRequest
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
-import eu.wedgess.piholecontrol.domain.model.RefreshMode
-import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
+import eu.wedgess.piholecontrol.domain.model.QueryLog
+import eu.wedgess.piholecontrol.domain.usecases.filters.AddRuleForQueryUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogFilterSuggestionsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogsUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
@@ -15,8 +16,10 @@ import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import eu.wedgess.piholecontrol.presentation.logs.extensions.toInfo
+import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
 import eu.wedgess.piholecontrol.presentation.logs.model.LogSorting
 import eu.wedgess.piholecontrol.presentation.logs.model.LogsDialogType
@@ -24,13 +27,16 @@ import eu.wedgess.piholecontrol.presentation.logs.model.PickerType
 import eu.wedgess.piholecontrol.utils.UiText
 import eu.wedgess.piholecontrol.utils.extensions.toEpochSeconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -43,7 +49,7 @@ import javax.inject.Inject
 class LogsViewModel @Inject constructor(
     private val fetchLogsUseCase: FetchLogsUseCase,
     private val fetchLogsFilterSuggestionsUseCase: FetchLogFilterSuggestionsUseCase,
-    private val addFilterRuleUseCase: AddFilterRuleUseCase
+    private val addRuleForQueryUseCase: AddRuleForQueryUseCase
 ) : ViewModel(),
     EventDrivenViewModel<LogsContract.Event>,
     SideEffectViewModel<LogsContract.Effect> by SideEffectViewModelImpl() {
@@ -53,59 +59,46 @@ class LogsViewModel @Inject constructor(
     val bottomSheetUiState = _bottomSheetUiState.asStateFlow()
     private val _searchUiState = MutableStateFlow(LogsContract.SearchUiState.initial())
     val searchUiState = _searchUiState.asStateFlow()
+    private var loadingFilterSuggestions: Job? = null
+
+    private val request = combine(_bottomSheetUiState, _searchUiState) { sheetState, searchState ->
+        LogsRequest(
+            limit = sheetState.logsLimit,
+            status = sheetState.selectedLogEntryStatus,
+            query = searchState.searchQuery,
+            clientIp = sheetState.selectedClientIp,
+            clientName = sheetState.selectedClientName,
+            queryType = sheetState.selectedQueryType,
+            advancedStatus = sheetState.selectedAdvancedStatus,
+            from = sheetState.filterFromTime,
+            until = sheetState.filterToTime
+        )
+    }.distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiResult =
-        _bottomSheetUiState
-            .combine(searchUiState) { sheetState, searchState ->
-                sheetState to searchState
-            }
-            .onStart { fetchLogFilterSuggestions() }
-            .map { (sheetState, searchState) ->
-                fetchLogsUseCase(
-                    limit = sheetState.logsLimit,
-                    status = sheetState.selectedLogEntryStatus,
-                    query = searchState.searchQuery,
-                    clientIp = sheetState.selectedClientIp,
-                    clientName = sheetState.selectedClientName,
-                    queryType = sheetState.selectedQueryType,
-                    advancedStatus = sheetState.selectedAdvancedStatus,
-                    from = sheetState.filterFromTime,
-                    until = sheetState.filterToTime
-                )
-            }
-            .flatMapLatest { logsFlow ->
-                logsFlow.combine(_uiState) { result, uiState ->
-                    result.fold(
-                        onSuccess = { logs ->
-                            if (logs.isEmpty()) {
-                                UIResult.Empty(
-                                    ResultType.Empty.WithTitle(
-                                        UiText.StringResource(R.string.logs_msg_empty)
-                                    )
-                                )
-                            } else {
-                                UIResult.Loaded(
-                                    uiState.copy(
-                                        logs = logs.sortBy(uiState.sorting).map { it.toInfo() }
-                                    )
-                                )
-                            }
-                        },
-                        onFailure = { error ->
-                            UIResult.Error(
-                                ResultType.Error.WithTitleAndSubTitleAndRetry(
-                                    title = UiText.DynamicString("Failed to fetch logs"),
-                                    subTitle = UiText.DynamicString(
-                                        error.message ?: "Unknown error"
-                                    ),
-                                    onRetry = fetchLogsUseCase::refresh
-                                )
+        request
+            .flatMapLatest { fetchLogsUseCase(it, isLive = _uiState.map { state -> state.liveLogging }) }
+            .combine(_uiState) { logs, uiState ->
+                logs.toUIResult(
+                    errorTitle = UiText.StringResource(R.string.logs_error_title),
+                    onRetry = fetchLogsUseCase::retry
+                ) { log ->
+                    if (log.entries.isEmpty()) {
+                        UIResult.Empty(log.toEmptyType())
+                    } else {
+                        UIResult.Loaded(
+                            uiState.copy(
+                                logs = log.entries.sortBy(uiState.sorting).map { it.toInfo() },
+                                unreadableEntries = log.unreadableEntries
                             )
-                        }
-                    )
+                        )
+                    }
                 }
             }
+            .onStart { fetchLogFilterSuggestions() }
+            // Otherwise every visit would leave a copy behind that asks again after each switch.
+            .onCompletion { loadingFilterSuggestions?.cancel() }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5_000),
@@ -113,9 +106,11 @@ class LogsViewModel @Inject constructor(
             )
 
     private fun fetchLogFilterSuggestions() {
-        fetchLogsFilterSuggestionsUseCase()
+        loadingFilterSuggestions?.cancel()
+        loadingFilterSuggestions = fetchLogsFilterSuggestionsUseCase()
             .onEach { suggestionsResult ->
-                suggestionsResult.onSuccess { suggestions ->
+                if (suggestionsResult == null) forgetClients()
+                suggestionsResult?.onSuccess { suggestions ->
                     _bottomSheetUiState.update { current ->
                         current.copy(
                             availableClientNames = suggestions.clientNames,
@@ -129,6 +124,24 @@ class LogsViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
+    /** The clients of one Pi-hole mean nothing on another, and filtering by one would hide everything there. */
+    private fun forgetClients() = _bottomSheetUiState.update {
+        val initial = LogsContract.BottomSheetUiState.initial()
+        it.copy(
+            availableClientNames = initial.availableClientNames,
+            selectedClientName = initial.selectedClientName,
+            availableClientIps = initial.availableClientIps,
+            selectedClientIp = initial.selectedClientIp
+        )
+    }
+
+    private fun QueryLog.toEmptyType(): ResultType.Empty {
+        val title = UiText.StringResource(R.string.logs_msg_empty)
+        if (unreadableEntries == 0) return ResultType.Empty.WithTitle(title)
+        val subTitle = UiText.Plural(R.plurals.logs_unreadable_entries, unreadableEntries, unreadableEntries)
+        return ResultType.Empty.WithTitleAndSubTitle(title, subTitle)
+    }
+
     private fun List<PiHoleLogsEntity>.sortBy(sortType: LogSorting) = when (sortType) {
         LogSorting.DATE_DESC -> sortedByDescending { it.timestamp }
         LogSorting.DATE_ASC -> sortedBy { it.timestamp }
@@ -138,8 +151,8 @@ class LogsViewModel @Inject constructor(
 
     override fun onEvent(event: LogsContract.Event) {
         when (event) {
-            is LogsContract.Event.AddToAllowList -> onAddToAllowList(event.domain)
-            is LogsContract.Event.AddToBlockList -> onAddToBlockList(event.domain)
+            is LogsContract.Event.AddToAllowList -> addToAllowList(event.log)
+            is LogsContract.Event.AddToBlockList -> addToBlockList(event.log)
             LogsContract.Event.OnDismissDialog -> _uiState.update {
                 it.copy(dialogType = LogsDialogType.None)
             }
@@ -158,8 +171,6 @@ class LogsViewModel @Inject constructor(
 
             LogsContract.Event.OnShowSearchView -> _searchUiState.update {
                 it.copy(showSearchView = true)
-            }.also {
-                fetchLogsUseCase.setRefreshMode(RefreshMode.Manual)
             }
 
             is LogsContract.Event.OnDateConfirmed -> {
@@ -223,11 +234,6 @@ class LogsViewModel @Inject constructor(
 
             is LogsContract.Event.OnLiveLoggingChanged -> _uiState.update {
                 it.copy(liveLogging = event.isLive)
-            }.also {
-                fetchLogsUseCase.setRefreshMode(
-                    RefreshMode.Automatic(if (event.isLive) 1_000 else null)
-                )
-                fetchLogsUseCase.refresh()
             }
 
             is LogsContract.Event.OnToggleFiltersBottomSheet -> _bottomSheetUiState.update {
@@ -270,59 +276,35 @@ class LogsViewModel @Inject constructor(
         _bottomSheetUiState.update { it.copy(selectedLogEntryStatus = status) }
     }
 
-    private fun onAddToAllowList(domain: String) {
-        viewModelScope.launch {
-            addFilterRuleUseCase(
-                domain,
-                groups = listOf(0),
-                comment = null,
-                FilterRuleTypeEntity.ALLOW
-            ).onFailure {
-                Timber.e(it, "Failed to add domain to allow list: $domain")
-                emitSideEffect(
-                    LogsContract.Effect.Snackbar.AddDomainToAllowListFailed(
-                        domain = domain,
-                        reason = UiText.StringResourceWithArgs(
-                            R.string.logs_adding_to_allow_list_failed,
-                            it.message ?: "Unknown"
-                        )
-                    )
-                ).also {
-                    _uiState.update { state -> state.copy(dialogType = LogsDialogType.None) }
-                }
-            }.onSuccess {
-                emitSideEffect(LogsContract.Effect.Snackbar.DomainAddedToAllowList).also {
-                    _uiState.update { it.copy(dialogType = LogsDialogType.None) }
-                }
-            }
-        }
-    }
+    private fun addToAllowList(log: LogEntryInfo) = addRule(
+        log = log,
+        type = FilterRuleTypeEntity.ALLOW,
+        added = LogsContract.Effect.Snackbar.DomainAddedToAllowList(log.connection.name),
+        failed = { reason -> LogsContract.Effect.Snackbar.AddDomainToAllowListFailed(log, reason) }
+    )
 
-    private fun onAddToBlockList(domain: String) {
+    private fun addToBlockList(log: LogEntryInfo) = addRule(
+        log = log,
+        type = FilterRuleTypeEntity.DENY,
+        added = LogsContract.Effect.Snackbar.DomainAddedToBlockList(log.connection.name),
+        failed = { reason -> LogsContract.Effect.Snackbar.AddDomainToDenyListFailed(log, reason) }
+    )
+
+    /** Closing the dialog first means a second tap sends no second request. */
+    private fun addRule(
+        log: LogEntryInfo,
+        type: FilterRuleTypeEntity,
+        added: LogsContract.Effect,
+        failed: (reason: String) -> LogsContract.Effect
+    ) {
+        _uiState.update { it.copy(dialogType = LogsDialogType.None) }
         viewModelScope.launch {
-            addFilterRuleUseCase(
-                domain,
-                groups = listOf(0),
-                comment = null,
-                FilterRuleTypeEntity.DENY
-            ).onFailure {
-                Timber.e(it, "Failed to add domain to block list: $domain")
-                emitSideEffect(
-                    LogsContract.Effect.Snackbar.AddDomainToDenyListFailed(
-                        domain = domain,
-                        reason = UiText.StringResourceWithArgs(
-                            R.string.logs_adding_to_deny_list_failed,
-                            it.message ?: "Unknown"
-                        )
-                    )
-                ).also {
-                    _uiState.update { state -> state.copy(dialogType = LogsDialogType.None) }
+            addRuleForQueryUseCase(log.connection, log.domain, type)
+                .onSuccess { emitSideEffect(added) }
+                .onFailure {
+                    Timber.e(it, "Failed to add a rule for a logged domain")
+                    emitSideEffect(failed(it.message.orEmpty()))
                 }
-            }.onSuccess {
-                emitSideEffect(LogsContract.Effect.Snackbar.DomainAddedToBlockList).also {
-                    _uiState.update { it.copy(dialogType = LogsDialogType.None) }
-                }
-            }
         }
     }
 
@@ -331,10 +313,6 @@ class LogsViewModel @Inject constructor(
             _searchUiState.update { it.copy(showSearchView = false) }
         } else {
             _searchUiState.update { it.copy(searchQuery = "") }
-        }.also {
-            fetchLogsUseCase.setRefreshMode(
-                RefreshMode.Automatic(if (_uiState.value.liveLogging) 1_000 else null)
-            )
         }
     }
 }

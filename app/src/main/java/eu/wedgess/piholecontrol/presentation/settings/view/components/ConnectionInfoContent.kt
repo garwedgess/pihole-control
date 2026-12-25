@@ -45,13 +45,12 @@ fun ConnectionInfoContent(
         ConnectionInfoRow(
             icon = Icons.Default.Token,
             title = "Password",
-            value = "Set".takeIf { connection.password.isNotBlank() } ?: "Not Set"
+            value = connection.describe(isSet = connection.password.isNotBlank())
         )
         ConnectionInfoRow(
             icon = Icons.Default.Lock,
             title = "Auth Credentials",
-            value = "Set".takeIf { connection.authUsername.isNotBlank() && connection.authPassword.isNotBlank() }
-                ?: "Not Set"
+            value = connection.describe(isSet = connection.hasAuthCredentials)
         )
 
         Row(
@@ -117,4 +116,10 @@ private fun ConnectionInfoContentPreview() {
             )
         }
     }
+}
+
+private fun ConnectionEntity.describe(isSet: Boolean) = when {
+    credentialProblem != null -> "Cannot be used"
+    isSet -> "Set"
+    else -> "Not Set"
 }

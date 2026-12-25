@@ -22,10 +22,12 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.ConnectionInputProblem
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
-import eu.wedgess.piholecontrol.presentation.connections.modify.model.ConnectionInputError
+import eu.wedgess.piholecontrol.presentation.connections.modify.model.message
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+import io.ktor.http.URLProtocol
 
 @Composable
 fun ModifyConnectionContent(
@@ -40,50 +42,64 @@ fun ModifyConnectionContent(
     ) {
         ModifyConnectionTextField(
             label = stringResource(R.string.modify_connection_label_name),
-            value = uiState.name,
-            error = uiState.inputErrors.filterIsInstance<ConnectionInputError.Name>().firstOrNull(),
+            value = uiState.input.name,
+            error = uiState.errorIn(ConnectionInputProblem.NameBlank),
             onValueChanged = { onEvent(ModifyConnectionsContract.Event.OnNameChanged(it)) }
         )
 
         ModifyConnectionTextField(
             label = stringResource(R.string.modify_connection_label_host),
-            value = uiState.host,
+            value = uiState.input.host,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Next
             ),
-            error = uiState.inputErrors.filterIsInstance<ConnectionInputError.Host>().firstOrNull(),
+            error = uiState.errorIn(ConnectionInputProblem.HostBlank, ConnectionInputProblem.HostInvalid),
             onValueChanged = { onEvent(ModifyConnectionsContract.Event.OnHostChanged(it)) }
         )
 
         ModifyConnectionTextField(
             label = stringResource(R.string.modify_connection_label_api_path),
-            value = uiState.apiPath,
+            value = uiState.input.apiPath,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Next
             ),
+            error = uiState.errorIn(ConnectionInputProblem.ApiPathInvalid),
             onValueChanged = { onEvent(ModifyConnectionsContract.Event.OnApiPathChanged(it)) }
         )
 
         ModifyConnectionTextField(
             label = stringResource(R.string.modify_connection_label_port),
-            value = uiState.port,
+            value = uiState.input.port,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
                 imeAction = ImeAction.Next
             ),
-            error = uiState.inputErrors.filterIsInstance<ConnectionInputError.Port>().firstOrNull(),
+            error = uiState.errorIn(
+                ConnectionInputProblem.PortBlank,
+                ConnectionInputProblem.PortNotANumber,
+                ConnectionInputProblem.PortOutOfRange
+            ),
             onValueChanged = { onEvent(ModifyConnectionsContract.Event.OnPortChanged(it)) }
         )
 
+        if (uiState.input.protocol == URLProtocol.HTTP) HttpWarning(uiState.input.host)
+
+        CertificateNotes(uiState, onEvent)
+
+        uiState.currentConnection?.credentialProblem?.let { problem ->
+            CredentialProblemNote(
+                problem = problem,
+                onDeleteClearText = { onEvent(ModifyConnectionsContract.Event.DeleteClearTextPasswords) }
+            )
+        }
+
         PasswordTextField(
             label = stringResource(R.string.modify_connection_label_password),
-            value = uiState.password,
+            value = uiState.input.password,
             inputVisible = uiState.passwordVisible,
-            error = uiState.inputErrors
-                .filterIsInstance<ConnectionInputError.Password>()
-                .firstOrNull(),
+            error = if (uiState.isPasswordRefused) stringResource(R.string.connection_password_error_refused) else null,
             onVisibilityChanged = {
                 onEvent(ModifyConnectionsContract.Event.OnPasswordFieldVisibilityChanged(it))
             },
@@ -122,6 +138,7 @@ fun ModifyConnectionContent(
 
         Button(
             modifier = Modifier.fillMaxWidth(),
+            enabled = uiState.canSave,
             onClick = {
                 onEvent(ModifyConnectionsContract.Event.SaveConnection)
             }
@@ -135,6 +152,10 @@ fun ModifyConnectionContent(
         }
     }
 }
+
+@Composable
+private fun ModifyConnectionsContract.UiState.errorIn(vararg candidates: ConnectionInputProblem): String? =
+    problemIn(*candidates)?.let { stringResource(it.message) }
 
 @ThemePreview
 @Composable

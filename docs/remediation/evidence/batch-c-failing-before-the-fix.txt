@@ -1,0 +1,65 @@
+Batch C: tests that fail without the corrections
+================================================
+The new tests, run against the production code of 1b1e6cd (end of Batch B). Messages are shortened.
+
+###### 1. PHC-004 and the results of changes: 83 tests, 37 failed, 1 skipped
+The time-outs and "did not get idle" lines come from an early version of the screen tests. They are no proof; see 2.
+
+FAIL FilterRuleIdentityTest | deleting removes that rule and no other[^ad[0-9]+\.x$] | com.google.common.truth.AssertionErrorWithFacts: missing (1)   : ^ad[0-9] \.x$ unexpected (1): ^ad[0-9]+\.x$ --- expected      : [^ad[0-9] \.x$, other] but was       : [^ad[0-9]+\.x$, other]
+FAIL FilterRuleIdentityTest | disabling changes that rule and no other[^ad[0-9]+\.x$] | com.google.common.truth.AssertionErrorWithFacts: expected to be false
+FAIL FilterRuleIdentityTest | deleting removes that rule and no other[a/b] | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: iterable.onlyElement() expected: DELETE /api/domains/deny/regex/a%2Fb session-id but was : DELETE /api/domains/deny/regex/a/b ses
+FAIL FilterRuleIdentityTest | disabling changes that rule and no other[a/b] | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: iterable.onlyElement() expected: PUT /api/domains/deny/regex/a%2Fb session-id but was : PUT /api/domains/deny/regex/a/b session-i
+FAIL FilterRuleIdentityTest | deleting removes that rule and no other[a&b] | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: iterable.onlyElement() expected: DELETE /api/domains/deny/regex/a%26b session-id but was : DELETE /api/domains/deny/regex/a&b ses
+FAIL FilterRuleIdentityTest | disabling changes that rule and no other[a&b] | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: iterable.onlyElement() expected: PUT /api/domains/deny/regex/a%26b session-id but was : PUT /api/domains/deny/regex/a&b session-i
+FAIL FilterRuleIdentityTest | deleting removes that rule and no other[a=b] | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: iterable.onlyElement() expected: DELETE /api/domains/deny/regex/a%3Db session-id but was : DELETE /api/domains/deny/regex/a=b ses
+FAIL FilterRuleIdentityTest | disabling changes that rule and no other[a=b] | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: iterable.onlyElement() expected: PUT /api/domains/deny/regex/a%3Db session-id but was : PUT /api/domains/deny/regex/a=b session-i
+FAIL FilterRuleIdentityTest | deleting removes that rule and no other[(a)] | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: iterable.onlyElement() expected: DELETE /api/domains/deny/regex/%28a%29 session-id but was : DELETE /api/domains/deny/regex/(a) s
+FAIL FilterRuleIdentityTest | disabling changes that rule and no other[(a)] | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: iterable.onlyElement() expected: PUT /api/domains/deny/regex/%28a%29 session-id but was : PUT /api/domains/deny/regex/(a) session
+FAIL FilterRuleIdentityTest | deleting removes that rule and no other[a{1,2}] | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: iterable.onlyElement() expected: DELETE /api/domains/deny/regex/a%7B1%2C2%7D session-id but was : DELETE /api/domains/deny/regex/
+FAIL FilterRuleIdentityTest | disabling changes that rule and no other[a{1,2}] | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: iterable.onlyElement() expected: PUT /api/domains/deny/regex/a%7B1%2C2%7D session-id but was : PUT /api/domains/deny/regex/a%7B1,
+FAIL FilterRuleIdentityTest | deleting removes that rule and no other[../a] | com.google.common.truth.AssertionErrorWithFacts: expected to be true
+FAIL FilterRuleIdentityTest | disabling changes that rule and no other[../a] | com.google.common.truth.AssertionErrorWithFacts: expected to be true
+FAIL FilterRuleIdentityTest | deleting removes that rule and no other[^(ads?|track+)[0-9]{1,3}\.ex/am?ple#x&y=z%2B $] | com.google.common.truth.AssertionErrorWithFacts: missing (1)   : ^(ads?|track )[0-9]{1,3}\.ex/am?ple#x&y=z%2B $ unexpected (1): ^(ads?|track+)[0-9]{1,3}\.ex/am?ple#x&y=z%2B $ --- expected      : [^(ad
+FAIL FilterRuleIdentityTest | disabling changes that rule and no other[^(ads?|track+)[0-9]{1,3}\.ex/am?ple#x&y=z%2B $] | com.google.common.truth.AssertionErrorWithFacts: expected to be false
+FAIL FilterRuleOutcomeTest | a replacement whose original cannot be removed says that both exist | com.google.common.truth.Platform$ComparisonFailureWithFacts: expected: The changed rule was added, but the old one could not be removed. Delete it yourself. but was : The server answered with HTTP 500
+FAIL FilterRuleOutcomeTest | a change refused in a successful answer is not done | com.google.common.truth.AssertionErrorWithFacts: expected: ^ad[0-9]+$: not valid but was : null
+FAIL FilterRuleOutcomeTest | deleting a rule that is already gone is reported | com.google.common.truth.Platform$ComparisonFailureWithFacts: expected: The Pi-hole does not have this item any more. but was : The server answered with HTTP 404.
+FAIL FilterRuleOutcomeTest | a rule refused in a successful answer is not added | com.google.common.truth.AssertionErrorWithFacts: expected: new+: not valid but was : null
+FAIL FilterRuleOutcomeTest | a new text that already exists changes nothing | com.google.common.truth.AssertionErrorWithFacts: expected a string that contains: The item is already present but was                        : null
+FAIL FilterRuleOutcomeTest | an invalid rule is reported with the reason of the Pi-hole | com.google.common.truth.Platform$ComparisonFailureWithFacts: expected: Regex validation failed: Missing ']' but was : Regex validation failed
+FAIL FilterRuleOutcomeTest | an answer that lists no changed rule is not a success | com.google.common.truth.AssertionErrorWithFacts: expected to be true
+FAIL FilterRuleOutcomeTest | a rule that no path can carry is refused before anything is sent | com.google.common.truth.AssertionErrorWithFacts: expected to be true
+FAIL FilterRuleOutcomeTest | the original stays when the Pi-hole refuses its replacement in a successful answer | com.google.common.truth.AssertionErrorWithFacts: expected to contain: not valid but was            : The server answered with HTTP 404.
+FAIL FilterRuleOutcomeTest | a web page is not a confirmation | com.google.common.truth.AssertionErrorWithFacts: expected to be true
+FAIL FilterRuleOutcomeTest | renewing the session repeats the same change on the same rule | com.google.common.truth.AssertionErrorWithFacts: expected to be true
+FAIL FilterRuleOutcomeTest | a rule with a new text replaces the original | com.google.common.truth.AssertionErrorWithFacts: missing (1)   : ^ad[0-9]+\.example$ unexpected (2): ^ad[0-9] $, ^ad[0-9]+$ --- expected      : [^ad[0-9]+\.example$, ^other+$] but was       : [^ad[0-9
+FAIL FilterRuleManagementTest | enabling a disabled regex rule enables that rule | androidx.test.espresso.AppNotIdleException: Compose did not get idle after 86717 attempts in 60 SECONDS.  1. Check your measure/layout lambdas for infinite composition loops. 2. Verify that the 'busy'
+FAIL FilterRuleManagementTest | a renewed session keeps the Pi-hole and the rule | kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms
+FAIL FilterRuleManagementTest | confirming deletes the regex rule and not the similar one | kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms
+FAIL FilterRuleManagementTest | a rule shown for one Pi-hole is deleted there after another one is selected | kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms
+FAIL FilterRuleManagementTest | a rule shown for one Pi-hole is changed there after another one is selected | androidx.test.espresso.AppNotIdleException: Compose did not get idle after 65340 attempts in 60 SECONDS.  1. Check your measure/layout lambdas for infinite composition loops. 2. Verify that the 'busy'
+FAIL FilterRuleManagementTest | cancelling the edit form changes nothing | androidx.test.espresso.AppNotIdleException: Compose did not get idle after 22636 attempts in 60 SECONDS.  1. Check your measure/layout lambdas for infinite composition loops. 2. Verify that the 'busy'
+FAIL FilterRuleManagementTest | changing the text of a regex rule replaces it | androidx.test.espresso.AppNotIdleException: Compose did not get idle after 7355 attempts in 60 SECONDS.  1. Check your measure/layout lambdas for infinite composition loops. 2. Verify that the 'busy' 
+FAIL FilterRuleManagementTest | a refused change says why and is not reported as done | androidx.test.espresso.AppNotIdleException: Compose did not get idle after 2261 attempts in 60 SECONDS.  1. Check your measure/layout lambdas for infinite composition loops. 2. Verify that the 'busy' 
+FAIL FilterRuleManagementTest | trying again after a failure deletes the same rule on the same Pi-hole | kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms
+
+###### 2. The screen tests again, after correcting the test itself
+Only these three lines show the defect: the similar rule is gone and the chosen one is still there.
+The other twelve did not finish (the edit form never settles in Robolectric, then the memory of the test process ran
+out), so they show nothing here. The final version sends the events of the edit form directly.
+
+FAIL FilterRuleManagementTest | a renewed session keeps the Pi-hole and the rule | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: domains(...).onlyElement() expected: ^ad[0-9] $ but was : ^ad[0-9]+$
+FAIL FilterRuleManagementTest | confirming deletes the regex rule and not the similar one | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: domains(...).onlyElement() expected: ^ad[0-9] $ but was : ^ad[0-9]+$
+FAIL FilterRuleManagementTest | a rule shown for one Pi-hole is deleted there after another one is selected | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of: domains(...).onlyElement() expected: ^ad[0-9] $ but was : ^ad[0-9]+$
+
+###### 3. Defects of Batch B (PHC-069, 071 to 074): 195 tests, 7 failed
+The last line is a missing test of Batch B found by the reviewer, whose mock was set up for the new code; it is no defect.
+PHC-070 was shown by the reviewer's probe and is seen in the app in batch-c-journeys.txt.
+
+FAIL ChangeDeliveryTest | a change is made after the Pi-hole closed the idle connection | com.google.common.truth.AssertionErrorWithFacts: expected to be true
+FAIL ChangeDeliveryTest | an answer without a usable session is not a sign-in | com.google.common.truth.AssertionErrorWithFacts: expected: The Pi-hole sent no valid session. but was : null
+FAIL ChangeDeliveryTest | a change is not repeated because a proxy asks for it | com.google.common.truth.Platform$ComparisonFailureWithFacts: value of    : iterable.size() expected    : 1 but was     : 2 iterable was: [POST /api/dns/blocking session-id, POST /api/dns/blocking session-id]
+FAIL SessionRenewalTest | a refusal that arrives after the connection was removed is forgotten | com.google.common.truth.AssertionErrorWithFacts: expected to be true
+FAIL FetchDiagnosisMessagesUseCaseTest | a refused sign-in is tried again before reading | java.lang.AssertionError: Verification failed: fewer calls happened than demanded by order verification sequence.   Matchers:  AuthRepository(#309).allowSignInAgain(eq(38e777ae-ab75-46d6-85a7-a4175e45d410))) +
+FAIL FetchLocalDnsRecordsUseCaseTest | a refused sign-in is tried again before reading | java.lang.AssertionError: Verification failed: fewer calls happened than demanded by order verification sequence.   Matchers:  AuthRepository(#379).allowSignInAgain(eq(38e777ae-ab75-46d6-85a7-a4175e45d410))) +Lo
+FAIL BlockingChangeTest | the status is read again after enabling | java.lang.AssertionError: Verification failed: call 1 of 1: FetchAppInfoUseCase(#65).refresh()) was not called.  Calls to same mock: 1) FetchAppInfoUseCase(#65).invoke()   Stack traces: 1)                                            

@@ -59,6 +59,7 @@ fun LogsScreen(
                     onLoaded = {
                         LogsListContent(
                             logsList = it.logs,
+                            unreadableEntries = it.unreadableEntries,
                             dialogType = it.dialogType,
                             liveLoggingEnabled = it.liveLogging,
                             onEvent = onEvent

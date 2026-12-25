@@ -1,6 +1,5 @@
 package eu.wedgess.piholecontrol.presentation.connections.modify.view
 
-import androidx.camera.core.ExperimentalGetImage
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -10,7 +9,6 @@ import eu.wedgess.piholecontrol.presentation.connections.modify.view.components.
 import eu.wedgess.piholecontrol.presentation.connections.modify.view.components.dialog.ModifyConnectionDialogs
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
-@ExperimentalGetImage
 @Composable
 fun ModifyConnectionScreen(
     uiState: ModifyConnectionsContract.UiState,

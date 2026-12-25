@@ -4,6 +4,9 @@
     <string name="all_btn_retry">Retry</string>
     <string name="all_btn_undo">Undo</string>
     <string name="all_msg_no_results_found_for">No results found for: %s</string>
+    <string name="all_label_pi_hole">Pi-hole</string>
+    <string name="all_on_pi_hole">On %s</string>
+    <string name="all_msg_saving">Saving…</string>
     <string name="all_error_msg_unknown">Unknown error</string>
     <string name="all_cd_back">Back</string>
     <string name="all_cd_more_options">More options</string>
@@ -48,9 +51,6 @@
     <string name="summary_title_blocked_queries">Blocked Queries</string>
     <string name="summary_title_percent_blocked">Percent Blocked</string>
     <string name="summary_title_domains_on_blocklist">Domains on Blocklist</string>
-    <string name="dashboard_summary_error">Failed to fetch summary: %s</string>
-    <string name="dashboard_queries_over_time_error">Failed to fetch queries over time: %s</string>
-    <string name="dashboard_client_queries_over_time_error">Failed to fetch client queries over time: %s</string>
     <string name="filter_rules_error">Failed to fetch filter rules: %s</string>
     <string name="filter_regex_rules_error">Failed to fetch regex filter rules: %s</string>
 
@@ -103,13 +103,18 @@
     <string name="logs_type_label_forwarded">OK (Forwarded)</string>
     <string name="logs_type_label_block_list">Blocked (Deny List)</string>
     <string name="logs_type_label_block_list_cname">Blocked (Deny List CNAME)</string>
-    <string name="logs_type_label_special_domain">OK (Special Domain)</string>
+    <string name="logs_type_label_special_domain">Blocked (Special Domain)</string>
     <string name="logs_type_label_cache_stale">OK (Cache Stale)</string>
     <string name="logs_type_label_external_blocked_ede15">Blocked (External EDE15)</string>
     <string name="logs_type_label_dnssed">Retried DNSSEC</string>
-    <string name="logs_type_label_dbbusy">DB Busy</string>
+    <string name="logs_type_label_dbbusy">Blocked (Database Busy)</string>
     <string name="logs_type_label_inprogress">In Progress</string>
     <string name="logs_type_label_unknown">Unknown</string>
+    <string name="logs_type_label_unfamiliar">Unknown (%s)</string>
+    <plurals name="logs_unreadable_entries">
+        <item quantity="one">The Pi-hole sent %d entry that the app cannot read. It is missing here.</item>
+        <item quantity="other">The Pi-hole sent %d entries that the app cannot read. They are missing here.</item>
+    </plurals>
 
     <!-- Home Screen -->
     <string name="home_title_clients_over_time">Client Queries Over The Last 24hours</string>
@@ -133,6 +138,18 @@
     <string name="filters_edit_rule_dialog_btn_update">Update</string>
     <string name="filters_edit_rule_dialog_label_enabled">Enabled</string>
     <string name="filters_dialog_label_group">Group</string>
+    <string name="filters_groups_loading">Loading groups…</string>
+    <string name="filters_groups_unavailable">The groups could not be loaded.</string>
+    <string name="filters_groups_unavailable_kept">The groups could not be loaded. The rule keeps its groups.</string>
+    <string name="filters_groups_unavailable_none">The groups could not be loaded. The rule has none, so it applies to no client.</string>
+    <string name="filters_groups_none_chosen">No group is chosen. A rule without a group applies to no client.</string>
+    <string name="filters_groups_all_off">All chosen groups are off, so the rule has no effect.</string>
+    <string name="filters_group_name_off">%s (off)</string>
+    <string name="filters_msg_no_group">No group. Applies to no client.</string>
+    <string name="filters_msg_groups_removed">Its groups no longer exist on this Pi-hole. Applies to no client.</string>
+    <string name="filters_problem_groups_removed">Nothing was changed yet. All groups of this rule were removed from the Pi-hole, so it applies to no client. Choose a group.</string>
+    <string name="filters_problem_groups_not_saved">The rule was saved, but not with all chosen groups. A group may have been removed from the Pi-hole. Choose the groups again.</string>
+    <string name="filters_problem_groups_of_new_version_not_saved">The new version was saved, but not with all chosen groups, and the original rule still exists. Choose the groups again, then delete the original.</string>
     <string name="filters_details_dialog_title">Filter rule</string>
     <string name="filters_details_dialog_label_domain">Domain</string>
     <string name="filters_details_dialog_label_type">Type</string>
@@ -151,28 +168,30 @@
     <string name="filters_label_allowlist_regex">Allow Regex</string>
     <string name="filters_label_denylist_regex">Deny Regex</string>
     <string name="filter_rules_fetch_error">Failed to fetch filter rules</string>
-    <string name="filter_rules_fetch_error_message">Failed to fetch filter rules: %s</string>
     <string name="filters_empty_rules_title">No rules found</string>
-    <string name="filters_toast_rule_added">Filter rule added</string>
-    <string name="filters_toast_rule_add_failed">Failed to add filter rule</string>
-    <string name="filters_toast_rule_removed">Filter rule removed</string>
-    <string name="filters_toast_selected_rules_removed">Selected filters removed</string>
-    <string name="filters_toast_rule_removal_failed">Failed to remove filter rule</string>
-    <string name="filters_toast_rule_updated">Filter rule updated</string>
-    <string name="filters_toast_rule_update_failed">Failed to update filter rule</string>
+    <string name="filters_toast_rule_added">Filter rule added to %s</string>
+    <string name="filters_toast_rule_add_failed">Failed to add filter rule to %1$s: %2$s</string>
+    <string name="filters_toast_rule_removed">Filter rule removed from %s</string>
+    <string name="filters_toast_selected_rules_removed">Selected rules removed from %s</string>
+    <string name="filters_toast_rule_removal_failed">Failed to remove filter rule from %1$s: %2$s</string>
+    <string name="filters_toast_selected_rules_removal_failed">%1$d of %2$d rules were not confirmed as removed from %3$s. Check the list.</string>
+    <string name="filters_toast_rule_partly_saved">%1$s: %2$s</string>
+    <string name="filters_toast_rule_updated">Filter rule updated on %s</string>
+    <string name="filters_toast_rule_update_failed">Failed to update filter rule on %1$s: %2$s</string>
 
     <!-- Local DNS Screen -->
     <string name="local_dns_empty_title">No local DNS records found</string>
     <string name="local_dns_empty_search_title">No matching local DNS records</string>
     <string name="local_dns_fetch_error_title">Failed to fetch local DNS records</string>
     <string name="local_dns_fetch_error">Failed to fetch local DNS records: %s</string>
-    <string name="local_dns_toast_record_added">Local DNS record added</string>
-    <string name="local_dns_toast_record_add_failed">Failed to add local DNS record</string>
-    <string name="local_dns_toast_record_updated">Local DNS record updated</string>
-    <string name="local_dns_toast_record_update_failed">Failed to update local DNS record</string>
-    <string name="local_dns_toast_record_deleted">Local DNS record deleted</string>
-    <string name="local_dns_toast_selected_records_deleted">Selected local DNS records deleted</string>
-    <string name="local_dns_toast_record_delete_failed">Failed to delete local DNS record</string>
+    <string name="local_dns_toast_record_added">Local DNS record added to %s</string>
+    <string name="local_dns_toast_record_add_failed">Failed to add local DNS record to %1$s: %2$s</string>
+    <string name="local_dns_toast_record_updated">Local DNS record updated on %s</string>
+    <string name="local_dns_toast_record_update_failed">Failed to update local DNS record on %1$s: %2$s</string>
+    <string name="local_dns_toast_record_deleted">Local DNS record deleted from %s</string>
+    <string name="local_dns_toast_selected_records_deleted">Selected local DNS records deleted from %s</string>
+    <string name="local_dns_toast_record_delete_failed">Failed to delete local DNS record from %1$s: %2$s</string>
+    <string name="local_dns_toast_selected_records_delete_failed">%1$d of %2$d records were not confirmed as deleted from %3$s. Check the list.</string>
     <string name="local_dns_toast_refresh_failed">Failed to refresh local DNS records</string>
     <string name="local_dns_add_dialog_title">Add local DNS record</string>
     <string name="local_dns_add_dialog_btn_add">Add</string>
@@ -182,9 +201,9 @@
     <string name="local_dns_details_dialog_btn_edit">Edit</string>
     <string name="local_dns_details_dialog_btn_delete">Delete</string>
     <string name="local_dns_delete_dialog_title">Delete local DNS record</string>
-    <string name="local_dns_delete_dialog_message">Are you sure you want to delete %s? This cannot be undone.</string>
+    <string name="local_dns_delete_dialog_message">Delete %1$s from %2$s? This cannot be undone.</string>
     <string name="local_dns_delete_selected_dialog_title">Delete selected local DNS records</string>
-    <string name="local_dns_delete_selected_dialog_message">Are you sure you want to delete %d selected local DNS records? This cannot be undone.</string>
+    <string name="local_dns_delete_selected_dialog_message">Delete the %1$d selected local DNS records from %2$s? This cannot be undone.</string>
     <string name="local_dns_label_domain">Domain</string>
     <string name="local_dns_label_ip_address">IP address</string>
 
@@ -193,14 +212,14 @@
     <string name="diagnosis_empty_message">Pi-hole has not reported any active diagnosis issues.</string>
     <string name="diagnosis_fetch_error_title">Failed to fetch diagnosis messages</string>
     <string name="diagnosis_fetch_error">Failed to fetch diagnosis messages: %s</string>
-    <string name="diagnosis_toast_message_dismissed">Diagnosis message dismissed</string>
-    <string name="diagnosis_toast_message_dismiss_failed">Failed to dismiss diagnosis message</string>
+    <string name="diagnosis_toast_message_dismissed">Diagnosis messages dismissed on %s</string>
+    <string name="diagnosis_toast_message_dismiss_failed">Failed to dismiss diagnosis messages on %1$s: %2$s</string>
     <string name="diagnosis_toast_refresh_failed">Failed to refresh diagnosis messages</string>
     <string name="diagnosis_details_dialog_title">Diagnosis message</string>
     <string name="diagnosis_dismiss_dialog_title">Dismiss diagnosis message</string>
-    <string name="diagnosis_dismiss_dialog_message">Dismiss the %s diagnosis message?</string>
+    <string name="diagnosis_dismiss_dialog_message">Dismiss the %1$s diagnosis message on %2$s?</string>
     <string name="diagnosis_dismiss_selected_dialog_title">Dismiss selected diagnosis messages</string>
-    <string name="diagnosis_dismiss_selected_dialog_message">Dismiss %d selected diagnosis messages from Pi-hole?</string>
+    <string name="diagnosis_dismiss_selected_dialog_message">Dismiss the %1$d selected diagnosis messages on %2$s?</string>
     <string name="diagnosis_btn_dismiss">Dismiss</string>
     <string name="diagnosis_label_type">Type</string>
     <string name="diagnosis_label_severity">Severity</string>
@@ -236,17 +255,51 @@
     <string name="modify_connection_label_api_token">API Token</string>
     <string name="modify_connection_label_basic_auth_username">Basic Auth Username</string>
     <string name="modify_connection_label_basic_auth_password">Basic Auth Password</string>
-    <string name="modify_connection_label_basic_auth_realm">Basic Auth Realm</string>
     <string name="modify_connection_label_show_advanced_settings">Show Advanced Settings</string>
     <string name="modify_connection_label_api_version">API Version</string>
     <string name="modify_connection_label_port">Port</string>
     <string name="modify_connection_label_password">Password</string>
-    <string name="modify_connection_label_trust_all_certificates">Trust All Certificates</string>
     <string name="modify_connection_btn_save">Save</string>
     <string name="modify_connection_btn_update">Update</string>
-    <string name="scanner_dialog_title_scan_token">Scan API Token</string>
-    <string name="scanner_dialog_hint_scan_token"><![CDATA[This can be found at \"Settings > API / Web Interface > Show API token\"]]></string>
     <string name="error_connection_not_found">Connection Not Found</string>
+    <string name="status_disable_dialog_title">Disable</string>
+    <string name="status_disable_summary_none">Choose how long blocking stays off.</string>
+    <string name="status_disable_summary_duration">Blocking turns back on after %s.</string>
+    <string name="status_disable_summary_indefinite">Blocking stays off until you turn it on again.</string>
+    <string name="status_disable_summary_custom_invalid">Enter at least 1 minute, and at most 99 hours and 59 minutes.</string>
+    <string name="status_change_targets_unavailable_title">Nothing was changed</string>
+    <string name="status_change_targets_unavailable_message">Your settings apply this to all Pi-holes, but the list of configured Pi-holes could not be loaded. Try again, or change only %s.</string>
+    <string name="status_change_targets_empty_message">No Pi-holes are configured. Add one under Settings, Connections.</string>
+    <string name="status_change_btn_only_selected">Only %s</string>
+    <string name="status_change_applies_to">Applies to: %s</string>
+    <string name="status_change_enabled_everywhere">Blocking is on: %s</string>
+    <string name="status_change_disabled_everywhere">Blocking is off: %s</string>
+    <string name="status_change_title_running">Changing blocking…</string>
+    <string name="status_change_title_partial">Not changed everywhere</string>
+    <string name="status_change_title_failed">Blocking not changed</string>
+    <string name="status_change_title_unknown">Change not confirmed</string>
+    <string name="status_change_title_cancelled">Change cancelled</string>
+    <string name="status_change_in_progress">Waiting for an answer…</string>
+    <string name="status_change_enabled">Blocking is on.</string>
+    <string name="status_change_disabled">Blocking is off.</string>
+    <string name="status_change_failed">Not changed. The Pi-hole could not be reached or refused the change.</string>
+    <string name="status_change_sign_in_refused">Not changed. Sign-in was refused. Check the password of this connection.</string>
+    <string name="status_change_not_attempted">Not changed. This connection was edited or removed.</string>
+    <string name="status_change_unknown">No confirmation. The change may have been made.</string>
+    <string name="status_change_cancelled">You stopped waiting. The change may have been made.</string>
+    <string name="status_change_btn_retry">Retry these</string>
+    <plurals name="duration_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="duration_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
     <string name="status_disable_btn_thirty_seconds">30 seconds</string>
     <string name="status_disable_btn_one_minute">1 minute</string>
     <string name="status_disable_btn_two_minutes">2 minutes</string>
@@ -255,13 +308,15 @@
     <string name="status_disable_btn_custom">Custom</string>
     <string name="refresh_interval_dialog_title">Refresh Interval</string>
     <string name="refresh_interval_dialog_label_seconds">Seconds</string>
+    <string name="refresh_interval_dialog_allowed_range">Enter a number from %1$d to %2$d.</string>
     <string name="all_btn_confirm">Confirm</string>
     <string name="statistics_query_types_title">Query Types</string>
     <string name="statistics_forward_destinations_title">Forward Destinations</string>
-    <string name="logs_adding_to_allow_list_failed">Failed to add domain to allow list: %s</string>
-    <string name="logs_adding_to_deny_list_failed">Failed to add domain to deny list: %s</string>
-    <string name="logs_domain_added_to_allow_list">Domain added to allow list</string>
-    <string name="logs_domain_added_to_deny_list">Domain added to deny list</string>
+    <string name="logs_adding_to_allow_list_failed">Failed to add domain to the allow list of %1$s: %2$s</string>
+    <string name="logs_adding_to_deny_list_failed">Failed to add domain to the deny list of %1$s: %2$s</string>
+    <string name="logs_domain_added_to_allow_list">Domain added to the allow list of %s</string>
+    <string name="logs_domain_added_to_deny_list">Domain added to the deny list of %s</string>
+    <string name="logs_add_rule_scope">A rule is added on %s, for the clients in its Default group.</string>
 
     <string name="filter_search_placeholder">Search for filter&#8230;</string>
     <string name="logs_search_placeholder">Search for logs&#8230;</string>
@@ -270,12 +325,13 @@
     <string name="title_activity_initial_connection">InitialConnectionActivity</string>
     <string name="initial_setup_title">Setup Connection</string>
 
-    <string name="delete_filter_dialog_title">Delete Filter</string>
-    <string name="delete_filter_dialog_message">Are you sure you want to delete the filter for %s? This cannot be undone.</string>
-    <string name="delete_filter_dialog_confirm_btn">Confirm</string>
+    <string name="delete_filter_dialog_title">Delete rule</string>
+    <string name="delete_filter_dialog_message">Delete the rule for %1$s from %2$s? This cannot be undone.</string>
+    <string name="delete_filter_dialog_confirm_btn">Delete rule</string>
     <string name="delete_filter_dialog_cancel_btn">Cancel</string>
-    <string name="delete_selected_filters_dialog_title">Delete selected filters</string>
-    <string name="delete_selected_filters_dialog_message">Are you sure you want to delete %d selected filters? This cannot be undone.</string>
+    <string name="delete_selected_filters_dialog_title">Delete selected rules</string>
+    <string name="delete_selected_filters_dialog_message">Delete the %1$d selected rules from %2$s? This cannot be undone.</string>
+    <string name="delete_selected_filters_dialog_confirm_btn">Delete rules</string>
 
 
     <string name="connections_error_title">Failed to fetch connections</string>
@@ -287,21 +343,106 @@
     <string name="snackbar_msg_failed_to_set_active_connection">Failed to set %s as the active connection</string>
     <string name="log_results_title">%d Results</string>
 
+    <string name="local_network_permission_title">Allow local network access</string>
+    <string name="local_network_permission_message">Android blocks apps from reaching devices on your network unless you allow it. PiHole Control needs this to connect to your Pi-hole.</string>
+    <string name="local_network_permission_denied_message">Access was denied. To connect to a Pi-hole on your network, open the app settings and allow \"Nearby devices\".</string>
+    <string name="local_network_permission_btn_allow">Continue</string>
+    <string name="local_network_permission_btn_settings">Open settings</string>
+    <string name="local_network_permission_btn_skip">Not now</string>
+
+    <!-- Why data could not be read again -->
+    <string name="refresh_failure_unreachable">The Pi-hole cannot be reached. The app keeps trying.</string>
+    <string name="refresh_failure_redirected">The server sends the app to another address, which it does not follow. Check the address and the API path.</string>
+    <string name="refresh_failure_name_not_found">The address of the Pi-hole was not found on this network. The app keeps trying.</string>
+    <string name="refresh_failure_timed_out">The Pi-hole did not answer in time. The app keeps trying.</string>
+    <string name="refresh_failure_server_error">The server has a problem. The app keeps trying.</string>
+    <string name="refresh_failure_rate_limited">The Pi-hole is getting too many requests. The app tries again later.</string>
+    <string name="refresh_failure_unknown">Something went wrong. The app keeps trying.</string>
+    <string name="refresh_failure_insecure_connection">No secure connection could be made. Check the certificate and the HTTPS setting of this connection.</string>
+    <string name="refresh_failure_not_supported">This Pi-hole does not offer this data. Check its version and the API path of this connection.</string>
+    <string name="refresh_failure_unreadable_answer">The app cannot read the answer. Check the address, and whether a Pi-hole is behind it.</string>
+    <string name="refresh_failure_access_denied">The server refuses the request. Check whether a proxy or a firewall is in between. The app tries again now and then.</string>
+    <string name="refresh_failure_sign_in_refused">The Pi-hole refused to sign in. Check the password of this connection. With two-factor sign-in, use an app password.</string>
+    <string name="refresh_failure_authentication_required">The server wants a sign-in that this connection does not have. Check its Basic Auth settings.</string>
+
+    <!-- How old data is -->
+    <string name="freshness_not_up_to_date">Not up to date</string>
+    <string name="freshness_last_updated_unknown">It is not known when this was updated</string>
+    <string name="freshness_last_updated_just_now">Last updated less than a minute ago</string>
+    <plurals name="freshness_last_updated_minutes">
+        <item quantity="one">Last updated %1$d minute ago (%2$s)</item>
+        <item quantity="other">Last updated %1$d minutes ago (%2$s)</item>
+    </plurals>
+    <string name="freshness_last_updated_at">Last updated %s</string>
+    <string name="freshness_refreshing">Refreshing</string>
+    <string name="freshness_btn_refresh">Refresh</string>
+
+    <!-- Blocking status -->
+    <string name="blocking_enabled">Blocking enabled</string>
+    <string name="blocking_enabled_time_left">Blocking enabled · %s left</string>
+    <string name="blocking_enabled_until">Blocking enabled until %s</string>
+    <string name="blocking_disabled">Blocking disabled</string>
+    <string name="blocking_disabled_time_left">Blocking disabled · %s left</string>
+    <string name="blocking_disabled_until">Blocking disabled until %s</string>
+    <string name="blocking_checking">Checking status…</string>
+    <string name="blocking_unavailable">Pi-hole unavailable</string>
+    <string name="blocking_unreadable">Status could not be read</string>
+    <string name="blocking_sign_in_needed">Sign-in needed</string>
+    <string name="blocking_out_of_date">Status not up to date</string>
+    <string name="blocking_timer_ended">Timer ended, checking…</string>
+    <string name="blocking_not_reported">Status unknown</string>
+    <string name="blocking_short_was_enabled">%s · was on</string>
+    <string name="blocking_short_was_disabled">%s · was off</string>
+    <string name="blocking_last_known_enabled">Last known status: blocking enabled.</string>
+    <string name="blocking_last_known_disabled">Last known status: blocking disabled.</string>
+    <string name="blocking_last_known_enabled_timer_ended">Last known status: blocking enabled, until a time that has passed.</string>
+    <string name="blocking_last_known_disabled_timer_ended">Last known status: blocking disabled, until a time that has passed.</string>
+    <string name="blocking_change_action">Change blocking</string>
+    <string name="blocking_unconfirmed_message">Whether %s is blocking now could not be confirmed. You can still attempt to change it.</string>
+    <string name="blocking_sign_in_message">The app could not sign in to %s. Check the password of this connection, or try again.</string>
+    <string name="blocking_sign_in_others_message">You can still attempt to change your other Pi-holes.</string>
+    <string name="blocking_btn_enable">Enable blocking</string>
+    <string name="blocking_btn_disable">Disable blocking</string>
+    <string name="blocking_btn_edit_connection">Edit connection</string>
+    <string name="dashboard_part_missing">%s could not be loaded.</string>
+    <string name="dashboard_part_summary">The summary</string>
+    <string name="dashboard_part_queries">The chart of queries</string>
+    <string name="dashboard_part_client_queries">The chart of client queries</string>
+    <string name="dashboard_error_title">The dashboard could not be loaded</string>
+    <string name="logs_error_title">The query log could not be loaded</string>
+
     <string name="network_connected">Connected to network</string>
     <string name="network_disconnected">Disconnected from network</string>
-    <string name="connection_dialog_title_saving_failed">Error</string>
-    <string name="connection_dialog_message_update_failed">Failed to save update: %s</string>
-    <string name="connection_dialog_message_saving_failed">Failed to save connection: %s</string>
-    <string name="all_btn_ok">Ok</string>
-    <string name="connection_loading_dialog_updating_message">Updating connection&#8230;</string>
-    <string name="connection_loading_dialog_validating_password_message">Validating password&#8230;</string>
-    <string name="connection_loading_dialog_saving_message">Saving connection&#8230;</string>
-    <string name="connection_password_error_blank">Password cannot be blank</string>
+    <string name="connection_dialog_title_saving_failed">Not saved</string>
+    <string name="connection_loading_dialog_testing_message">Testing the connection&#8230;</string>
+    <string name="connection_failure_password_not_stored">This phone could not store the password safely, so nothing was saved. Try again.</string>
+    <string name="refresh_failure_credentials_unavailable">The saved password cannot be used, so nothing was sent. Open the connection and enter it again.</string>
+    <string name="connection_credentials_not_yet_secured">The password of this connection could not be encrypted yet. It is not used. Enter it again and update, or delete it.</string>
+    <string name="connection_credentials_unreadable">The saved password can no longer be read on this phone. Enter it again, and the password of the proxy if it has one.</string>
+    <string name="connection_credentials_temporarily_unavailable">The phone could not open the saved password just now. Try again, or enter it again.</string>
+    <string name="connection_credentials_delete_old">Delete the old password</string>
+    <string name="connection_failure_changed">This connection was changed or removed in the meantime. Go back and open it again.</string>
+    <string name="connection_failure_sign_in_refused">The Pi-hole refused to sign in. Check the password. With two-factor sign-in, use an app password.</string>
+    <string name="connection_failure_authentication_required">The server wants a sign-in before the Pi-hole can be reached. Check the Basic Auth settings.</string>
+    <string name="connection_failure_access_denied">The server refuses the request. Check whether a proxy or a firewall is in between.</string>
+    <string name="connection_failure_name_not_found">There is no server with this name. Check the host, and whether this device is in the right network.</string>
+    <string name="connection_failure_unreachable">Nothing answers at this address. Check the host and the port, whether the Pi-hole is running, and whether this device is in the right network.</string>
+    <string name="connection_failure_redirected">The server sends the app to another address, which the app does not follow. Nothing was sent there. Check the host, the port and the API path.</string>
+    <string name="connection_failure_timed_out">The server did not answer in time. Check the host and the port, and whether this device is in the right network.</string>
+    <string name="connection_failure_insecure_connection">No secure connection could be made. Check the certificate, the port and the HTTPS setting.</string>
+    <string name="connection_failure_not_a_pi_hole">Something answers, but not like a Pi-hole of version 6. Check the port, the HTTPS setting and the API path.</string>
+    <string name="connection_failure_rate_limited">The Pi-hole accepts no more sign-ins at the moment. Wait a while and try again.</string>
+    <string name="connection_failure_server_error">The server has a problem. Try again later.</string>
+    <string name="connection_failure_unknown">The connection could not be tested. Try again.</string>
+    <string name="connection_error_not_stored">This connection is not stored any more. It may have been deleted.</string>
+    <string name="connection_password_error_refused">The Pi-hole refused this password</string>
     <string name="connection_name_error_blank">Name cannot be blank</string>
-    <string name="connection_host_error_invalid">%s is not a valid host</string>
+    <string name="connection_host_error_blank">Host cannot be blank</string>
+    <string name="connection_host_error_invalid">Not a host name or IP address. Leave out http://, the port and the path.</string>
     <string name="connection_port_error_blank">Port cannot be blank</string>
-    <string name="connection_port_error_invalid">Not a valid port number: $port</string>
+    <string name="connection_port_error_invalid">Port must be a number</string>
     <string name="connection_port_error_range">Port must be between 1 and 65535</string>
+    <string name="connection_api_path_error_invalid">Not a path. An example is /api, or /pihole/api behind a proxy.</string>
     <string name="logs_filter_title_advanced_filter">Advanced Filter</string>
     <string name="logs_filter_title_basic_filter">Basic Filter</string>
     <string name="logs_advanced_filter_label_client_ip">Client IP</string>
@@ -312,4 +453,37 @@
     <string name="statistics_label_requests">Requests:</string>
     <string name="all_back_press_msg">Press back again to exit</string>
 
+
+    <string name="connection_warning_http">Not encrypted. Others on the network can read the password and your DNS queries.</string>
+    <string name="connection_warning_http_beyond_local">This address may be reachable from outside your network.</string>
+    <string name="connection_list_not_encrypted">Not encrypted</string>
+    <string name="certificate_label_user_authorities">Also trust authorities installed on this phone</string>
+    <string name="certificate_hint_user_authorities">Certificates issued by authorities installed on this phone, by you or by whoever manages it, are then accepted for this connection.</string>
+    <string name="certificate_only_approved">Only this certificate is accepted. Save to apply a change.</string>
+    <string name="certificate_btn_forget">Forget certificate</string>
+    <string name="certificate_btn_view">Check certificate</string>
+    <string name="certificate_btn_trust">Trust this certificate</string>
+    <string name="certificate_btn_not_now">Not now</string>
+    <string name="certificate_btn_details">Details</string>
+    <string name="certificate_loading_message">Reading the certificate…</string>
+    <string name="certificate_dialog_title">Certificate</string>
+    <string name="certificate_dialog_untrusted">Android does not know who issued this certificate. The certificate that a Pi-hole makes itself is like this.</string>
+    <string name="certificate_dialog_wrong_name">The certificate is for another name than this address. A Pi-hole\'s own certificate names pi.hole, never an IP address.</string>
+    <string name="certificate_dialog_accepted_anyway">Android accepts this certificate already. Trusting it here accepts no other one, also not its renewal.</string>
+    <string name="certificate_dialog_replaced">This is not the certificate you approved. A Pi-hole makes itself a new one from time to time, which may be why. Approved before:</string>
+    <string name="certificate_dialog_shown_now">Shown now:</string>
+    <string name="certificate_dialog_compare">Compare these numbers on the Pi-hole itself, with:\nopenssl x509 -in /etc/pihole/tls.pem -noout -fingerprint -sha256\nWithout this, you could be approving somebody else\'s certificate.</string>
+    <string name="certificate_detail_subject">Issued to: %1$s</string>
+    <string name="certificate_detail_issuer">Issued by: %1$s</string>
+    <string name="certificate_detail_validity">Valid from %1$s to %2$s</string>
+    <string name="certificate_detail_names">Names: %1$s</string>
+    <string name="certificate_note_trust_all_removed">This connection was set to accept any certificate. That choice was removed, because anyone on the way could read the password. A certificate that Android does not accept by itself has to be approved.</string>
+    <string name="certificate_failure_untrusted">The certificate of this server is not trusted, so nothing was sent. Open the connection and check the certificate.</string>
+    <string name="certificate_failure_wrong_name">The certificate is for another name than this address, so nothing was sent. Open the connection and check the certificate.</string>
+    <string name="certificate_failure_expired">The certificate has expired, so nothing was sent. Renew it on the server, and check the date of this phone.</string>
+    <string name="certificate_failure_not_yet_valid">The certificate is not valid yet, so nothing was sent. Check the date of this phone and of the server.</string>
+    <string name="certificate_failure_changed">The certificate of this Pi-hole has changed, so nothing was sent. Open the connection and check the certificate.</string>
+    <string name="certificate_failure_review_required">The certificate has to be checked before anything is sent. Open the connection and check the certificate.</string>
+    <string name="blocking_certificate_needed">Check certificate</string>
+    <string name="blocking_certificate_message">Nothing is sent to %1$s until its certificate has been checked.</string>
 </resources>

@@ -145,11 +145,11 @@ class DashboardRepositoryImplTest {
             ),
             history = listOf(
                 PiHoleClientsOverTimeResponseData.PiHoleClientsOverTimeHistoryData(
-                    timestamp = 1000,
+                    timestamp = 1000.0,
                     data = mapOf("192.168.1.1" to 20, "192.168.1.2" to 30)
                 ),
                 PiHoleClientsOverTimeResponseData.PiHoleClientsOverTimeHistoryData(
-                    timestamp = 3000,
+                    timestamp = 3000.0,
                     data = mapOf("192.168.1.1" to 80, "192.168.1.2" to 50)
                 )
             )
@@ -164,7 +164,7 @@ class DashboardRepositoryImplTest {
         val clients = result.getOrNull()!!
         assertThat(clients).hasSize(2)
         assertThat(clients[0].clientName).isEqualTo("Client1")
-        assertThat(clients[0].clientActivity).hasSize(2)
+        assertThat(clients[0].clientActivity.map { it.timestamp }).containsExactly(1000L, 3000L).inOrder()
         assertThat(clients[0].clientActivity.sumOf { it.hits }).isEqualTo(100)
         assertThat(clients[1].clientName).isEqualTo("Client2")
         assertThat(clients[1].clientActivity).hasSize(2)
@@ -182,7 +182,7 @@ class DashboardRepositoryImplTest {
             )
             every { history } returns listOf(
                 mockk {
-                    every { timestamp } returns null
+                    every { timestamp } returns 1000.0
                     every { data } returns emptyMap()
                 }
             )
@@ -198,7 +198,7 @@ class DashboardRepositoryImplTest {
         assertThat(clients).hasSize(1)
         assertThat(clients[0].clientName).isEmpty()
         assertThat(clients[0].clientActivity).hasSize(1)
-        assertThat(clients[0].clientActivity[0].timestamp).isEqualTo(0)
+        assertThat(clients[0].clientActivity[0].timestamp).isEqualTo(1000)
         assertThat(clients[0].clientActivity[0].hits).isEqualTo(0)
     }
 }

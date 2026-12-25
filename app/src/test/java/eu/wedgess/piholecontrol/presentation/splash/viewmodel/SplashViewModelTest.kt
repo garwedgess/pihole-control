@@ -92,7 +92,7 @@ class SplashViewModelTest {
         }
 
     @Test
-    fun `GIVEN checkHasConnectionsUseCase returns failure WHEN viewmodel is initialized THEN splashInfo should emit Loaded state with hasConnections false`() =
+    fun `GIVEN checkHasConnectionsUseCase fails WHEN created THEN splashInfo emits Loaded without connections`() =
         runTest {
             // Given
             val preferences = AppPreferencesEntity.default

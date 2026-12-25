@@ -20,6 +20,6 @@ enum class LogEntryStatus(val uiText: UiText, val categories: Set<LogAnswerCateg
     ),
     BLOCKED(
         uiText = UiText.StringResource(R.string.log_label_blocked),
-        setOf(LogAnswerCategoryEntity.BLOCK, LogAnswerCategoryEntity.UNKNOWN)
+        setOf(LogAnswerCategoryEntity.BLOCK)
     )
 }

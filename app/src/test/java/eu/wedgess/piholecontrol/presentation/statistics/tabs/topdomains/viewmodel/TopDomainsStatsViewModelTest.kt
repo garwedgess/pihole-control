@@ -7,6 +7,8 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.TopDomainEntity
 import eu.wedgess.piholecontrol.domain.model.TopQueriesEntity
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchTopQueriesUseCase
+import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.topdomains.TopDomainsStatsContract
@@ -56,7 +58,7 @@ class TopDomainsStatsViewModelTest {
     fun `WHEN viewmodel is initialized THEN uiResult should emit Loading state initially`() =
         runTest {
             // Given
-            coEvery { fetchTopQueriesUseCase() } returns flowOf(Result.success(mockk(relaxed = true)))
+            coEvery { fetchTopQueriesUseCase() } returns flowOf(refreshed(mockk(relaxed = true)))
 
             // When
             viewModel = TopDomainsStatsViewModel(fetchTopQueriesUseCase)
@@ -99,7 +101,7 @@ class TopDomainsStatsViewModelTest {
                 coEvery { allowed } returns allowedQueries
                 coEvery { blocked } returns blockedQueries
             }
-            coEvery { fetchTopQueriesUseCase() } returns flowOf(Result.success(topQueries))
+            coEvery { fetchTopQueriesUseCase() } returns flowOf(refreshed(topQueries))
 
             // When
             viewModel = TopDomainsStatsViewModel(fetchTopQueriesUseCase)
@@ -126,7 +128,7 @@ class TopDomainsStatsViewModelTest {
         runTest {
             // Given
             val exception = Exception("Test Exception")
-            coEvery { fetchTopQueriesUseCase() } returns flowOf(Result.failure(exception))
+            coEvery { fetchTopQueriesUseCase() } returns flowOf(notRefreshed(exception))
 
             // When
             viewModel = TopDomainsStatsViewModel(fetchTopQueriesUseCase)
@@ -142,7 +144,7 @@ class TopDomainsStatsViewModelTest {
                     .isEqualTo(UiText.StringResource(R.string.top_domains_error))
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).subTitle)
                     .isEqualTo(
-                        UiText.DynamicString(exception.message ?: "Unknown error")
+                        UiText.StringResource(R.string.refresh_failure_unknown)
                     )
                 cancelAndConsumeRemainingEvents()
             }

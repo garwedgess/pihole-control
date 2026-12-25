@@ -14,8 +14,10 @@ import eu.wedgess.piholecontrol.presentation.app.view.PiHoleControlApp
 import eu.wedgess.piholecontrol.presentation.compose.Compose
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.connections.initial.InitialConnectionActivity
+import eu.wedgess.piholecontrol.presentation.permissions.LocalNetworkPermissionGate
 import eu.wedgess.piholecontrol.presentation.settings.model.AppThemePres
 import eu.wedgess.piholecontrol.presentation.splash.viewmodel.SplashViewModel
+import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
 @AndroidEntryPoint
 class SplashActivity : ComponentActivity() {
@@ -38,10 +40,17 @@ class SplashActivity : ComponentActivity() {
                         AppThemePres.Light -> false
                         else -> isSystemInDarkTheme()
                     }
-                    PiHoleControlApp(
-                        isDarkTheme = isDarkTheme,
-                        useDynamicColors = it.useDynamicColors
-                    )
+                    PiHoleControlTheme(
+                        darkTheme = isDarkTheme,
+                        dynamicColor = it.useDynamicColors
+                    ) {
+                        LocalNetworkPermissionGate {
+                            PiHoleControlApp(
+                                isDarkTheme = isDarkTheme,
+                                useDynamicColors = it.useDynamicColors
+                            )
+                        }
+                    }
                     if (!it.hasConnections) {
                         startActivity(
                             InitialConnectionActivity.getIntent(

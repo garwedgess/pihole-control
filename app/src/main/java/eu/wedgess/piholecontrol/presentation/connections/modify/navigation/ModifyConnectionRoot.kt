@@ -1,6 +1,5 @@
 package eu.wedgess.piholecontrol.presentation.connections.modify.navigation
 
-import androidx.camera.core.ExperimentalGetImage
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -17,7 +16,6 @@ import eu.wedgess.piholecontrol.presentation.connections.modify.viewmodel.Modify
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.utils.UiText
 
-@ExperimentalGetImage
 fun NavGraphBuilder.modifyConnectionRoot(
     onComposing: (AppBarState) -> Unit,
     onNavigateBack: () -> Boolean

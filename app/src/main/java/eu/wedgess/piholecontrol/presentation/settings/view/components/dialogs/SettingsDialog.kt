@@ -9,10 +9,10 @@ fun SettingsDialog(dialogType: SettingsDialogType, onEvent: (SettingsContract.Ev
     when (dialogType) {
         SettingsDialogType.None -> Unit
         is SettingsDialogType.RefreshInterval -> RefreshIntervalDialog(
-            currentRefreshTime = dialogType.currentRefreshTime,
-            onConfirmRefreshInterval = {
-                onEvent(SettingsContract.Event.OnRefreshIntervalChanged(it))
-            },
+            secondsText = dialogType.secondsText,
+            canConfirm = dialogType.intervalMillis != null,
+            onSecondsTextChange = { onEvent(SettingsContract.Event.OnRefreshIntervalTextChanged(it)) },
+            onConfirm = { onEvent(SettingsContract.Event.OnRefreshIntervalConfirmed) },
             onDismiss = { onEvent(SettingsContract.Event.OnDismissDialog) }
         )
     }

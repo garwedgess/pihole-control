@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -68,7 +69,9 @@ class SettingsViewModel @Inject constructor(
         when (event) {
             is SettingsContract.Event.OnRefreshIntervalClicked -> _uiState.update {
                 it.copy(
-                    dialogType = SettingsDialogType.RefreshInterval(event.currentRefreshInterval)
+                    dialogType = SettingsDialogType.RefreshInterval(
+                        secondsText = event.currentRefreshInterval.milliseconds.inWholeSeconds.toString()
+                    )
                 )
             }
 
@@ -83,18 +86,24 @@ class SettingsViewModel @Inject constructor(
             is SettingsContract.Event.OnDynamicThemeColorsChanged ->
                 updateDynamicTheme(event.useDynamicTheme)
 
-            is SettingsContract.Event.OnRefreshIntervalChanged ->
-                updateRefreshInterval(event.refreshInterval)
+            is SettingsContract.Event.OnRefreshIntervalTextChanged -> _uiState.update {
+                if (it.dialogType !is SettingsDialogType.RefreshInterval) return
+                it.copy(dialogType = SettingsDialogType.RefreshInterval(event.secondsText))
+            }
+
+            SettingsContract.Event.OnRefreshIntervalConfirmed -> saveRefreshInterval()
 
             is SettingsContract.Event.OnChangeStatusOnAllConnectionsChanged ->
                 updateStatusChangeOnAllConnections(event.changeOnAll)
         }
     }
 
-    private fun updateRefreshInterval(refreshInterval: Long) {
+    private fun saveRefreshInterval() {
+        val dialog = _uiState.value.dialogType as? SettingsDialogType.RefreshInterval ?: return
+        val refreshInterval = dialog.intervalMillis ?: return
         viewModelScope.launch {
             updateRefreshIntervalUseCase(refreshInterval).onFailure {
-                Timber.e("Failed to refresh interval", it)
+                Timber.e(it, "Failed to save the refresh interval")
                 return@launch
             }.onSuccess {
                 _uiState.update { it.copy(dialogType = SettingsDialogType.None) }
@@ -105,7 +114,7 @@ class SettingsViewModel @Inject constructor(
     private fun updateStatusChangeOnAllConnections(applyOnAll: Boolean) {
         viewModelScope.launch {
             updateStatusChangeOnAllConnectionsUseCase(applyOnAll).onFailure {
-                Timber.e(it, "Failed to refresh interval")
+                Timber.e(it, "Failed to save the setting for all connections")
                 return@launch
             }
         }
@@ -124,7 +133,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             updateDynamicThemeUseCase(useDynamicTheme).onFailure {
                 Timber.e(it, "Failed to set dynamic theme to $useDynamicTheme")
-                it.printStackTrace()
                 return@launch
             }
         }

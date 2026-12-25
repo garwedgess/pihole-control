@@ -6,6 +6,7 @@ import eu.wedgess.piholecontrol.data.model.responses.ApiErrorResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleErrorResponseData
 import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.fakes.FAILING_CONNECTION
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -14,19 +15,19 @@ import org.junit.Test
 class DashboardApiServiceImplTest {
 
     private lateinit var defaultHttpClient: HttpClient
-    private lateinit var trustAllCertsHttpClient: HttpClient
+    private lateinit var errorHttpClient: HttpClient
     private lateinit var target: DashboardApiService
 
     @Before
     fun setup() {
         defaultHttpClient = DashboardMockHttpClient.mockSuccessHttpClient()
-        trustAllCertsHttpClient = DashboardMockHttpClient.mockErrorHttpClient()
-        target = DashboardApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        errorHttpClient = DashboardMockHttpClient.mockErrorHttpClient()
+        target = DashboardApiServiceImpl(requestExecutor(defaultHttpClient, errorHttpClient))
     }
 
     @Test
     fun `fetchStatusSummary - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.fetchStatusSummary(connection)
 
@@ -35,7 +36,7 @@ class DashboardApiServiceImplTest {
 
     @Test
     fun `fetchStatusSummary - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.fetchStatusSummary(connection)
 
@@ -50,7 +51,7 @@ class DashboardApiServiceImplTest {
 
     @Test
     fun `fetchOverTimeData10Minutes - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.fetchOverTimeData10Minutes(connection)
 
@@ -59,7 +60,7 @@ class DashboardApiServiceImplTest {
 
     @Test
     fun `fetchOverTimeData10Minutes - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.fetchOverTimeData10Minutes(connection)
 
@@ -74,7 +75,7 @@ class DashboardApiServiceImplTest {
 
     @Test
     fun `fetchOverTimeDataClients - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.fetchOverTimeDataClients(connection)
 
@@ -83,7 +84,7 @@ class DashboardApiServiceImplTest {
 
     @Test
     fun `fetchOverTimeDataClients - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.fetchOverTimeDataClients(connection)
 

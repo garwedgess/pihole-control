@@ -11,7 +11,7 @@ import org.junit.Test
 class TopClientQueriesMapperTest {
 
     @Test
-    fun `GIVEN PiHoleTopClientsCombinedResponseDataV6 WHEN toEntity THEN maps to TopClientQueriesEntity correctly AND applies sorting`() {
+    fun `GIVEN PiHoleTopClientsCombinedResponseDataV6 WHEN toEntity THEN maps to TopClientQueriesEntity AND sorts`() {
         val responseV6 = PiHoleTopClientsCombinedResponseData(
             all = listOf(
                 PiHoleTopClientData("client1", "192.126.1.4", 10),

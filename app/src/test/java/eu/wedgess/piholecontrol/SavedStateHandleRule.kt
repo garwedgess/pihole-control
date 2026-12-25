@@ -1,13 +1,14 @@
 package eu.wedgess.piholecontrol
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.navigation.internalToRoute
+import androidx.navigation.toRoute
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
+import kotlin.reflect.KClass
 
 class SavedStateHandleRule : TestWatcher() {
 
@@ -20,7 +21,7 @@ class SavedStateHandleRule : TestWatcher() {
 
     override fun starting(description: Description?) {
         mockkStatic("androidx.navigation.SavedStateHandleKt")
-        every { savedStateHandleMock.internalToRoute<Any>(any(), any()) } answers {
+        every { savedStateHandleMock.toRoute(any<KClass<Any>>(), any()) } answers {
             currentRoute ?: error("Route not set. Call setRoute() in your test.")
         }
         super.starting(description)

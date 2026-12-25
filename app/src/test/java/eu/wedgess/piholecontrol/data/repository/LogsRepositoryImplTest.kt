@@ -3,10 +3,7 @@ package eu.wedgess.piholecontrol.data.repository
 import TestDispatcherProvider
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.api.LogsApiService
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogEntryDnssec
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogEntryReplyType
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogEntryStatus
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogEntryType
+import eu.wedgess.piholecontrol.data.model.responses.LogEntriesData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogSuggestionsResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogsResponseData
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
@@ -44,33 +41,29 @@ class LogsRepositoryImplTest {
         val activeConnection = mockk<ConnectionEntity>(relaxed = true)
         val limit = 10
         val responseData = PiHoleLogsResponseData(
-            queries = listOf(
-                PiHoleLogsResponseData.PiHoleLogEntryData(
-                    id = 1,
-                    time = 0.1,
-                    type = PiHoleLogEntryType.A,
-                    status = PiHoleLogEntryStatus.GRAVITY,
-                    dnssec = PiHoleLogEntryDnssec.UNKNOWN,
-                    domain = "example.com",
-                    upstream = null,
-                    reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
-                        type = PiHoleLogEntryReplyType.IP,
-                        time = 0.1
-                    ),
-                    client = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryClient(
-                        ip = "1.2.3.4",
-                        name = null
-                    ),
-                    listId = null,
-                    ede = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryEde(0, null),
-                    cname = null
+            LogEntriesData(
+                listOf(
+                    PiHoleLogsResponseData.PiHoleLogEntryData(
+                        id = 1,
+                        time = 0.1,
+                        type = "A",
+                        status = "GRAVITY",
+                        dnssec = "UNKNOWN",
+                        domain = "example.com",
+                        reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
+                            type = "IP",
+                            time = 0.1
+                        ),
+                        client = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryClient(
+                            ip = "1.2.3.4",
+                            name = null
+                        ),
+                        listId = null,
+                        ede = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryEde(0, null),
+                        cname = null
+                    )
                 )
-            ),
-            cursor = 0,
-            recordsTotal = 1,
-            recordsFiltered = 1,
-            draw = 1,
-            took = 0.1
+            )
         )
         coEvery {
             apiServiceV6.fetchLogs(
@@ -102,7 +95,7 @@ class LogsRepositoryImplTest {
 
         // Then
         assertThat(result.isSuccess).isTrue()
-        val resultList = result.getOrNull()
+        val resultList = result.getOrNull()?.entries
         assertThat(resultList).hasSize(1)
         assertThat(resultList?.first()?.domain).isEqualTo("example.com")
         coVerify {
@@ -125,53 +118,48 @@ class LogsRepositoryImplTest {
         // Given
         val activeConnection = mockk<ConnectionEntity>(relaxed = true)
         val responseData = PiHoleLogsResponseData(
-            queries = listOf(
-                PiHoleLogsResponseData.PiHoleLogEntryData(
-                    id = 1,
-                    time = 0.1,
-                    type = PiHoleLogEntryType.A,
-                    status = PiHoleLogEntryStatus.GRAVITY,
-                    dnssec = PiHoleLogEntryDnssec.UNKNOWN,
-                    domain = "blocked.example.com",
-                    upstream = null,
-                    reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
-                        type = PiHoleLogEntryReplyType.IP,
-                        time = 0.1
+            LogEntriesData(
+                listOf(
+                    PiHoleLogsResponseData.PiHoleLogEntryData(
+                        id = 1,
+                        time = 0.1,
+                        type = "A",
+                        status = "GRAVITY",
+                        dnssec = "UNKNOWN",
+                        domain = "blocked.example.com",
+                        reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
+                            type = "IP",
+                            time = 0.1
+                        ),
+                        client = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryClient(
+                            ip = "1.2.3.4",
+                            name = null
+                        ),
+                        listId = null,
+                        ede = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryEde(0, null),
+                        cname = null
                     ),
-                    client = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryClient(
-                        ip = "1.2.3.4",
-                        name = null
-                    ),
-                    listId = null,
-                    ede = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryEde(0, null),
-                    cname = null
-                ),
-                PiHoleLogsResponseData.PiHoleLogEntryData(
-                    id = 2,
-                    time = 0.1,
-                    type = PiHoleLogEntryType.A,
-                    status = PiHoleLogEntryStatus.FORWARDED,
-                    dnssec = PiHoleLogEntryDnssec.UNKNOWN,
-                    domain = "allowed.example.com",
-                    upstream = "8.8.8.8",
-                    reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
-                        type = PiHoleLogEntryReplyType.IP,
-                        time = 0.1
-                    ),
-                    client = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryClient(
-                        ip = "1.2.3.4",
-                        name = null
-                    ),
-                    listId = null,
-                    ede = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryEde(0, null),
-                    cname = null
+                    PiHoleLogsResponseData.PiHoleLogEntryData(
+                        id = 2,
+                        time = 0.1,
+                        type = "A",
+                        status = "FORWARDED",
+                        dnssec = "UNKNOWN",
+                        domain = "allowed.example.com",
+                        reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
+                            type = "IP",
+                            time = 0.1
+                        ),
+                        client = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryClient(
+                            ip = "1.2.3.4",
+                            name = null
+                        ),
+                        listId = null,
+                        ede = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryEde(0, null),
+                        cname = null
+                    )
                 )
-            ),
-            cursor = 0,
-            recordsTotal = 2,
-            recordsFiltered = 2,
-            draw = 1,
-            took = 0.1
+            )
         )
         coEvery {
             apiServiceV6.fetchLogs(
@@ -204,7 +192,7 @@ class LogsRepositoryImplTest {
         )
 
         // Then
-        assertThat(result.getOrNull()?.map { it.domain }).containsExactly("blocked.example.com")
+        assertThat(result.getOrNull()?.entries?.map { it.domain }).containsExactly("blocked.example.com")
     }
 
     @Test
@@ -212,53 +200,48 @@ class LogsRepositoryImplTest {
         // Given
         val activeConnection = mockk<ConnectionEntity>(relaxed = true)
         val responseData = PiHoleLogsResponseData(
-            queries = listOf(
-                PiHoleLogsResponseData.PiHoleLogEntryData(
-                    id = 1,
-                    time = 0.1,
-                    type = PiHoleLogEntryType.A,
-                    status = PiHoleLogEntryStatus.GRAVITY,
-                    dnssec = PiHoleLogEntryDnssec.UNKNOWN,
-                    domain = "blocked.example.com",
-                    upstream = null,
-                    reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
-                        type = PiHoleLogEntryReplyType.IP,
-                        time = 0.1
+            LogEntriesData(
+                listOf(
+                    PiHoleLogsResponseData.PiHoleLogEntryData(
+                        id = 1,
+                        time = 0.1,
+                        type = "A",
+                        status = "GRAVITY",
+                        dnssec = "UNKNOWN",
+                        domain = "blocked.example.com",
+                        reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
+                            type = "IP",
+                            time = 0.1
+                        ),
+                        client = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryClient(
+                            ip = "1.2.3.4",
+                            name = null
+                        ),
+                        listId = null,
+                        ede = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryEde(0, null),
+                        cname = null
                     ),
-                    client = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryClient(
-                        ip = "1.2.3.4",
-                        name = null
-                    ),
-                    listId = null,
-                    ede = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryEde(0, null),
-                    cname = null
-                ),
-                PiHoleLogsResponseData.PiHoleLogEntryData(
-                    id = 2,
-                    time = 0.1,
-                    type = PiHoleLogEntryType.A,
-                    status = PiHoleLogEntryStatus.FORWARDED,
-                    dnssec = PiHoleLogEntryDnssec.UNKNOWN,
-                    domain = "allowed.example.com",
-                    upstream = "8.8.8.8",
-                    reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
-                        type = PiHoleLogEntryReplyType.IP,
-                        time = 0.1
-                    ),
-                    client = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryClient(
-                        ip = "1.2.3.4",
-                        name = null
-                    ),
-                    listId = null,
-                    ede = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryEde(0, null),
-                    cname = null
+                    PiHoleLogsResponseData.PiHoleLogEntryData(
+                        id = 2,
+                        time = 0.1,
+                        type = "A",
+                        status = "FORWARDED",
+                        dnssec = "UNKNOWN",
+                        domain = "allowed.example.com",
+                        reply = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryReply(
+                            type = "IP",
+                            time = 0.1
+                        ),
+                        client = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryClient(
+                            ip = "1.2.3.4",
+                            name = null
+                        ),
+                        listId = null,
+                        ede = PiHoleLogsResponseData.PiHoleLogEntryData.PiHoleLogEntryEde(0, null),
+                        cname = null
+                    )
                 )
-            ),
-            cursor = 0,
-            recordsTotal = 2,
-            recordsFiltered = 2,
-            draw = 1,
-            took = 0.1
+            )
         )
         coEvery {
             apiServiceV6.fetchLogs(
@@ -291,7 +274,7 @@ class LogsRepositoryImplTest {
         )
 
         // Then
-        assertThat(result.getOrNull()?.map { it.domain }).containsExactly(
+        assertThat(result.getOrNull()?.entries?.map { it.domain }).containsExactly(
             "blocked.example.com",
             "allowed.example.com"
         )

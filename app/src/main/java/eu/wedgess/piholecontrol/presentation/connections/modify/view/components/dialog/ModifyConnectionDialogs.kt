@@ -1,7 +1,5 @@
 package eu.wedgess.piholecontrol.presentation.connections.modify.view.components.dialog
 
-import androidx.annotation.OptIn
-import androidx.camera.core.ExperimentalGetImage
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import eu.wedgess.piholecontrol.R
@@ -10,7 +8,6 @@ import eu.wedgess.piholecontrol.presentation.common.components.LoadingDialog
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
 
-@OptIn(ExperimentalGetImage::class)
 @Composable
 fun ModifyConnectionDialogs(
     dialogType: ModifyConnectionDialogType,
@@ -19,15 +16,35 @@ fun ModifyConnectionDialogs(
     when (dialogType) {
         ModifyConnectionDialogType.None -> Unit
 
-        is ModifyConnectionDialogType.FailedToSaveConnection -> AlertMessageDialog(
-            titleText = stringResource(R.string.connection_dialog_title_saving_failed),
-            messageText = dialogType.message.asString(),
-            dismissText = stringResource(R.string.all_btn_ok),
-            onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) }
+        is ModifyConnectionDialogType.CertificateReview -> CertificateReviewDialog(
+            review = dialogType,
+            onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) },
+            onTrust = { onEvent(ModifyConnectionsContract.Event.OnCertificateApproved(it)) }
         )
+
+        is ModifyConnectionDialogType.FailedToSaveConnection -> if (dialogType.offersCertificate) {
+            AlertMessageDialog(
+                titleText = stringResource(R.string.connection_dialog_title_saving_failed),
+                messageText = dialogType.message.asString(),
+                dismissText = stringResource(R.string.all_btn_cancel),
+                onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) },
+                confirmText = stringResource(R.string.certificate_btn_view),
+                onConfirm = { onEvent(ModifyConnectionsContract.Event.InspectCertificate) }
+            )
+        } else {
+            AlertMessageDialog(
+                titleText = stringResource(R.string.connection_dialog_title_saving_failed),
+                messageText = dialogType.message.asString(),
+                dismissText = stringResource(R.string.all_btn_cancel),
+                onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) },
+                confirmText = stringResource(R.string.all_btn_retry).takeIf { dialogType.canRetry },
+                onConfirm = { onEvent(ModifyConnectionsContract.Event.SaveConnection) }
+            )
+        }
 
         is ModifyConnectionDialogType.LoadingDialog -> LoadingDialog(
             message = dialogType.message.asString(),
+            cancelText = stringResource(R.string.all_btn_cancel),
             onDismiss = { onEvent(ModifyConnectionsContract.Event.OnDismissDialog) }
         )
     }

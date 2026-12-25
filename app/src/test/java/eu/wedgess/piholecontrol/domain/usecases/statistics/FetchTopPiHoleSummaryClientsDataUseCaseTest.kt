@@ -1,94 +1,47 @@
 package eu.wedgess.piholecontrol.domain.usecases.statistics
 
-import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.model.TopClientEntity
 import eu.wedgess.piholecontrol.domain.model.TopClientQueriesEntity
 import eu.wedgess.piholecontrol.domain.repository.StatisticsRepository
-import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
-import io.mockk.MockKAnnotations
+import eu.wedgess.piholecontrol.fakes.TestPolling
 import io.mockk.coEvery
-import io.mockk.impl.annotations.MockK
-import kotlinx.coroutines.flow.flow
+import io.mockk.mockk
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
 import org.junit.Test
 
 class FetchTopPiHoleSummaryClientsDataUseCaseTest {
 
-    @MockK
-    private lateinit var repository: StatisticsRepository
-
-    @MockK
-    private lateinit var periodicRefreshUseCase: PeriodicRefreshUseCase
-
-    private lateinit var target: FetchTopClientsUseCase
-
-    @Before
-    fun setUp() {
-        MockKAnnotations.init(this)
-        target = FetchTopClientsUseCase(repository, periodicRefreshUseCase)
-    }
+    private val connection = ConnectionEntity.default
+    private val repository = mockk<StatisticsRepository>()
 
     @Test
-    fun `invoke - emits success when repository returns data`() = runTest {
+    fun `invoke - emits what the repository returns`() = runTest {
         val topClients = TopClientQueriesEntity(
-            all = listOf(
-                TopClientEntity("192.168.1.2", 120, 50f),
-                TopClientEntity("192.168.1.3", 95, 35f),
-                TopClientEntity("192.168.1.4", 78, 15f)
-            ),
-            blocked = listOf(
-                TopClientEntity("192.168.1.2", 120, 50f),
-                TopClientEntity("192.168.1.3", 95, 35f),
-                TopClientEntity("192.168.1.4", 78, 15f)
-            )
+            all = listOf(TopClientEntity("192.168.1.2", 120, 50f), TopClientEntity("192.168.1.3", 95, 35f)),
+            blocked = listOf(TopClientEntity("192.168.1.4", 78, 15f))
         )
-        val connection = ConnectionEntity.default
+        coEvery { repository.fetchTopClients(connection) } returns Result.success(topClients)
+        val target = FetchTopClientsUseCase(repository, TestPolling(testScheduler).loop())
 
-        coEvery {
-            periodicRefreshUseCase<TopClientQueriesEntity>(any())
-        } answers {
-            flow {
-                val fetchData = arg<suspend (ConnectionEntity) -> Result<TopClientQueriesEntity>>(0)
-                emit(fetchData(connection))
-            }
-        }
-        coEvery {
-            repository.fetchTopClients(connection)
-        } returns Result.success(topClients)
+        val refreshed = target().first { it.lastSuccess != null }
 
-        target().test {
-            val result = awaitItem()
-            assertThat(result.isSuccess).isTrue()
-            assertThat(result.getOrNull()).isEqualTo(topClients)
-            awaitComplete()
-        }
+        assertThat(refreshed.lastSuccess?.value).isEqualTo(topClients)
     }
 
     @Test
-    fun `invoke - emits error when repository returns failure`() = runTest {
-        val connection = ConnectionEntity.default
-        val exception = Exception("Failed to fetch top clients")
+    fun `invoke - emits a failure of the repository, and reads again when asked to`() = runTest {
+        coEvery { repository.fetchTopClients(connection) } returns Result.failure(Exception())
+        val target = FetchTopClientsUseCase(repository, TestPolling(testScheduler).loop())
 
-        coEvery {
-            periodicRefreshUseCase<List<TopClientEntity>>(any())
-        } answers {
-            flow {
-                val fetchData = arg<suspend (ConnectionEntity) -> Result<List<TopClientEntity>>>(0)
-                emit(fetchData(connection))
-            }
-        }
-        coEvery {
-            repository.fetchTopClients(connection)
-        } returns Result.failure(exception)
+        val refreshed = target().first { it.failure != null }
+        target.retry()
 
-        target().test {
-            val result = awaitItem()
-            assertThat(result.isFailure).isTrue()
-            assertThat(result.exceptionOrNull()).isEqualTo(exception)
-            awaitComplete()
-        }
+        assertThat(refreshed.failure?.reason).isEqualTo(Reason.Unknown)
+        assertThat(refreshed.lastSuccess).isNull()
+        assertThat(target().first { it.isRetrying }.lastSuccess).isNull()
     }
 }

@@ -7,8 +7,12 @@ import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.LocalDnsRecordEntity
 import eu.wedgess.piholecontrol.domain.model.LocalDnsRecordUpdateEntity
 import eu.wedgess.piholecontrol.domain.model.ModifyLocalDnsRecordResponseEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.NotFound
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OriginalNotRemoved
 import eu.wedgess.piholecontrol.domain.repository.LocalDnsRepository
 import eu.wedgess.piholecontrol.utils.DispatcherProvider
+import eu.wedgess.piholecontrol.utils.extensions.resultOf
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 class LocalDnsRepositoryImpl(
@@ -21,8 +25,9 @@ class LocalDnsRepositoryImpl(
     ): Result<List<LocalDnsRecordEntity>> = withContext(dispatcherProvider.io) {
         localDnsApiService.fetchLocalDnsRecords(activeConnection)
             .mapCatching { response ->
-                response.config.dns.hosts
-                    .mapNotNull { it.toLocalDnsRecordEntity() }
+                // Pi-hole keeps a line that was entered twice, and deletes one at a time. It is one record here.
+                response.config.dns.hosts.distinct()
+                    .mapNotNull { it.toLocalDnsRecordEntity(activeConnection) }
                     .sortedWith(compareBy({ it.domain.lowercase() }, { it.ipAddress }))
             }
     }
@@ -68,19 +73,13 @@ class LocalDnsRepositoryImpl(
         activeConnection: ConnectionEntity,
         originalValue: String,
         newValue: String
-    ): Result<ModifyLocalDnsRecordResponseEntity> {
-        return localDnsApiService.addLocalDnsRecord(
-            connection = activeConnection,
-            value = newValue
-        ).fold(
-            onSuccess = {
-                localDnsApiService.deleteLocalDnsRecord(
-                    connection = activeConnection,
-                    value = originalValue
-                ).mapCatching { successModifyLocalDnsRecordResponse() }
-            },
-            onFailure = { error -> Result.failure(error) }
-        )
+    ): Result<ModifyLocalDnsRecordResponseEntity> = resultOf {
+        localDnsApiService.addLocalDnsRecord(connection = activeConnection, value = newValue).getOrThrow()
+        // The new record exists, so leaving the screen must not keep the original as well.
+        withContext(NonCancellable) {
+            localDnsApiService.deleteLocalDnsRecord(connection = activeConnection, value = originalValue)
+        }.onFailure { if (it !is NotFound) throw OriginalNotRemoved(it) }
+        successModifyLocalDnsRecordResponse()
     }
 
     private fun successModifyLocalDnsRecordResponse() = ModifyLocalDnsRecordResponseEntity(

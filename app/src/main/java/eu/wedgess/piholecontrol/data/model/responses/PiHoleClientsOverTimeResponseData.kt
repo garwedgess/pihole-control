@@ -12,7 +12,8 @@ data class PiHoleClientsOverTimeResponseData(
 
     @Serializable
     data class PiHoleClientsOverTimeHistoryData(
-        @SerialName("timestamp") val timestamp: Int? = null,
+        /** In seconds. The API documentation says "number", so it may have decimals. */
+        @SerialName("timestamp") val timestamp: Double,
         @SerialName("data") val data: Map<String, Int> = emptyMap()
     )
 

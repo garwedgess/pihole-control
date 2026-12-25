@@ -7,6 +7,7 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchTopQueriesUseCase
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.topdomains.TopDomainsStatsContract
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.topdomains.model.TopDomainsInfo
 import eu.wedgess.piholecontrol.utils.UiText
@@ -21,20 +22,15 @@ class TopDomainsStatsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiResult = fetchTopQueriesUseCase()
-        .map { result ->
-            result.getOrElse {
-                return@map UIResult.Error(
-                    ResultType.Error.WithTitleAndSubTitleAndRetry(
-                        title = UiText.StringResource(R.string.top_domains_error),
-                        subTitle = UiText.DynamicString(it.message ?: "Unknown error"),
-                        onRetry = fetchTopQueriesUseCase::refresh
-                    )
-                )
-            }.run {
-                return@map UIResult.Loaded(
+        .map { topList ->
+            topList.toUIResult(
+                errorTitle = UiText.StringResource(R.string.top_domains_error),
+                onRetry = fetchTopQueriesUseCase::retry
+            ) {
+                UIResult.Loaded(
                     TopDomainsStatsContract.UiState(
-                        topPermitted = TopDomainsInfo(allowed),
-                        topBlocked = TopDomainsInfo(blocked)
+                        topPermitted = TopDomainsInfo(it.allowed),
+                        topBlocked = TopDomainsInfo(it.blocked)
                     )
                 )
             }

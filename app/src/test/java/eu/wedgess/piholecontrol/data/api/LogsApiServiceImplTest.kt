@@ -6,6 +6,7 @@ import eu.wedgess.piholecontrol.data.model.responses.ApiErrorResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleErrorResponseData
 import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.fakes.FAILING_CONNECTION
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -14,19 +15,19 @@ import org.junit.Test
 class LogsApiServiceImplTest {
 
     private lateinit var defaultHttpClient: HttpClient
-    private lateinit var trustAllCertsHttpClient: HttpClient
+    private lateinit var errorHttpClient: HttpClient
     private lateinit var target: LogsApiService
 
     @Before
     fun setup() {
         defaultHttpClient = LogsMockHttpClient.mockSuccessHttpClient()
-        trustAllCertsHttpClient = LogsMockHttpClient.mockErrorHttpClient()
-        target = LogsApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        errorHttpClient = LogsMockHttpClient.mockErrorHttpClient()
+        target = LogsApiServiceImpl(requestExecutor(defaultHttpClient, errorHttpClient))
     }
 
     @Test
     fun `fetchLogs - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result =
             target.fetchLogs(
@@ -46,7 +47,7 @@ class LogsApiServiceImplTest {
 
     @Test
     fun `fetchLogs - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result =
             target.fetchLogs(
@@ -72,7 +73,7 @@ class LogsApiServiceImplTest {
 
     @Test
     fun `fetchLogFilterSuggestions - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result =
             target.fetchLogFilterSuggestions(connection = connection)
@@ -82,7 +83,7 @@ class LogsApiServiceImplTest {
 
     @Test
     fun `fetchLogFilterSuggestions - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result =
             target.fetchLogFilterSuggestions(connection = connection)

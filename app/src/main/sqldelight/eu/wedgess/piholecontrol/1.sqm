@@ -1,0 +1,12 @@
+-- Passwords move from clear text into encrypted columns. Encrypting is done by the app, which can fail without keeping
+-- the database from opening. Sessions are not moved: the app signs in again.
+ALTER TABLE Connection ADD COLUMN EncryptedPassword BLOB;
+ALTER TABLE Connection ADD COLUMN EncryptedAuthPassword BLOB;
+ALTER TABLE Connection ADD COLUMN EncryptedSid BLOB;
+
+CREATE TABLE PendingCleanup(
+    Id INTEGER PRIMARY KEY
+);
+
+INSERT INTO PendingCleanup(Id) VALUES (1);
+UPDATE Connection SET Sid = '';

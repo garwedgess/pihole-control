@@ -1,0 +1,79 @@
+Batch D: how Pi-hole treats groups, unknown rules and refused changes
+=====================================================================
+Measured on 2026-12-23 without the app, on a disposable Pi-hole (Core 6.6, Web 6.6.1, FTL 6.9). All names are made up.
+"stored" is what the server holds afterwards: (type, kind, rule, on, comment, groups). "dig" is its answer to a DNS
+question about the domain; 0.0.0.0 means blocked. Groups: 0 Default, 1 Kids, 2 Guests, 3 Off (disabled).
+
+In short:
+- A rule without a group is accepted, stays "enabled" and applies to nobody. Leaving the field out means Default.
+- An unknown group is refused with 400, but the rule is saved anyway, with the groups listed before the unknown one.
+- PUT without the field keeps the groups; with an empty list it removes them.
+- Removing a group takes it from its rules without a word. The numbers of groups are not used again.
+- PUT creates a rule that does not exist. No condition or header prevents that. A new number shows that it happened.
+
+version {"version": {"core": {"local": {"version": "v6.6", "branch": "master", "hash": "f7c0220e"}, "remote": {"version": null, "hash": "null"}}, "web": {"local": {"version": "v6.6.1", "branch": "master", "hash": "fb699c4e"}, "remote": {"version": null, "hash": "null"}}, "ftl": {"local": {"hash": "2a0fcb74", "branch": "master", "version": "v6.9", "date": "2026-11-11 18:30:30 +0000"}, "remote": {"version":
+groups at start [(0, 'Default', True)]
+groups [(0, 'Default', True), (1, 'Kids', True), (2, 'Guests', True), (3, 'Off', False)]
+
+## POST
+POST default [0] -> 201 {'domains': [{'domain': 'd0.test', 'unicode': 'd0.test', 'type': 'deny', 'kind': 'exact', 'comment': 'c', 'groups': [0], 'enabled': True, 'id': 1, 'date_added': 1798055100, 'date_modified': 1798055100}], 'processed': {'errors': [], 'success': [{'item': 'd0.test'}]}}
+   stored [('deny', 'exact', 'd0.test', True, 'c', (0,))] | dig '0.0.0.0'
+POST field left out None -> 201 {'domains': [{'domain': 'dn.test', 'unicode': 'dn.test', 'type': 'deny', 'kind': 'exact', 'comment': 'c', 'groups': [0], 'enabled': True, 'id': 2, 'date_added': 1798055101, 'date_modified': 1798055101}], 'processed': {'errors': [], 'success': [{'item': 'dn.test'}]}}
+   stored [('deny', 'exact', 'dn.test', True, 'c', (0,))] | dig '0.0.0.0'
+POST empty list [] -> 201 {'domains': [{'domain': 'de.test', 'unicode': 'de.test', 'type': 'deny', 'kind': 'exact', 'comment': 'c', 'groups': [], 'enabled': True, 'id': 3, 'date_added': 1798055103, 'date_modified': 1798055103}], 'processed': {'errors': [], 'success': [{'item': 'de.test'}]}}
+   stored [('deny', 'exact', 'de.test', True, 'c', ())] | dig ''
+POST group without clients [1] -> 201 {'domains': [{'domain': 'dk.test', 'unicode': 'dk.test', 'type': 'deny', 'kind': 'exact', 'comment': 'c', 'groups': [1], 'enabled': True, 'id': 4, 'date_added': 1798055105, 'date_modified': 1798055105}], 'processed': {'errors': [], 'success': [{'item': 'dk.test'}]}}
+   stored [('deny', 'exact', 'dk.test', True, 'c', (1,))] | dig ''
+POST disabled group [3] -> 201 {'domains': [{'domain': 'do.test', 'unicode': 'do.test', 'type': 'deny', 'kind': 'exact', 'comment': 'c', 'groups': [3], 'enabled': True, 'id': 5, 'date_added': 1798055106, 'date_modified': 1798055106}], 'processed': {'errors': [], 'success': [{'item': 'do.test'}]}}
+   stored [('deny', 'exact', 'do.test', True, 'c', (3,))] | dig ''
+POST unknown only [99] -> 400 {'error': {'key': 'database_error', 'message': 'Could not add to gravity database', 'hint': 'FOREIGN KEY constraint failed'}}
+   stored [('deny', 'exact', 'du.test', True, 'c', ())] | dig ''
+POST known then unknown [0, 99] -> 400 {'error': {'key': 'database_error', 'message': 'Could not add to gravity database', 'hint': 'FOREIGN KEY constraint failed'}}
+   stored [('deny', 'exact', 'dm.test', True, 'c', (0,))] | dig '0.0.0.0'
+POST unknown then known [99, 0] -> 400 {'error': {'key': 'database_error', 'message': 'Could not add to gravity database', 'hint': 'FOREIGN KEY constraint failed'}}
+   stored [('deny', 'exact', 'dr.test', True, 'c', ())] | dig ''
+POST same twice [0, 0] -> 400 {'error': {'key': 'database_error', 'message': 'Could not add to gravity database', 'hint': 'UNIQUE constraint failed: domainlist_by_group.domainlist_id, domainlist_by_group.group_id'}}
+   stored [('deny', 'exact', 'dd.test', True, 'c', (0,))] | dig '0.0.0.0'
+
+## PUT on an existing rule in [0]
+PUT field left out None -> 200 None
+   stored [('deny', 'exact', 'd0.test', False, 'changed', (0,))]
+PUT empty list [] -> 200 None
+   stored [('deny', 'exact', 'd0.test', False, 'changed', ())]
+PUT known then unknown [0, 99] -> 400 {'key': 'database_error', 'message': 'Could not add to gravity database', 'hint': 'FOREIGN KEY constraint failed'}
+   stored [('deny', 'exact', 'd0.test', False, 'changed', (0,))]
+PUT unknown [99] -> 400 {'key': 'database_error', 'message': 'Could not add to gravity database', 'hint': 'FOREIGN KEY constraint failed'}
+   stored [('deny', 'exact', 'd0.test', False, 'changed', ())]
+
+## removing a group
+DELETE group 204 [('deny', 'exact', 'g1.test', True, 'c', ())] [('deny', 'exact', 'g2.test', True, 'c', (0,))]
+delete Default (204, None) [(0, 'Default', True), (2, 'Guests', True), (3, 'Off', False)]
+ids after deleting and adding one [(0, 'Default', True), (2, 'Guests', True), (3, 'Off', False), (4, 'New', True)]
+
+## Default group disabled
+before 0.0.0.0
+200 [(0, 'Default', False), (2, 'Guests', True), (3, 'Off', False), (4, 'New', True)] dig ''
+
+## change only existing? conditional requests
+headers of GET {... Connection': 'close'}
+PUT of a missing rule with {'If-Match': '"x"'} 200 [('deny', 'exact', 'gone.test', True, 'c', (0,))]
+PUT of a missing rule with {'If-Match': '*'} 200 [('deny', 'exact', 'gone.test', True, 'c', (0,))]
+PUT of a missing rule with {'If-Unmodified-Since': 'Mon, 01 Jan 2001 00:00:00 GMT'} 200 [('deny', 'exact', 'gone.test', True, 'c', (0,))]
+GET one missing -> 200 {'domains': []}
+GET one 200 [('d0.test', [0])]
+
+## POST with a list, one bad group
+POST list -> 201 {'domains': [{'domain': 'l2.test', 'unicode': 'l2.test', 'type': 'deny', 'kind': 'exact', 'comment': 'c', 'groups': [0], 'enabled': True, 'id': 25, 'date_added': 1798055119, 'date_modified': 1798055119}], 'processed': {'errors': [], 'success': [{'item': 'l1.test'}, {'item': 'l2.test'}]}}
+
+## ids: changed, and deleted then changed
+id before 26 answer to PUT 26
+after a deletion 200 28
+refused PUT 400 id now 28
+
+## batchDelete
+batchDelete . and a+b -> 204 {}
+[] [] [('deny', 'regex', 'a b', True, None, (0,))]
+batchDelete missing -> 404 {}
+
+## upper case and unicode
+PUT upper -> 200 {'domains': [{'domain': 'upper.test', 'unicode': 'upper.test', 'type': 'deny', 'kind': 'exact', 'comment': None, 'groups': [0], 'enabled': True, 'id': 33, 'date_added': 1798055119, 'date_modified': 1798055119}], 'processed': {'errors': [], 'success': [{'item': 'upper.test'}]}}

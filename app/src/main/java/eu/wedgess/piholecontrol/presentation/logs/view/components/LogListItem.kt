@@ -19,6 +19,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.DnsQueryType
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
@@ -124,16 +126,17 @@ private class LogListItemPreviewProvider : PreviewParameterProvider<LogEntryInfo
     override val values: Sequence<LogEntryInfo>
         get() = PiHoleLogsEntity.LogEntryStatusEntity.entries.asSequence().map {
             LogEntryInfo(
+                connection = ConnectionEntity.default,
                 timestamp = System.currentTimeMillis().div(1000L),
                 client = "My Android",
                 domain = "www.google.com.ccckjkjakjkldasjklasjkjlj",
                 time = "10:12:01",
                 replyTime = 1.2,
-                queryType = PiHoleLogsEntity.LogEntryQueryTypeEntity.AAAA,
+                queryType = DnsQueryType("AAAA"),
                 id = 1,
-                status = it,
-                dnssec = PiHoleLogsEntity.LogEntryDnssecEntity.UNKNOWN,
-                replyType = PiHoleLogsEntity.LogEntryReplyTypeEntity.DOMAIN,
+                reportedStatus = it.key,
+                dnssec = "UNKNOWN",
+                replyType = "DOMAIN",
                 listId = null,
                 edeCode = -1,
                 edeText = null,

@@ -1,8 +1,8 @@
 package eu.wedgess.piholecontrol.domain.model
 
-enum class FilterRuleTypeEntity {
-    ALLOW,
-    DENY,
-    REGEX_ALLOW,
-    REGEX_DENY
+enum class FilterRuleTypeEntity(val isRegex: Boolean) {
+    ALLOW(isRegex = false),
+    DENY(isRegex = false),
+    REGEX_ALLOW(isRegex = true),
+    REGEX_DENY(isRegex = true)
 }

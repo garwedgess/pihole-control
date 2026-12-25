@@ -58,7 +58,7 @@ class ObserveNetworkConnectivityUseCaseTest {
         }
 
     @Test
-    fun `GIVEN networkConnectivityObserver returns Unavailable WHEN invoke is called THEN flow should emit Unavailable`() =
+    fun `GIVEN observer returns Unavailable WHEN invoked THEN flow emits Unavailable`() =
         runTest {
             // Given
             val expectedState = NetworkConnectionState.Unavailable

@@ -1,0 +1,537 @@
+Journeys of PA-1 Batch F1: the app of 856645b
+Release build signed with a throwaway key, Android 15 (API 35) emulator, two disposable Pi-holes ("Living-room" = A, "Office" = B), Core 6.6, Web 6.6.1, FTL 6.9.
+Written by the test scripts. "A holds", "A (...)", "the Pi-hole reports" and "API" come from the Pi-hole itself; "stored" is the database of the app; requests are
+counted by a proxy in front of each Pi-hole. The address of the test host is replaced. The passwords are not shown.
+Parts were run between 09:15 and 13:10 on 24 December 2026, because the watchdog stopped the lab twice when other work used the memory. Runs that ended early
+through a mistake of the script (a wrong tap, a time limit) were repeated and are left out. Everything marked SYNTHETIC was changed by the proxy and never came from a Pi-hole.
+
+== Journey A: creating connections
+install f1-release 
+Success
+installed ['d0d2b51280b2ed9d242f4e0da1b1a93da344bf5e05f6bc1747e36129431888c0'] | Android 15 API 35 |  Core version is v6.6 (Latest: N/A) Web version is v6.6.1 (Latest: N/A) FTL version is v6.9 (Latest: N/A)
+form ['Living-room', '<test host>', '/api', '8101', '••••']
+ -> ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries']
+      IPv4, custom port. stored: ['2961a11d-0c6b-4573-85a0-fa861ae5f670|Living-room|http|<test host>|8101|/api|1|4|1']
+  single label host name, port 80, no relay: entered 'Name' 'pihole-control-dev-b' port 80 path None -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      requests seen by the relays {}
+      stored: [['Name', 'http', 'pihole-control-dev-b', '80', '/api', '1', '4', '1']]
+  behind a proxy with a base path: entered 'Proxy' '<test host>' port 8104 path '/pihole/api' -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      requests seen by the relays {'p': [('POST', '/pihole/api/auth', 200), ('GET', '/pihole/api/dns/blocking', 200), ('GET', '/pihole/api/dns/blocking', 200), ('GET', '/pihole/api/dns/blocking', 200)]}
+      stored: [['Proxy', 'http', '<test host>', '8104', '/pihole/api', '1', '4', '1']]
+  the same proxy with the wrong path: entered 'Wrong path' '<test host>' port 8104 path '/api' -> ['Not saved', 'Something answers, but not like a Pi-hole of version 6. Check the port, the HTTPS setting and the API path.', 'Cancel', 'Retry']
+      requests seen by the relays {'p': [('POST', '/api/auth', 404), ('GET', '/pihole/api/dns/blocking', 200), ('GET', '/pihole/api/dns/blocking', 200)]}
+      stored: [['Proxy', 'http', '<test host>', '8104', '/pihole/api', '1', '4', '1']]
+  listening on LISTEN      0      5        [::1]:8106                  [::]:*
+  IPv6 loopback of the emulator, forwarded to the Pi-hole: entered 'IPv6' '::1' port 8106 path None -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      requests seen by the relays {'a': [('POST', '/api/auth', 200), ('GET', '/api/dns/blocking', 200), ('GET', '/api/dns/blocking', 200), ('GET', '/api/dns/blocking', 200)]}
+      stored: [['IPv6', 'http', '::1', '8106', '/api', '1', '4', '1']]
+  list ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name', 'http://<test host>:8104', 'Proxy', 'http://[::1]:8106', 'IPv6', 'Back', 'Connections']
+== HTTPS to the Pi-hole itself, with the certificate that it made
+  certificate not trusted -> ['Not saved', 'No secure connection could be made. Check the certificate, the port and the HTTPS setting.', 'Cancel', 'Retry']
+      stored new: 0
+  "Trust All Certificates" chosen by the user -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      stored new: [['Secure', 'https', 'pihole-control-dev-b', '443', '/api', '1', '4', '1']]
+== Journey B: input that is not a connection
+      field port = '': shown '', message ['Port cannot be blank'] | Save enabled ['false']
+      field port = '80a': shown '80a', message ['Port must be a number'] | Save enabled ['false']
+      field port = '0': shown '0', message ['Port must be between 1 and 65535'] | Save enabled ['false']
+      field port = '65536': shown '65536', message ['Port must be between 1 and 65535'] | Save enabled ['false']
+      field port = '99999999999': shown '99999999999', message ['Port must be between 1 and 65535'] | Save enabled ['false']
+      field host = '': shown '', message ['Host cannot be blank'] | Save enabled ['false']
+      field host = 'http://pi.hole': shown 'http://pi.hole', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'pi hole': shown 'pi hole', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'pi.hole:80': shown 'pi.hole:80', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'pi.hole/admin': shown 'pi.hole/admin', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = '300.1.1.1': shown '300.1.1.1', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'fe80::1%wlan0': shown 'fe80::1%wlan0', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'user@pi.hole': shown 'user@pi.hole', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = '[::1': shown '[::1', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field path = '/api?x=1': shown '/api?x=1', message ['Not a path. An example is /api, or /pihole/api behind a proxy.'] | Save enabled ['false']
+      field path = '/a b': shown '/a b', message [] | Save enabled ['true']
+      field name = '': shown '', message ['Name cannot be blank'] | Save enabled ['false']
+  process alive True | crashes 0 | stored connections unchanged True
+installed ['d0d2b51280b2ed9d242f4e0da1b1a93da344bf5e05f6bc1747e36129431888c0'] | Android 15 API 35 |  Core version is v6.6 (Latest: N/A) Web version is v6.6.1 (Latest: N/A) FTL version is v6.9 (Latest: N/A)
+
+== Journey C: editing a connection that works
+      stored ['c0d10fc0-b79c-4378-9fd4-b00d65786582|Living-room|http|<test host>|8101|/api|1|4|1']
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+  unavailable server -> ['Not saved', 'Nothing answers at this address. Check the host and the port, whether the Pi-hole is running, and whether this device is in the right network.', 'Cancel', 'Retry']
+      stored row and session unchanged (True, True) | other requests {'a': 3, 'b': 0}
+      after Retry ['Not saved', 'Nothing answers at this address. Check the host and the port, whether the Pi-hole is running, and whether this device is in the right network.', 'Cancel', 'Retry']
+      form after Cancel ['Living-room', '<test host>', '/api', '8199', '••••']
+  empty port: Update enabled ['false'] message ['Port cannot be blank']
+  wrong password -> ['Not saved', 'The Pi-hole refused to sign in. Check the password. With two-factor sign-in, use an app password.', 'Cancel', 'Retry']
+      stored row and session unchanged (True, True) | to the Pi-hole [('POST', '/api/auth', 401)]
+      ['The Pi-hole refused this password']
+  the old connection still works after a restart of the app: {'GET dns/blocking': 2, 'GET history': 2, 'GET history/clients': 2, 'GET stats/summary': 2}
+      Living-room: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+  another Pi-hole, still with the password of the first -> ['Not saved', 'The Pi-hole refused to sign in. Check the password. With two-factor sign-in, use an app password.', 'Cancel', 'Retry']
+      stored unchanged (True, True) | to the second [('POST', '/api/auth', 401)]
+  with its own password -> ['http://<test host>:8102', 'Living-room', 'http://<test host>:8102', 'Office']
+      stored ['c0d10fc0-b79c-4378-9fd4-b00d65786582|Living-room|http|<test host>|8102|/api|1|4|1'] | session new True | sign-ins at the second 1 first requests [('POST', '/api/auth', 200), ('GET', '/api/dns/blocking', 200), ('GET', '/api/dns/blocking', 200)] | sessions there before/after 3 4
+      polled now: first {} second {'GET dns/blocking': 2}
+      Living-room, now on the second Pi-hole: shield no colour; bar ['Back', 'Connections']; note []
+      form ['Living-room', '<test host>', '/api', '8102', '••••']
+  only the name -> ['http://<test host>:8102', 'Lounge', 'http://<test host>:8102', 'Office']
+      stored ['c0d10fc0-b79c-4378-9fd4-b00d65786582|Lounge|http|<test host>|8102|/api|1|4|1'] | requests for sign-in 0
+      form ['Lounge', '<test host>', '/api', '8102', '••••']
+      form ['Lounge', '<test host>', '/api', '8102', '••••']
+['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office'] ['c0d10fc0-b79c-4378-9fd4-b00d65786582|Living-room|http|<test host>|8101|/api|1|4|1']
+
+== A test that is cancelled
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+      dialog ['Testing the connection…', 'Cancel'] 
+      screen ['Living-room', '<test host>', '/api', '8102'] | stored unchanged True | requests [('POST', '/api/auth', 200), ('GET', '/api/dns/blocking', 401), ('DELETE', '/api/auth', 204)] | sessions at that Pi-hole before/after 5 5
+
+== Rotation with an unsaved edit
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+      before ['Living-room', 'not.saved.example', '/api', '', '••••'] 
+      after two rotations ['Living-room', 'not.saved.example', '/api', '', '••••'] | stored ['c0d10fc0-b79c-4378-9fd4-b00d65786582|Living-room|http|<test host>|8101|/api|1|4|1']
+== Journey D: a query log with 22 record types, asked with dig in the test Pi-hole
+      the Pi-hole reports 25 queries, types ['A', 'AAAA', 'ANY', 'DNSKEY', 'DS', 'HTTPS', 'MX', 'NAPTR', 'NS', 'PTR', 'RRSIG', 'SOA', 'SRV', 'SVCB', 'TXT', 'TYPE256', 'TYPE257', 'TYPE29', 'TYPE44', 'TYPE5', 'TYPE52', 'TYPE65000']
+      app shows 1.0.0.127.in-addr.arpa
+      domains missing in the app [] of 24
+      details of type65000 ['type65000.example', 'Type', 'Type', 'TYPE65000', 'localhost|127.0.0.1', '10:55:09', 'Status', 'Status']
+      details of cname ['cname.example', 'Type', 'Type', 'CNAME (TYPE5)', 'localhost|127.0.0.1', '10:55:07', 'Status', 'Status']
+      details of tlsa ['tlsa.example', 'Type', 'Type', 'TLSA (TYPE52)', 'localhost|127.0.0.1', '10:55:07', 'Status', 'Status']
+      details of caa ['caa.example', 'Type', 'Type', 'CAA (TYPE257)', 'localhost|127.0.0.1', '10:55:07', 'Status', 'Status']
+      details of a ['a.example', 'Type', 'Type', 'A', '127.0.0.1', '10:55:06', 'Status', 'Status']
+  statistics
+      app ['Queries', 'Queries', 'Servers', 'Servers', 'Domains', 'Domains', 'Clients', 'Clients', 'A (IPv4)', '8%', 'AAAA (IPv6)', '4%', 'ANY', '4%', 'SRV', '4%', 'SOA', '4%', 'PTR', '12%', 'TXT', '4%', 'NAPTR', '4%', 'MX', '4%', 'DS', '4%', 'RRSIG', '4%', 'DNSKEY', '4%', 'NS', '4%', 'SVCB', '4%', 'HTTPS', '4%', 'OTHER', '28%', 'Blocking enabled', 'Living-room', '<test host>', 'More options', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+      Pi-hole {'A': 2, 'AAAA': 1, 'ANY': 1, 'SRV': 1, 'SOA': 1, 'PTR': 3, 'TXT': 1, 'NAPTR': 1, 'MX': 1, 'DS': 1, 'RRSIG': 1, 'DNSKEY': 1, 'NS': 1, 'SVCB': 1, 'HTTPS': 1, 'OTHER': 7}
+  filter by type
+  the Pi-hole suggests types ['A', 'AAAA', 'ANY', 'SRV', 'SOA', 'PTR', 'TXT', 'NAPTR', 'MX', 'DS', 'RRSIG', 'DNSKEY', 'NS', 'OTHER', 'SVCB', 'HTTPS'] 
+      status ['UNKNOWN', 'GRAVITY', 'FORWARDED', 'CACHE', 'REGEX', 'DENYLIST', 'EXTERNAL_BLOCKED_IP', 'EXTERNAL_BLOCKED_NULL', 'EXTERNAL_BLOCKED_NXRA', 'GRAVITY_CNAME', 'REGEX_CNAME', 'DENYLIST_CNAME', 'RETRIED', 'RETRIED_DNSSEC', 'IN_PROGRESS', 'DBBUSY', 'SPECIAL_DOMAIN', 'CACHE_STALE', 'EXTERNAL_BLOCKED_EDE15'] 
+      reply ['UNKNOWN', 'NODATA', 'NXDOMAIN', 'CNAME', 'IP', 'DOMAIN', 'RRNAME', 'SERVFAIL', 'REFUSED', 'NOTIMP', 'OTHER', 'DNSSEC', 'NONE', 'BLOB'] dnssec ['UNKNOWN', 'SECURE', 'INSECURE', 'BOGUS', 'ABANDONED', 'TRUNCATED']
+      asked directly for type TYPE257 -> [('caa.example', 'TYPE257')]
+      asked directly for type OTHER -> [('type65000.example', 'TYPE65000'), ('loc.example', 'TYPE29'), ('uri.example', 'TYPE256'), ('sshfp.example', 'TYPE44'), ('cname.example', 'TYPE5'), ('tlsa.example', 'TYPE52'), ('caa.example', 'TYPE257')]
+      chosen ['ALL', 'ALL', 'OTHER', 'ALL'] | request ['/api/queries?length=100&type=OTHER'] | list ['type65000.example', 'loc.example', 'uri.example', 'sshfp.example', 'cname.example', 'tlsa.example', 'caa.example', '7 Results']
+      chosen ['ALL', 'ALL', 'SRV', 'ALL'] | request ['/api/queries?length=100&type=SRV'] | list ['srv.example', '1 Results']
+      not offered: TYPE257 ; offered ['ALL', 'A', 'AAAA', 'ANY', 'SRV', 'SOA', 'PTR', 'TXT', 'NAPTR', 'MX', 'DS', 'RRSIG', 'DNSKEY', 'NS', 'OTHER', 'SVCB', 'HTTPS']
+  SYNTHETIC: a status of the new kind and the filters "Blocked" and "Allowed"
+      Blocked -> future.example shown: False | rows -1 []
+      Allowed -> future.example shown: False | rows 22 ['any.example', 'rrsig.example', 'dnskey.example', 'ds.example']
+  SYNTHETIC: the relay changes three records of the real answer: one gets a type, status, reply and DNSSEC state that no Pi-hole has; one loses its domain; one its time
+      list ['The Pi-hole sent 2 entries that the app cannot read. They are missing here.', 'Unknown (QUANTUM_BLOCK)', 'Unknown (QUANTUM_BLOCK)', '11:00:00', 'future.example', '78.2 µs', 'localhost|127.0.0.1', 'OK (Cache)', 'OK (Cache)', '10:55:08', 'any.example', '0.1 ms', 'localhost|127.0.0.1', 'OK (Cache)']
+      details ['Log Details', 'Pi-hole', 'Pi-hole', 'Living-room', 'URL', 'URL', 'future.example', 'Type', 'Type', 'NEWTYPE', 'Device', 'Device', 'localhost|127.0.0.1', 'Time', 'Time', '11:00:00', 'Status', 'Status', 'Unknown (QUANTUM_BLOCK)', 'Response Time', 'Response Time', '78.2 µs', 'Dismiss']
+      rows 23 future.example
+  a rule from an entry
+      tapped ['Add to Block List'] | new on Living-room [('deny', 'exact', 'caa.example', True, None, (0,))] | Office []
+
+== Journey E: the charts. 1105 queries were written into the database of the test Pi-hole, with three peaks
+      Expected times were calculated apart from the app (Python zoneinfo). Labels and tooltips were read from the screenshots.
+peak 60 in the slot from 1798038600: {'UTC': 'Wed 15:10-15:20', 'Europe/Dublin': 'Wed 15:10-15:20', 'America/New_York': 'Wed 10:10-10:20', 'Asia/Kathmandu': 'Wed 20:55-21:05'}
+peak 90 in the slot from 1798071000: {'UTC': 'Thu 00:10-00:20', 'Europe/Dublin': 'Thu 00:10-00:20', 'America/New_York': 'Wed 19:10-19:20', 'Asia/Kathmandu': 'Thu 05:55-06:05'}
+peak 120 in the slot from 1798099800: {'UTC': 'Thu 08:10-08:20', 'Europe/Dublin': 'Thu 08:10-08:20', 'America/New_York': 'Thu 03:10-03:20', 'Asia/Kathmandu': 'Thu 13:55-14:05'}
+  API: samples 145 first 1798024500 last 1798110900 step {600}
+      highest [(1798100100, 120, 40), (1798071300, 90, 30), (1798038900, 60, 20)]
+  real data, filter Blocked ['Blocked (Gravity)', 'Blocked (Gravity)', '10:40:17', 'history.example', '1.0 ms', 'first|10.9.9.1', 'Blocked (Gravity)', 'Blocked (Gravity)', '10:40:05']
+['Total Queries', 'Total Queries', '(Clients: 3)', '1,108', 'Blocked Queries', 'Blocked Queries', '361', 'Percent Blocked', 'Percent Blocked', '32.58%', 'Domains on Blocklist', 'Domains on Blocklist', '0', 'Queries Over The Last 24hours', 'Permitted', 'Hits: 747', 'Blocked', 'Hits: 361', 'Client Queries Over The Last 24hours', 'Blocking enabled', 'Living-room', '<test host>', 'More options', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+      read from the screenshots, tooltip on the highest peak: UTC 08:15, Dublin 08:15, New York 3:15 AM, Kathmandu 14:00; on the second: Dublin 00:15, Kathmandu 06:00
+      axis: UTC 15:15 19:15 23:15 03:15 07:15 | New York 10:15 AM 2:15 PM 6:15 PM 10:15 PM 2:15 AM | Kathmandu 21:00 01:00 05:00 09:00 13:00; the first peak (15:15 UTC) stands on the first label
+      a few minutes later a new sample had arrived: labels 15:25 19:25 ..., and the peaks had moved one step to the left on both charts
+
+== Journeys F and G: what worked before
+== Journey B: adding a rule around a change of the selected Pi-hole
+      form while its groups load ['Add rule', 'On Living-room', 'Domain', 'Loading groups…', 'Comment', 'Add as regex', 'Cancel', 'Add']
+      "Add" can be tapped: ['false']
+      form ['Add rule', 'On Living-room', 'added.example', 'Domain', 'Default', 'Group', 'Comment', 'Add as regex', 'Cancel', 'Add']
+  after "Add" for Living-room
+      A holds added.example[Default] second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('POST', '/api/domains/deny/exact', '{\n    "domain": "added.example",\n    "comment": "",\n    "groups": [\n        0\n    ],\n    "enabled": true\n}')] 
+      sent to B []
+      form opened right after selecting Office, whose rules have not arrived: ['Add rule', 'On Office', 'Domain', 'Default', 'Group', 'Comment', 'Add as regex', 'Cancel', 'Add']
+  after "Add"
+      A holds added.example[Default] second.example[Kids] shared.example[Default]
+      B holds added.example[Default] second.example[Guests] shared.example[Default]
+      sent to A [] 
+      sent to B [('POST', '/api/domains/deny/exact', '{\n    "domain": "added.example",\n    "comment": "",\n    "groups": [\n        0\n    ],\n    "enabled": true\n}')]
+      the selected Pi-hole cannot be changed while the form is open: the form covers the switcher
+
+== Journey C: changing the groups of a rule, with the same group numbers on both
+      groups A [(0, 'Default', True), (5, 'Kids', True), (6, 'Tablets', True)] B [(0, 'Default', True), (5, 'Guests', True), (6, 'Printers', True)]
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      details ['Filter rule', 'Pi-hole', 'Pi-hole', 'Living-room', 'Domain', 'Domain', 'second.example', 'Type', 'Type', 'Deny', 'Date Added', 'Date Added', '2026-12-24 11:25:41', 'Date Modified', 'Date Modified', '2026-12-24 11:25:41', 'Status', 'Status', 'Enabled', 'Group', 'Group', 'Kids', 'Comment', 'Comment', 'seed', 'Close', 'Edit', 'Delete rule']
+      groups offered ['Default', 'Kids', 'Tablets']
+      form ['second.example', 'Kids, Tablets', 'seed']
+  after "Update"
+      A holds second.example[Kids,Tablets] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/second.example', '{\n    "domain": "second.example",\n    "comment": "seed",\n    "groups": [\n        5,\n        6\n    ],\n    "enabled": true\n}')] 
+      sent to B []
+
+== Journey F: a chosen group is deleted on the server before the change is confirmed
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      groups offered ['Default', 'Kids', 'Tablets']
+      form ['second.example', 'Tablets', 'seed']
+      Tablets deleted on Living-room 204
+      dialog ['Edit rule', 'On Living-room', 'second.example', 'Domain', 'Group', 'No group is chosen. A rule without a group applies to no client.', 'seed', 'Comment', 'Enabled', 'Add as regex', 'The rule was saved, but not with all chosen groups. A group may have been removed from the Pi-hole. Choose the groups again.', 'Cancel', 'Update']
+  after "Update"
+      A holds second.example[] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/second.example', '{\n    "domain": "second.example",\n    "comment": "seed",\n    "groups": [\n        9\n    ],\n    "enabled": true\n}')] 
+      sent to B []
+      groups offered ['Default', 'Kids']
+      chosen again ['second.example', 'Kids', 'seed']
+      screen ['shared.example', 'second.example']
+  after choosing again
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/second.example', '{\n    "domain": "second.example",\n    "comment": "seed",\n    "groups": [\n        8\n    ],\n    "enabled": true\n}')] 
+      sent to B []
+
+== Journey A: Office is selected while it answers slowly, a rule of Living-room is still on the screen
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      switcher Office | rules on the screen: [] | ['Loading']
+      no rule of Living-room can be tapped
+      after the answer ['Office']
+      sent to A [] 
+      sent to B []
+== Journey F2: a new rule with two groups, then switched off
+      groups offered ['Default', 'Kids', 'Tablets']
+      form ['grouped.example', 'Kids', '']
+  after "Add"
+      A holds grouped.example[Kids] second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('POST', '/api/domains/deny/exact', '{\n    "domain": "grouped.example",\n    "comment": "",\n    "groups": [\n        23\n    ],\n    "enabled": true\n}')] 
+      sent to B []
+  after switching it off
+      A holds grouped.example OFF[Kids] second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('PUT', '/api/domains/deny/exact/grouped.example', '{\n    "domain": "grouped.example",\n    "comment": "",\n    "enabled": false\n}')] 
+      sent to B []
+
+== Journey R: replacing a rule by one with another text, the original exists on both
+  before
+      A holds second.example[Kids] shared.example[Default]
+      B holds second.example[Guests] shared.example[Default]
+  after "Update"
+      A holds shared.example[Default] third.example[Kids]
+      B holds second.example[Guests] shared.example[Default]
+      sent to A [('POST', '/api/domains/deny/exact', '{\n    "domain": "third.example",\n    "comment": "seed",\n    "groups": [\n        26\n    ],\n    "enabled": true\n}'), ('DELETE', '/api/domains/deny/exact/second.example', '')] 
+      sent to B []
+
+== Journey E2: Diagnosis, message 500 exists on both and means something else (written into both disposable databases)
+      A [(4, 'CONNECTION_ERROR', 'Connection error (8.8.8.8#53): failed to send UDP request (N'), (6, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac'), (500, 'RATE_LIMIT', 'Rate-limiting client of A for at least 30 seconds')] 
+      B [(4, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac'), (500, 'RATE_LIMIT', 'Rate-limiting client of B for at least 30 seconds')]
+      details ['Diagnosis message', 'Pi-hole', 'Living-room', 'Type', 'RATE_LIMIT', 'Severity', 'Info', 'Message', 'Rate-limiting client of A for at least 30 seconds', 'Close', 'Dismiss']
+      asks ['Dismiss diagnosis message', 'Dismiss the RATE_LIMIT diagnosis message on Living-room?', 'Cancel', 'Dismiss']
+      A [(4, 'CONNECTION_ERROR', 'Connection error (8.8.8.8#53): failed to send UDP request (N'), (6, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac')] 
+      B [(4, 'LIST', 'List with ID 1 (https://raw.githubusercontent.com/StevenBlac'), (500, 'RATE_LIMIT', 'Rate-limiting client of B for at least 30 seconds')]
+      sent to A [('DELETE', '/api/info/messages/500', '')] 
+      sent to B []
+
+== Journey G: all connections, but their list cannot be read (a damaged third entry in the database of the app)
+      database: Living-room|1 Office|0 x|0
+      A ('enabled', None) B ('enabled', None)
+      dialog ['Nothing was changed', 'Your settings apply this to all Pi-holes, but the list of configured Pi-holes could not be loaded. Try again, or change only Living-room.', 'Cancel', 'Only Living-room', 'Retry']
+      after 3 s
+      sent to A [] 
+      sent to B []
+      after Retry ['Nothing was changed', 'Your settings apply this to all Pi-holes, but the list of configured Pi-holes could not be loaded. Try again, or change only Living-room.', 'Cancel', 'Only Living-room', 'Retry']
+      sent to A [] 
+      sent to B []
+      only selected ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room', 'Cancel', 'Confirm']
+      sent to A [] 
+      sent to B []
+      after Confirm
+      A ('disabled', 296) B ('enabled', None)
+      sent to A [('POST', '/api/dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')] 
+      sent to B []
+== Journey L: a domain in the query log of Living-room, while Office is selected and answers slowly
+      log of Living-room has logged.example at (440, 509)
+      after tapping there: ['Loading', 'Blocking enabled', 'Office', '<test host>', 'Search logs', 'More options', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+      nothing of Living-room can be tapped
+      sent to A [] 
+      sent to B []
+
+== Journey D: Local DNS, the same record on both
+  before
+      A ['10.0.0.1 nas.home'] 
+      B ['10.0.0.1 nas.home']
+      screen ['nas.home', '10.0.0.1', 'Add local DNS record', 'Back', 'Local DNS']
+      form ['Add local DNS record', 'On Living-room', 'IP address', 'Domain', 'Cancel', 'Add']
+  added on Living-room
+      A ['10.0.0.1 nas.home', '10.0.0.9 new.home'] 
+      B ['10.0.0.1 nas.home']
+      sent to A [('PUT', '/api/config/dns%2Fhosts/10.0.0.9%20new.home', '')] 
+      sent to B []
+      details ['Local DNS record', 'Pi-hole', 'Living-room', 'Domain', 'nas.home', 'IP address', '10.0.0.1', 'Cancel', 'Delete', 'Edit']
+  nas.home changed on Living-room
+      A ['10.0.0.9 new.home', '10.0.0.2 nas.home'] 
+      B ['10.0.0.1 nas.home']
+      sent to A [('PUT', '/api/config/dns%2Fhosts/10.0.0.2%20nas.home', ''), ('DELETE', '/api/config/dns%2Fhosts/10.0.0.1%20nas.home', '')] 
+      sent to B []
+      asks ['Delete local DNS record', 'Delete nas.home from Living-room? This cannot be undone.', 'Delete']
+  nas.home deleted on Living-room
+      A ['10.0.0.9 new.home'] 
+      B ['10.0.0.1 nas.home']
+      sent to A [('DELETE', '/api/config/dns%2Fhosts/10.0.0.2%20nas.home', '')] 
+      sent to B []
+      records shown for Office ['nas.home', '10.0.0.1', 'Add local DNS record', 'Back', 'Local DNS']
+      asks ['Delete local DNS record', 'Delete nas.home from Office? This cannot be undone.', 'Delete']
+  nas.home deleted on Office
+      A ['10.0.0.9 new.home'] 
+      B []
+      sent to A [] 
+      sent to B [('DELETE', '/api/config/dns%2Fhosts/10.0.0.1%20nas.home', '')]
+
+== Journey H1: PHC-001, 004, 002, 069
+  before
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      asks ['Delete rule', 'Delete the rule for ^ad[0-9]+\\.x$ from Living-room? This cannot be undone.', 'Delete rule']
+  closed, then cancelled
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      sent to A [] 
+      sent to B []
+  deleted after 7 s without traffic, with a double tap
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default] ^ad[0-9]+\.x$[Default]
+      sent to A [('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', '')] 
+      sent to B []
+  deleted on Office after its session ended
+      A holds second.example[Kids] shared.example[Default] ^ad[0-9] \.x$[Default]
+      B holds second.example[Guests] shared.example[Default] ^ad[0-9] \.x$[Default]
+      answers [('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', 401), ('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', 204)]
+      sent to A [] 
+      sent to B [('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', ''), ('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', '')]
+
+== Journey H2: PHC-005, 009, 070
+      dialog ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room', 'Cancel', 'Confirm']
+      A ('disabled', 296) B ('enabled', None)
+      sent to A [('POST', '/api/dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')] 
+      sent to B []
+      Office cannot be reached: ['Not changed everywhere', 'Living-room', 'Blocking is off.', 'Office', 'No confirmation. The change may have been made.', 'Close', 'Retry these']
+      A ('disabled', 289) B ('enabled', None)
+      sent to A [('POST', '/api/dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')] 
+      sent to B []
+      the answer of Office is lost: ['Not changed everywhere', 'Living-room', 'Blocking is off.', 'Office', 'No confirmation. The change may have been made.', 'Close', 'Retry these']
+      A ('disabled', 290) B ('disabled', 290)
+      changes sent to Office so far 1
+      Office before Retry ('disabled', 275) after ('disabled', 265) | changes sent to Office 1
+== Work done: 60 s of Home, healthy
+      requests 48 {'GET dns/blocking': 12, 'GET history': 12, 'GET stats/summary': 12, 'GET history/clients': 12} | cpu ticks 159 | frames 16 | PSS kB 67872 | threads 41
+
+== Journey A: outage of 25 s with blocking enabled
+      before: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      requests in 30 s while healthy {'GET history': 6, 'GET history/clients': 6, 'GET stats/summary': 6, 'GET dns/blocking': 6}
+      12 s into the outage: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      attempts during the outage {'GET history': 5, 'GET history/clients': 5, 'GET stats/summary': 3, 'GET dns/blocking': 3} [3.2, 8.7, 18.6]
+      requests after the return, without touching the phone, in 20 s {'GET history': 2, 'GET stats/summary': 2, 'GET dns/blocking': 2, 'GET history/clients': 2} first after [10.0]
+      after the return: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+== Journey D: Living-room is down, Office is well
+      Living-room down: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking enabled.', 'Living-room', 'Pi-hole unavailable · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      Office: shield green; bar ['Blocking enabled', 'Office', '<test host>']; note []
+      Office 30 s later: shield green; bar ['Blocking enabled', 'Office', '<test host>']; note []
+      in those 30 s: to Living-room {} to Office {'GET history/clients': 6, 'GET history': 6, 'GET dns/blocking': 6, 'GET stats/summary': 6}
+      back to Living-room, still down: shield no colour; bar ['Pi-hole unavailable', 'Living-room', 'Pi-hole unavailable']; note ['The dashboard could not be loaded', 'The Pi-hole cannot be reached. The app keeps trying.', 'Retry']
+      after its return: first request after [7.9]
+      15 s after its return: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+== Journey E: the password of Living-room was changed on the server
+      25 s after the change: shield no colour; bar ['Sign-in needed. Last known status: blocking enabled.', 'Living-room', 'Sign-in needed · was on']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      sign-ins 1 requests {'GET history/clients 401': 1, 'GET dns/blocking 401': 1, 'GET stats/summary 401': 1, 'GET history 401': 1, 'POST auth 401': 1}
+      in the next 60 s: sign-ins 0 requests {}
+      airplane mode: shield no colour; bar ['Sign-in needed. Last known status: blocking enabled.', 'Living-room', 'Sign-in needed · was on']; note ['Not up to date', 'Last updated 1 minute ago (11:41)', 'Retry']
+      network back: shield no colour; bar ['Sign-in needed. Last known status: blocking enabled.', 'Living-room', 'Sign-in needed · was on']; note ['Not up to date', 'Last updated 2 minutes ago (11:41)', 'Retry']
+      network lost and back: sign-ins 0 requests {}
+      Office: shield green; bar ['Blocking enabled', 'Office', '<test host>']; note []
+      Office {'GET history': 3, 'GET dns/blocking': 3, 'GET stats/summary': 3, 'GET history/clients': 3}
+      back: shield no colour; bar ['Sign-in needed', 'Living-room', 'Sign-in needed']; note ['The dashboard could not be loaded', 'The Pi-hole refused to sign in. Check the password of this connection. With two-factor sign-in, use an app password.', 'Retry']
+      sign-ins for Living-room since the change 1
+      dialog ['Sign-in needed', 'The app could not sign in to Living-room. Check the password of this connection, or try again.', 'You can still attempt to change your other Pi-holes.', 'Edit connection', 'Retry', 'Enable blocking', 'Disable blocking', 'Cancel']
+      "Retry": sign-ins 1
+      after Retry: shield no colour; bar ['Sign-in needed', 'Living-room', 'Sign-in needed']; note ['The dashboard could not be loaded', 'The Pi-hole refused to sign in. Check the password of this connection. With two-factor sign-in, use an app password.', 'Retry']
+      form ['Living-room', '<test host>', '/api']
+      screen ['Total Queries', 'Total Queries', '(Clients: 3)', '1,109', 'Blocked Queries', 'Blocked Queries']
+      after entering the new password: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      sign-ins 1 requests {'POST auth': 1, 'GET dns/blocking': 7, 'GET stats/summary': 6, 'GET history/clients': 6, 'GET history': 6}
+
+== the original password again
+      Living-room: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+
+== Journey F: the status cannot be read (503), but changes work
+      status cannot be read: shield no colour; bar ['Pi-hole unavailable', 'Living-room', 'Pi-hole unavailable']; note []
+      dialog ['Pi-hole unavailable', 'Whether Living-room is blocking now could not be confirmed. You can still attempt to change it.', 'Enable blocking', 'Disable blocking', 'Cancel']
+      changes sent by opening it []
+      then ['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room, Office', 'Cancel', 'Confirm']
+      after Confirm ['Total Queries', 'Total Queries', '(Clients: 3)', '1,109', 'Blocked Queries', 'Blocked Queries', '361', 'Percent Blocked', 'Percent Blocked', '32.55%', 'Domains on Blocklist', 'Domains on Blocklist']
+      A ('disabled', 293) B ('disabled', 293)
+      changes sent [(20.8, 'POST', 'dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')]
+      after a confirmed change, the status still cannot be read: shield no colour; bar ['Pi-hole unavailable', 'Living-room', 'Pi-hole unavailable']; note []
+      read again after [25.0]
+      status can be read again: shield red; bar ['Blocking disabled until 11:52', 'Living-room', 'Blocking disabled · 03:47 left']; note []
+  the answer to a change is lost
+      screen ['Not changed everywhere', 'Living-room', 'No confirmation. The change may have been made.', 'Office', 'Blocking is off.', 'Close', 'Retry these']
+      A ('disabled', 289) B ('disabled', 289)
+      changes sent in 70 s [(14.8, 'POST', 'dns/blocking', '{\n    "blocking": false,\n    "timer": 300\n}')]
+      later: shield no colour; bar []; note ['Retry these']
+
+== Journey G: a timed change ends
+      8 s: shield red; bar ['Blocking disabled until 12:54', 'Living-room', 'Blocking disabled · 00:37 left']; note []
+      51 s, no outage: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      status read after [1.5, 6.5, 12.1, 17.1, 22.2, 27.2, 32.2, 37.3, 42.4, 46.1, 51.2]
+  during an outage
+      12 s: shield red; bar ['Blocking disabled until 12:55', 'Living-room', 'Blocking disabled · 00:32 left']; note []
+      25 s, down: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking disabled.', 'Living-room', 'Pi-hole unavailable · was off']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      55 s, down, the timer has ended: shield no colour; bar ['Pi-hole unavailable. Last known status: blocking disabled, until a time that has passed.', 'Living-room', 'Pi-hole unavailable · was off']; note ['Not up to date', 'Last updated less than a minute ago', 'Retry']
+      dialog ['Pi-hole unavailable', 'Whether Living-room is blocking now could not be confirmed. You can still attempt to change it.', 'Last known status: blocking disabled, until a time that has passed.', 'Enable blocking', 'Disable blocking', 'Cancel']
+      A ('enabled', None) B ('enabled', None)
+      read again after [17.7]
+      after the return: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+== Log: lines 202528 of the running app 439
+      <password of A>: app 0, all 0 []
+      <changed password of A>: app 0, all 0 []
+      <password of B>: app 0, all 0 []
+      '<test host>': app 0, all 0 []
+      '8101': app 0, all 0 []
+      '8102': app 0, all 4 ['I/HWUI    (10642): Davey! duration=719ms; Flags=0, FrameTimelineVsyncId=96449, IntendedVsync=1069614391029, Vsync=1070147724341, InputEventId=0, HandleInputStar', 'V/UiAutomation(19790): Init UiAutomation@48102ab[id=471, displayId=0, flags=0]']
+      '.example': app 0, all 23 ['I/AccessibilityNodeInfoDumper(11243): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@aff2; boundsInParent: Rect(0, 0 - 0, 0); bounds', 'I/AccessibilityNodeInfoDumper(11243): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@c333; boundsInParent: Rect(0, 0 - 0, 0); bounds']
+      'nas.home': app 0, all 0 []
+      'Living-room': app 0, all 0 []
+      'Office': app 0, all 0 []
+      'Kids': app 0, all 2 ["W/.apps.wellbeing( 1419): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/KidsSupervisionStub/KidsSupervisionStub.apk' with 1 weak refere", "W/.apps.wellbeing( 1419): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/KidsSupervisionStub/KidsSupervisionStub.apk' with 1 weak refere"]
+      'Tablets': app 0, all 0 []
+      'Guests': app 0, all 0 []
+      'ad[0-9]': app 0, all 0 []
+      'ad%5B0': app 0, all 0 []
+      'X-FTL': app 0, all 0 []
+      '"sid"': app 0, all 0 []
+      'FOREIGN KEY': app 0, all 0 []
+      crashes 0
+      (The hits outside the app are a time in a frame statistic, the screen reader of the test itself, and the name of a system package.)
+
+
+======== For comparison: the app before this batch (b4f91ac), the same Pi-holes and data ========
+
+== Work done: 60 s of Home, healthy
+      requests 48 {'GET dns/blocking': 12, 'GET stats/summary': 12, 'GET history': 12, 'GET history/clients': 12} | cpu ticks 292 | frames 35 | PSS kB 73613 | threads 38
+
+== Journey D: a query log with 22 record types, asked with dig in the test Pi-hole
+      the Pi-hole reports 100 queries, types ['A', 'PTR']
+      app shows ['error', 'The query log could not be loaded', 'The app cannot read the answer. Check the address, and whether a Pi-hole is behind it.', 'Retry', 'Blocking enabled', 'Living-room']
+      domains missing in the app ['1.0.0.127.in-addr.arpa', '1.9.9.10.in-addr.arpa', '2.9.9.10.in-addr.arpa', 'history.example', 'logged.example'] of 5
+2d2d769ec42d9a0a2bd07a183bda8469d08e60b7251451474d7bbef0cc9116c4  (installed app)
+
+======== Repeated: the main journeys of this batch on the app that was compiled again completely ========
+The app above (d0d2b512...) was built step by step from 856645b. For the final checks everything was compiled again, which gave 4cc06931... from the same
+production code. Two such complete builds contained identical files and still had different checksums, so the checksum cannot show that two apps are equal. The first app was no longer there to compare.
+Journeys F and G were not repeated. The first start of A and B failed because the emulator was not ready; nothing was tested then, and it is left out.
+
+== Journey A: creating connections
+install f1-release 
+Success
+installed ['4cc06931c00678afef8262d9e70d55e691d3e096bd81d797e68d8512932b7925'] | Android 15 API 35 |  Core version is v6.6 (Latest: N/A) Web version is v6.6.1 (Latest: N/A) FTL version is v6.9 (Latest: N/A)
+form ['Living-room', '<test host>', '/api', '8101', '••••']
+ -> ['Total Queries', 'Total Queries', '(Clients: 1)', '24', 'Blocked Queries']
+      IPv4, custom port. stored: ['602e4363-d058-42df-8314-e5389db2fc07|Living-room|http|<test host>|8101|/api|1|4|1']
+  single label host name, port 80, no relay: entered 'Name' 'pihole-control-dev-b' port 80 path None -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      requests seen by the relays {}
+      stored: [['Name', 'http', 'pihole-control-dev-b', '80', '/api', '1', '4', '1']]
+  behind a proxy with a base path: entered 'Proxy' '<test host>' port 8104 path '/pihole/api' -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      requests seen by the relays {'p': [('POST', '/pihole/api/auth', 200), ('GET', '/pihole/api/dns/blocking', 200), ('GET', '/pihole/api/dns/blocking', 200), ('GET', '/pihole/api/dns/blocking', 200)]}
+      stored: [['Proxy', 'http', '<test host>', '8104', '/pihole/api', '1', '4', '1']]
+  the same proxy with the wrong path: entered 'Wrong path' '<test host>' port 8104 path '/api' -> ['Not saved', 'Something answers, but not like a Pi-hole of version 6. Check the port, the HTTPS setting and the API path.', 'Cancel', 'Retry']
+      requests seen by the relays {'p': [('GET', '/pihole/api/dns/blocking', 200), ('POST', '/api/auth', 404), ('GET', '/pihole/api/dns/blocking', 200), ('GET', '/pihole/api/dns/blocking', 200)]}
+      stored: [['Proxy', 'http', '<test host>', '8104', '/pihole/api', '1', '4', '1']]
+  listening on LISTEN      0      5        [::1]:8106                  [::]:*
+  IPv6 loopback of the emulator, forwarded to the Pi-hole: entered 'IPv6' '::1' port 8106 path None -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      requests seen by the relays {'a': [('POST', '/api/auth', 200), ('GET', '/api/dns/blocking', 200), ('GET', '/api/dns/blocking', 200), ('GET', '/api/dns/blocking', 200)]}
+      stored: [['IPv6', 'http', '::1', '8106', '/api', '1', '4', '1']]
+  list ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name', 'http://<test host>:8104', 'Proxy', 'http://[::1]:8106', 'IPv6', 'Back', 'Connections']
+
+== HTTPS to the Pi-hole itself, with the certificate that it made
+  certificate not trusted -> ['Not saved', 'No secure connection could be made. Check the certificate, the port and the HTTPS setting.', 'Cancel', 'Retry']
+      stored new: 0
+  "Trust All Certificates" chosen by the user -> ['http://<test host>:8101', 'Living-room', 'http://pihole-control-dev-b:80', 'Name']
+      stored new: [['Secure', 'https', 'pihole-control-dev-b', '443', '/api', '1', '4', '1']]
+== Journey B: input that is not a connection
+      field port = '': shown '', message ['Port cannot be blank'] | Save enabled ['false']
+      field port = '80a': shown '80a', message ['Port must be a number'] | Save enabled ['false']
+      field port = '0': shown '0', message ['Port must be between 1 and 65535'] | Save enabled ['false']
+      field port = '65536': shown '65536', message ['Port must be between 1 and 65535'] | Save enabled ['false']
+      field port = '99999999999': shown '99999999999', message ['Port must be between 1 and 65535'] | Save enabled ['false']
+      field host = '': shown '', message ['Host cannot be blank'] | Save enabled ['false']
+      field host = 'http://pi.hole': shown 'http://pi.hole', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'pi hole': shown 'pi hole', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'pi.hole:80': shown 'pi.hole:80', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'pi.hole/admin': shown 'pi.hole/admin', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = '300.1.1.1': shown '300.1.1.1', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'fe80::1%wlan0': shown 'fe80::1%wlan0', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = 'user@pi.hole': shown 'user@pi.hole', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field host = '[::1': shown '[::1', message ['Not a host name or IP address. Leave out http://, the port and the path.'] | Save enabled ['false']
+      field path = '/api?x=1': shown '/api?x=1', message ['Not a path. An example is /api, or /pihole/api behind a proxy.'] | Save enabled ['false']
+      field path = '/a b': shown '/a b', message [] | Save enabled ['true']
+      field name = '': shown '', message ['Name cannot be blank'] | Save enabled ['false']
+  process alive True | crashes 0 | stored connections unchanged True
+
+== Journey D: a query log with 22 record types, asked with dig in the test Pi-hole
+      the Pi-hole reports 24 queries, types ['A', 'AAAA', 'ANY', 'DNSKEY', 'DS', 'HTTPS', 'MX', 'NAPTR', 'NS', 'PTR', 'RRSIG', 'SOA', 'SRV', 'SVCB', 'TXT', 'TYPE256', 'TYPE257', 'TYPE29', 'TYPE44', 'TYPE5', 'TYPE52', 'TYPE65000']
+      app shows 1.0.0.127.in-addr.arpa
+      domains missing in the app [] of 23
+      details of type65000 ['type65000.example', 'Type', 'Type', 'TYPE65000', 'localhost|127.0.0.1', '13:55:26', 'Status', 'Status']
+      details of cname ['cname.example', 'Type', 'Type', 'CNAME (TYPE5)', 'localhost|127.0.0.1', '13:55:24', 'Status', 'Status']
+      details of tlsa ['tlsa.example', 'Type', 'Type', 'TLSA (TYPE52)', 'localhost|127.0.0.1', '13:55:24', 'Status', 'Status']
+      details of caa ['caa.example', 'Type', 'Type', 'CAA (TYPE257)', 'localhost|127.0.0.1', '13:55:24', 'Status', 'Status']
+      details of a ['a.example', 'Type', 'Type', 'A', 'localhost|127.0.0.1', '13:55:24', 'Status', 'Status']
+  statistics
+      app ['Queries', 'Queries', 'Servers', 'Servers', 'Domains', 'Domains', 'Clients', 'Clients', 'A (IPv4)', '4.2%', 'AAAA (IPv6)', '4.2%', 'ANY', '4.2%', 'SRV', '4.2%', 'SOA', '4.2%', 'PTR', '12.5%', 'TXT', '4.2%', 'NAPTR', '4.2%', 'MX', '4.2%', 'DS', '4.2%', 'RRSIG', '4.2%', 'DNSKEY', '4.2%', 'NS', '4.2%', 'SVCB', '4.2%', 'HTTPS', '4.2%', 'OTHER', '29.2%', 'Blocking enabled', 'Living-room', '<test host>', 'More options', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+      Pi-hole {'A': 1, 'AAAA': 1, 'ANY': 1, 'SRV': 1, 'SOA': 1, 'PTR': 3, 'TXT': 1, 'NAPTR': 1, 'MX': 1, 'DS': 1, 'RRSIG': 1, 'DNSKEY': 1, 'NS': 1, 'SVCB': 1, 'HTTPS': 1, 'OTHER': 7}
+  SYNTHETIC: the relay changes three records of the real answer: one gets a type, status, reply and DNSSEC state that no Pi-hole has; one loses its domain; one its time
+      list ['The Pi-hole sent 2 entries that the app cannot read. They are missing here.', 'Unknown (QUANTUM_BLOCK)', 'Unknown (QUANTUM_BLOCK)', '14:00:00', 'future.example', '15.3 µs', 'localhost|127.0.0.1', 'OK (Cache)', 'OK (Cache)', '13:55:26', 'rrsig.example', '79.4 µs', 'localhost|127.0.0.1', 'OK (Cache)']
+      details ['Log Details', 'Pi-hole', 'Pi-hole', 'Living-room', 'URL', 'URL', 'future.example', 'Type', 'Type', 'NEWTYPE', 'Device', 'Device', 'localhost|127.0.0.1', 'Time', 'Time', '14:00:00', 'Status', 'Status', 'Unknown (QUANTUM_BLOCK)', 'Response Time', 'Response Time', '15.3 µs', 'Dismiss']
+      rows 22 future.example
+
+== Journey C: editing a connection that works
+      stored ['9fdd71d1-83d9-4162-a1e4-6b081f27a25a|Living-room|http|<test host>|8101|/api|1|4|1']
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+  unavailable server -> ['Not saved', 'Nothing answers at this address. Check the host and the port, whether the Pi-hole is running, and whether this device is in the right network.', 'Cancel', 'Retry']
+      stored row and session unchanged (True, True) | other requests {'a': 3, 'b': 0}
+      after Retry ['Not saved', 'Nothing answers at this address. Check the host and the port, whether the Pi-hole is running, and whether this device is in the right network.', 'Cancel', 'Retry']
+      form after Cancel ['Living-room', '<test host>', '/api', '8199', '••••']
+  empty port: Update enabled ['false'] message ['Port cannot be blank']
+  wrong password -> ['Not saved', 'The Pi-hole refused to sign in. Check the password. With two-factor sign-in, use an app password.', 'Cancel', 'Retry']
+      stored row and session unchanged (True, True) | to the Pi-hole [('POST', '/api/auth', 401)]
+      ['The Pi-hole refused this password']
+  the old connection still works after a restart of the app: {'GET history': 2, 'GET dns/blocking': 2, 'GET stats/summary': 2, 'GET history/clients': 2}
+      Living-room: shield green; bar ['Blocking enabled', 'Living-room', '<test host>']; note []
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+  another Pi-hole, still with the password of the first -> ['Not saved', 'The Pi-hole refused to sign in. Check the password. With two-factor sign-in, use an app password.', 'Cancel', 'Retry']
+      stored unchanged (True, True) | to the second [('POST', '/api/auth', 401)]
+  with its own password -> ['http://<test host>:8102', 'Living-room', 'http://<test host>:8102', 'Office']
+      stored ['9fdd71d1-83d9-4162-a1e4-6b081f27a25a|Living-room|http|<test host>|8102|/api|1|4|1'] | session new True | sign-ins at the second 1 first requests [('POST', '/api/auth', 200), ('GET', '/api/dns/blocking', 200), ('GET', '/api/dns/blocking', 200)] | sessions there before/after 2 3
+      polled now: first {} second {'GET dns/blocking': 2}
+      Living-room, now on the second Pi-hole: shield no colour; bar ['Back', 'Connections']; note []
+      form ['Living-room', '<test host>', '/api', '8102', '••••']
+  only the name -> ['http://<test host>:8102', 'Lounge', 'http://<test host>:8102', 'Office']
+      stored ['9fdd71d1-83d9-4162-a1e4-6b081f27a25a|Lounge|http|<test host>|8102|/api|1|4|1'] | requests for sign-in 0
+      form ['Lounge', '<test host>', '/api', '8102', '••••']
+  back -> ['http://<test host>:8101', 'Living-room', 'http://<test host>:8102', 'Office']
+      stored ['9fdd71d1-83d9-4162-a1e4-6b081f27a25a|Living-room|http|<test host>|8101|/api|1|4|1']
+
+== A test that is cancelled
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+      dialog ['Testing the connection…', 'Cancel'] 
+      screen ['Living-room', '<test host>', '/api', '8102'] | stored unchanged True | requests [('POST', '/api/auth', 200), ('GET', '/api/dns/blocking', 401), ('DELETE', '/api/auth', 204)] | sessions at that Pi-hole before/after 3 3
+
+== Rotation with an unsaved edit
+      form ['Living-room', '<test host>', '/api', '8101', '••••']
+      before ['Living-room', 'not.saved.example', '/api', '', '••••'] 
+      after two rotations ['Living-room', 'not.saved.example', '/api', '', '••••'] | stored ['9fdd71d1-83d9-4162-a1e4-6b081f27a25a|Living-room|http|<test host>|8101|/api|1|4|1']
+
+== Journey E: the charts, new data with the highest peak in the sample 1798110900 (11:15 UTC)
+      API: samples 145 first 1798035300 last 1798121700 step 600, highest (1798110900, 120, 40) (1798082100, 90, 30) (1798049700, 60, 20)
+      read from the screenshots: UTC, tooltip on the peak "11:15 (80 Permitted : 40 Blocked)", axis 18:15 22:15 02:15 06:15 10:15
+      New York "6:25 AM", Kathmandu "17:10": the finger was one sample after the peak, which is 6:15 AM and 17:00 there. Same process in all time zones
+
+== Instrumented tests, debug build that was compiled again: OK (4 tests)

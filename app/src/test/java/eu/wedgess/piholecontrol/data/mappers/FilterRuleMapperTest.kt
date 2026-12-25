@@ -2,6 +2,7 @@ package eu.wedgess.piholecontrol.data.mappers
 
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleFilterRulesResponseData
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.initThreeTen
 import org.junit.Before
@@ -28,8 +29,11 @@ class FilterRuleMapperTest {
             dateAdded = 1678886400, // Example timestamp (2023-03-15T00:00:00Z)
             dateModified = 1678886400
         )
-        val entity = data.toFilterRuleEntity()
+        val connection = ConnectionEntity.default
 
+        val entity = data.toFilterRuleEntity(connection)
+
+        assertThat(entity.connection).isEqualTo(connection)
         assertThat(entity.id).isEqualTo(data.id)
         assertThat(entity.domain).isEqualTo(data.domain)
         assertThat(entity.comment).isEqualTo(data.comment)
@@ -53,8 +57,11 @@ class FilterRuleMapperTest {
             dateModified = 1678886400
         )
 
-        val entity = data.toFilterRuleEntity()
+        val connection = ConnectionEntity.default
 
+        val entity = data.toFilterRuleEntity(connection)
+
+        assertThat(entity.connection).isEqualTo(connection)
         assertThat(entity.id).isEqualTo(data.id)
         assertThat(entity.domain).isEqualTo(data.domain)
         assertThat(entity.comment).isEqualTo(data.comment)

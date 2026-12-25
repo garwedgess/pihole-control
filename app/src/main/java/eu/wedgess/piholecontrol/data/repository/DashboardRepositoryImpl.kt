@@ -43,7 +43,7 @@ class DashboardRepositoryImpl(
                 clientIp = ip,
                 clientActivity = this.history.map { history ->
                     OverTimeEntity(
-                        timestamp = history.timestamp?.toLong()?.times(1000) ?: 0,
+                        timestamp = history.timestamp.toLong(),
                         hits = history.data[ip]?.toLong() ?: 0
                     )
                 }

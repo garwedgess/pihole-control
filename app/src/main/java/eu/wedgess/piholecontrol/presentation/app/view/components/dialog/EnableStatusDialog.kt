@@ -13,11 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.BlockingTargetsText
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
 @Composable
 fun EnableStatusDialog(
+    targets: List<ConnectionEntity>,
     onEnabledStatus: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -27,6 +30,7 @@ fun EnableStatusDialog(
             color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             EnableStatusDialogContent(
+                targets = targets,
                 onEnable = onEnabledStatus,
                 onDismiss = onDismiss
             )
@@ -36,6 +40,7 @@ fun EnableStatusDialog(
 
 @Composable
 private fun EnableStatusDialogContent(
+    targets: List<ConnectionEntity>,
     onEnable: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -51,6 +56,7 @@ private fun EnableStatusDialogContent(
             style = MaterialTheme.typography.headlineSmall
         )
         Text(text = "Enable ad-blocking?")
+        BlockingTargetsText(targets)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -77,6 +83,7 @@ private fun EnableStatusDialogContent(
 private fun StatusDialogPreview() {
     PiHoleControlTheme {
         EnableStatusDialog(
+            targets = listOf(ConnectionEntity.default),
             onEnabledStatus = {},
             onDismiss = {}
         )

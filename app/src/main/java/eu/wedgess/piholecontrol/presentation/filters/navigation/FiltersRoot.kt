@@ -81,7 +81,7 @@ fun NavGraphBuilder.filtersRoot(
                         title = UiText.StringResource(id = R.string.nav_title_filters),
                         searchContent = {
                             SearchContent(
-                                placeHolderText = context.getString(
+                                placeHolderText = stringResource(
                                     R.string.filter_search_placeholder
                                 ),
                                 searchQuery = uiState.searchQuery,
@@ -134,6 +134,8 @@ fun NavGraphBuilder.filtersRoot(
 
         CollectSideEffect(viewModel.sideEffect) { effect ->
             when (effect) {
+                FiltersContract.Effect.RefreshRules -> refreshTrigger.invoke()
+
                 is FiltersContract.Effect.Toast -> {
                     refreshTrigger.invoke()
                     Toast.makeText(

@@ -1,7 +1,7 @@
 package eu.wedgess.piholecontrol.presentation.filters.tab.view
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,11 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
@@ -80,6 +83,13 @@ fun FilterRuleItem(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        if (rule.isEnabledWithoutGroup) {
+            Text(
+                text = stringResource(R.string.filters_msg_no_group),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
         rule.comment?.takeIf { it.isNotBlank() }?.run {
             Text(
                 text = this@run,
@@ -119,6 +129,7 @@ private class FilterListItemPreviewParameterProvider :
     PreviewParameterProvider<FilterRuleInfo> {
     override val values = sequenceOf(
         FilterRuleInfo(
+            connection = ConnectionEntity.default,
             id = 0,
             dateAdded = "14-01-2022",
             dateModified = "14-01-2023",
@@ -129,6 +140,7 @@ private class FilterListItemPreviewParameterProvider :
             groups = emptyList()
         ),
         FilterRuleInfo(
+            connection = ConnectionEntity.default,
             id = 1,
             dateAdded = "14-01-2022",
             dateModified = "14-01-2023",

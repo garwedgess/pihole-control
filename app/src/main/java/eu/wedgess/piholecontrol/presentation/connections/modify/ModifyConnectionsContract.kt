@@ -1,7 +1,9 @@
 package eu.wedgess.piholecontrol.presentation.connections.modify
 
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import eu.wedgess.piholecontrol.presentation.connections.modify.model.ConnectionInputError
+import eu.wedgess.piholecontrol.domain.model.ConnectionInput
+import eu.wedgess.piholecontrol.domain.model.ConnectionInputProblem
+import eu.wedgess.piholecontrol.domain.model.ConnectionInputValidation
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
 import io.ktor.http.URLProtocol
 import java.util.UUID
@@ -10,67 +12,38 @@ interface ModifyConnectionsContract {
 
     data class UiState(
         val currentConnection: ConnectionEntity?,
-        val name: String,
-        val host: String,
-        val port: String,
-        val protocol: URLProtocol,
-        val apiPath: String,
-        val password: String,
-        val authUsername: String,
-        val authPassword: String,
-        val authRealm: String,
-        val trustAllCerts: Boolean,
+        val input: ConnectionInput,
+        /** Until the saved connection is read, there is nothing to edit yet. */
+        val isLoading: Boolean,
         val dialogType: ModifyConnectionDialogType,
         val showAdvancedSettings: Boolean,
         val passwordVisible: Boolean,
         val basicAuthPasswordVisible: Boolean,
-        val inputErrors: List<ConnectionInputError>
+        /** What the Pi-hole answered to the password that is in [input]. */
+        val isPasswordRefused: Boolean
     ) {
+        val problems: Set<ConnectionInputProblem> =
+            (input.validate(UUID.randomUUID()) as? ConnectionInputValidation.Invalid)?.problems.orEmpty()
 
-        fun toPiHoleConnectionEntity(id: UUID? = null, sid: String? = null): ConnectionEntity =
-            ConnectionEntity(
-                id = id ?: UUID.randomUUID(),
-                name = this.name,
-                host = this.host,
-                port = this.port.toInt(),
-                protocol = this.protocol,
-                sid = sid ?: "",
-                password = this.password,
-                apiPath = this.apiPath,
-                authUsername = this.authUsername,
-                authPassword = this.authPassword,
-                authRealm = this.authRealm,
-                trustAllCerts = this.trustAllCerts,
-                isDeleted = false,
-                isActive = false
-            )
+        /** A certificate can be read once the form says where. */
+        val canInspectCertificate: Boolean = !isLoading && input.protocol == URLProtocol.HTTPS &&
+            problems.none { it != ConnectionInputProblem.NameBlank && it != ConnectionInputProblem.ApiPathInvalid }
+
+        val canSave: Boolean = !isLoading && problems.isEmpty() && dialogType == ModifyConnectionDialogType.None
+
+        fun problemIn(vararg candidates: ConnectionInputProblem) = candidates.firstOrNull { it in problems }
 
         companion object {
-
-            fun initial(
-                defaultInfo: ConnectionEntity = ConnectionEntity.default
-            ): UiState {
-                val genericUiState = UiState(
-                    currentConnection = null,
-                    dialogType = ModifyConnectionDialogType.None,
-                    showAdvancedSettings = false,
-                    name = defaultInfo.name,
-                    host = defaultInfo.host,
-                    port = defaultInfo.port.toString(),
-                    protocol = defaultInfo.protocol,
-                    apiPath = defaultInfo.apiPath,
-                    password = "",
-                    authUsername = defaultInfo.authUsername,
-                    authPassword = defaultInfo.authPassword,
-                    trustAllCerts = defaultInfo.trustAllCerts,
-                    authRealm = defaultInfo.authRealm,
-                    inputErrors = emptyList(),
-                    passwordVisible = false,
-                    basicAuthPasswordVisible = false
-                )
-
-                return genericUiState.copy(password = defaultInfo.password)
-            }
+            fun initial(connection: ConnectionEntity = ConnectionEntity.default) = UiState(
+                currentConnection = null,
+                input = ConnectionInput(connection),
+                isLoading = false,
+                dialogType = ModifyConnectionDialogType.None,
+                showAdvancedSettings = false,
+                passwordVisible = false,
+                basicAuthPasswordVisible = false,
+                isPasswordRefused = false
+            )
         }
     }
 
@@ -81,21 +54,29 @@ interface ModifyConnectionsContract {
     }
 
     sealed interface Event {
+        /** What is to be saved changes, not only how the form looks. */
+        sealed interface InputChanged : Event
+
         data object FetchCurrentConnection : Event
-        data class OnNameChanged(val name: String) : Event
-        data class OnHostChanged(val host: String) : Event
-        data class OnPortChanged(val port: String) : Event
-        data class OnProtocolChanged(val protocol: URLProtocol) : Event
-        data class OnApiPathChanged(val apiPath: String) : Event
-        data class OnPasswordChanged(val password: String) : Event
+        data class OnNameChanged(val name: String) : InputChanged
+        data class OnHostChanged(val host: String) : InputChanged
+        data class OnPortChanged(val port: String) : InputChanged
+        data class OnProtocolChanged(val protocol: URLProtocol) : InputChanged
+        data class OnApiPathChanged(val apiPath: String) : InputChanged
+        data class OnPasswordChanged(val password: String) : InputChanged
         data class OnPasswordFieldVisibilityChanged(val visible: Boolean) : Event
         data class OnBasicPasswordFieldVisibilityChanged(val visible: Boolean) : Event
-        data class OnAuthUsernameChanged(val authUsername: String) : Event
-        data class OnAuthPasswordChanged(val authPassword: String) : Event
-        data class OnAuthRealmChanged(val authRealm: String) : Event
-        data class OnTrustAllCertsChanged(val trustAllCerts: Boolean) : Event
+        data class OnAuthUsernameChanged(val authUsername: String) : InputChanged
+        data class OnAuthPasswordChanged(val authPassword: String) : InputChanged
+        data class OnTrustUserAuthoritiesChanged(val trustUserAuthorities: Boolean) : InputChanged
+        data class OnCertificateApproved(val fingerprint: String) : InputChanged
+        data object OnCertificateForgotten : InputChanged
+
+        /** Reads the certificate at the address in the form, without sending anything. */
+        data object InspectCertificate : Event
         data class OnToggleAdvancedSettingsChanged(val showAdvancedSettings: Boolean) : Event
         data object OnDismissDialog : Event
         data object SaveConnection : Event
+        data object DeleteClearTextPasswords : Event
     }
 }

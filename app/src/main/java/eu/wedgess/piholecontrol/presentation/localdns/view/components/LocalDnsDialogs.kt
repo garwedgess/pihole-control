@@ -15,70 +15,56 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.common.components.AlertMessageDialog
+import eu.wedgess.piholecontrol.presentation.common.components.ProblemText
+import eu.wedgess.piholecontrol.presentation.localdns.LocalDnsContract
 import eu.wedgess.piholecontrol.presentation.localdns.model.LocalDnsDialogType
-import eu.wedgess.piholecontrol.presentation.localdns.model.LocalDnsRecordDraft
 import eu.wedgess.piholecontrol.presentation.localdns.model.LocalDnsRecordInfo
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
 @Composable
 fun LocalDnsDialogs(
     dialogType: LocalDnsDialogType,
-    onIpAddressChange: (String) -> Unit,
-    onDomainChange: (String) -> Unit,
-    onAddClick: () -> Unit,
-    onUpdateClick: () -> Unit,
-    onEditClick: (LocalDnsRecordInfo) -> Unit,
-    onDeleteClick: (LocalDnsRecordInfo) -> Unit,
-    onDeleteConfirmClick: () -> Unit,
-    onDeleteSelectedConfirmClick: () -> Unit,
-    onDismissDialogClick: () -> Unit
+    onEvent: (LocalDnsContract.Event) -> Unit
 ) {
+    val onDismiss = { onEvent(LocalDnsContract.Event.OnDismissDialog) }
+
     when (dialogType) {
-        is LocalDnsDialogType.AddLocalDnsRecord -> LocalDnsRecordFormDialog(
-            title = stringResource(R.string.local_dns_add_dialog_title),
-            confirmText = stringResource(R.string.local_dns_add_dialog_btn_add),
-            draft = dialogType.draft,
-            onIpAddressChange = onIpAddressChange,
-            onDomainChange = onDomainChange,
-            onConfirmClick = onAddClick,
-            onDismissRequest = onDismissDialogClick
-        )
-        is LocalDnsDialogType.EditLocalDnsRecord -> LocalDnsRecordFormDialog(
-            title = stringResource(R.string.local_dns_edit_dialog_title),
-            confirmText = stringResource(R.string.local_dns_edit_dialog_btn_update),
-            draft = dialogType.draft,
-            onIpAddressChange = onIpAddressChange,
-            onDomainChange = onDomainChange,
-            onConfirmClick = onUpdateClick,
-            onDismissRequest = onDismissDialogClick
+        is LocalDnsDialogType.RecordForm -> LocalDnsRecordFormDialog(
+            form = dialogType,
+            onIpAddressChange = { onEvent(LocalDnsContract.Event.OnLocalDnsRecordIpAddressChanged(it)) },
+            onDomainChange = { onEvent(LocalDnsContract.Event.OnLocalDnsRecordDomainChanged(it)) },
+            onConfirmClick = { onEvent(LocalDnsContract.Event.OnRecordFormConfirmed) },
+            onDismissRequest = onDismiss
         )
         is LocalDnsDialogType.ShowLocalDnsRecordInfo -> LocalDnsRecordDetailsDialog(
             record = dialogType.record,
-            onEditClick = onEditClick,
-            onDeleteClick = onDeleteClick,
-            onDismissRequest = onDismissDialogClick
+            onEditClick = { onEvent(LocalDnsContract.Event.OnEditLocalDnsRecordClick(it)) },
+            onDeleteClick = { onEvent(LocalDnsContract.Event.OnDeleteLocalDnsRecordClick(it)) },
+            onDismissRequest = onDismiss
         )
         is LocalDnsDialogType.ConfirmDeleteLocalDnsRecord -> AlertMessageDialog(
             titleText = stringResource(R.string.local_dns_delete_dialog_title),
             messageText = stringResource(
                 R.string.local_dns_delete_dialog_message,
-                dialogType.record.domain
+                dialogType.record.domain,
+                dialogType.record.connection.name
             ),
             dismissText = stringResource(R.string.all_btn_cancel),
             confirmText = stringResource(R.string.local_dns_details_dialog_btn_delete),
-            onDismiss = onDismissDialogClick,
-            onConfirm = onDeleteConfirmClick
+            onDismiss = onDismiss,
+            onConfirm = { onEvent(LocalDnsContract.Event.OnDeleteLocalDnsRecordConfirmed) }
         )
         is LocalDnsDialogType.ConfirmDeleteSelectedLocalDnsRecords -> AlertMessageDialog(
             titleText = stringResource(R.string.local_dns_delete_selected_dialog_title),
             messageText = stringResource(
                 R.string.local_dns_delete_selected_dialog_message,
-                dialogType.count
+                dialogType.records.size,
+                dialogType.records.first().connection.name
             ),
             dismissText = stringResource(R.string.all_btn_cancel),
             confirmText = stringResource(R.string.local_dns_details_dialog_btn_delete),
-            onDismiss = onDismissDialogClick,
-            onConfirm = onDeleteSelectedConfirmClick
+            onDismiss = onDismiss,
+            onConfirm = { onEvent(LocalDnsContract.Event.OnDeleteSelectedLocalDnsRecordsConfirmed) }
         )
         LocalDnsDialogType.None -> Unit
     }
@@ -86,9 +72,7 @@ fun LocalDnsDialogs(
 
 @Composable
 private fun LocalDnsRecordFormDialog(
-    title: String,
-    confirmText: String,
-    draft: LocalDnsRecordDraft,
+    form: LocalDnsDialogType.RecordForm,
     onIpAddressChange: (String) -> Unit,
     onDomainChange: (String) -> Unit,
     onConfirmClick: () -> Unit,
@@ -96,15 +80,27 @@ private fun LocalDnsRecordFormDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(title) },
+        title = {
+            Text(
+                stringResource(
+                    if (form.original == null) {
+                        R.string.local_dns_add_dialog_title
+                    } else {
+                        R.string.local_dns_edit_dialog_title
+                    }
+                )
+            )
+        },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(
                     PiHoleControlTheme.dimens.padding.itemContent
                 )
             ) {
+                Text(stringResource(R.string.all_on_pi_hole, form.connection.name))
                 OutlinedTextField(
-                    value = draft.ipAddress,
+                    value = form.draft.ipAddress,
+                    enabled = !form.isSaving,
                     onValueChange = onIpAddressChange,
                     label = { Text(stringResource(R.string.local_dns_label_ip_address)) },
                     singleLine = true,
@@ -113,7 +109,8 @@ private fun LocalDnsRecordFormDialog(
                     )
                 )
                 OutlinedTextField(
-                    value = draft.domain,
+                    value = form.draft.domain,
+                    enabled = !form.isSaving,
                     onValueChange = onDomainChange,
                     label = { Text(stringResource(R.string.local_dns_label_domain)) },
                     singleLine = true,
@@ -121,14 +118,23 @@ private fun LocalDnsRecordFormDialog(
                         keyboardType = KeyboardType.Uri
                     )
                 )
+                form.problem?.let { ProblemText(it.asString()) }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = onConfirmClick,
-                enabled = draft.canConfirm
+                enabled = form.canConfirm
             ) {
-                Text(confirmText)
+                Text(
+                    stringResource(
+                        when {
+                            form.isSaving -> R.string.all_msg_saving
+                            form.original == null -> R.string.local_dns_add_dialog_btn_add
+                            else -> R.string.local_dns_edit_dialog_btn_update
+                        }
+                    )
+                )
             }
         },
         dismissButton = {
@@ -155,6 +161,10 @@ private fun LocalDnsRecordDetailsDialog(
                     PiHoleControlTheme.dimens.padding.itemContentSmall
                 )
             ) {
+                DetailText(
+                    label = stringResource(R.string.all_label_pi_hole),
+                    value = record.connection.name
+                )
                 DetailText(
                     label = stringResource(R.string.local_dns_label_domain),
                     value = record.domain

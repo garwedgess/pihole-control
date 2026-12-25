@@ -91,7 +91,7 @@ class ConnectionsViewModel @Inject constructor(
     private fun undoDeleteConnection(id: UUID, name: String) {
         viewModelScope.launch {
             unMarkConnectionForDeletionUseCase(id).onFailure {
-                Timber.e(it, "Failed to unmark connection $id : $name for deletion")
+                Timber.e(it, "Failed to unmark connection for deletion")
                 emitSideEffect(
                     ConnectionsContract.Effect.Snackbar.RestoreConnectionFailed(
                         id = id,
@@ -105,7 +105,7 @@ class ConnectionsViewModel @Inject constructor(
     private fun onDeleteConnectionConfirmed(name: String) {
         viewModelScope.launch {
             deleteConnectionMarkedForDeletionUseCase().onFailure {
-                Timber.e(it, "Failed to delete connection $name")
+                Timber.e(it, "Failed to delete connection")
                 emitSideEffect(
                     ConnectionsContract.Effect.Snackbar.DeleteConnectionFailed(
                         name = name
@@ -119,7 +119,7 @@ class ConnectionsViewModel @Inject constructor(
         viewModelScope.launch {
             markConnectionForDeletionUseCase(id)
                 .onFailure {
-                    Timber.e(it, "Failed to mark connection $id : $name for deletion")
+                    Timber.e(it, "Failed to mark connection for deletion")
                     emitSideEffect(
                         ConnectionsContract.Effect.Snackbar.DeleteConnectionFailed(name = name)
                     )
@@ -142,7 +142,7 @@ class ConnectionsViewModel @Inject constructor(
         viewModelScope.launch {
             setConnectionAsActiveUseCase(id)
                 .onFailure {
-                    Timber.e(it, "Failed to set connection as active: $id : $name")
+                    Timber.e(it, "Failed to set connection as active")
                     emitSideEffect(
                         ConnectionsContract.Effect.Snackbar.SetActiveConnectionFailed(
                             id = id,

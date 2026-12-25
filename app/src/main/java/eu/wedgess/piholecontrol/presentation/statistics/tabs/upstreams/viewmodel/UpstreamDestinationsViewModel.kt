@@ -9,6 +9,7 @@ import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.upstreams.UpstreamDestinationsContract
 import eu.wedgess.piholecontrol.utils.UiText
@@ -28,34 +29,25 @@ class UpstreamDestinationsViewModel @Inject constructor(
     private val selectedIndexFlow = MutableStateFlow(-1)
 
     val uiResult =
-        fetchUpstreamDestinationsUseCase()
-            .combine(selectedIndexFlow) { destinationsResult, selectedIndex ->
-                destinationsResult.getOrElse {
-                    return@combine UIResult.Error(
-                        ResultType.Error.WithTitleAndSubTitleAndRetry(
-                            title = UiText.StringResource(R.string.upstream_destinations_error),
-                            subTitle = UiText.DynamicString(it.message ?: "Unknown error"),
-                            onRetry = fetchUpstreamDestinationsUseCase::refresh
-                        )
+        fetchUpstreamDestinationsUseCase().combine(selectedIndexFlow) { destinations, selectedIndex ->
+            destinations.toUIResult(
+                errorTitle = UiText.StringResource(R.string.upstream_destinations_error),
+                onRetry = fetchUpstreamDestinationsUseCase::retry
+            ) { chartData ->
+                UIResult.Loaded(
+                    UpstreamDestinationsContract.UiState(
+                        donutChartDataCollection = DonutChartDataCollection(chartData),
+                        legendData = chartData.mapIndexed { index, destination ->
+                            LegendData(
+                                title = destination.title,
+                                subTitle = "${DecimalFormat("#.#").format(destination.percentage)}%",
+                                isSelected = selectedIndex == index
+                            )
+                        }
                     )
-                }.run {
-                    return@combine UIResult.Loaded(
-                        UpstreamDestinationsContract.UiState(
-                            donutChartDataCollection = DonutChartDataCollection(this),
-                            legendData = this.mapIndexed { index, serversChartData ->
-                                LegendData(
-                                    title = serversChartData.title,
-                                    subTitle = "${
-                                        DecimalFormat("#.#")
-                                            .format(serversChartData.percentage)
-                                    }%",
-                                    isSelected = selectedIndex == index
-                                )
-                            }
-                        )
-                    )
-                }
+                )
             }
+        }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5_000),

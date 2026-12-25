@@ -14,9 +14,7 @@ object GroupsMockHttpClient {
     private const val DIRECTORY = "groups"
 
     private val list = loadJson(DIRECTORY, "list.json")
-    private val add = loadJson(DIRECTORY, "add_success.json")
     private val unauthorizedErrorData = loadJson("", "api_401_error_v6.json")
-    private val notFoundErrorData = loadJson("", "api_404_error_v6.json")
 
     fun mockSuccessHttpClient(): HttpClient {
         val mockEngine = MockEngine { request ->
@@ -25,22 +23,6 @@ object GroupsMockHttpClient {
                     respond(
                         content = list,
                         status = HttpStatusCode.OK,
-                        headers = headersOf("Content-Type", "application/json")
-                    )
-                }
-
-                HttpMethod.Post -> {
-                    respond(
-                        content = add,
-                        status = HttpStatusCode.Created,
-                        headers = headersOf("Content-Type", "application/json")
-                    )
-                }
-
-                HttpMethod.Delete -> {
-                    respond(
-                        content = "",
-                        status = HttpStatusCode.NoContent,
                         headers = headersOf("Content-Type", "application/json")
                     )
                 }
@@ -66,22 +48,6 @@ object GroupsMockHttpClient {
                     respond(
                         content = unauthorizedErrorData,
                         status = HttpStatusCode.Unauthorized,
-                        headers = headersOf("Content-Type", "application/json")
-                    )
-                }
-
-                HttpMethod.Post -> {
-                    respond(
-                        content = notFoundErrorData,
-                        status = HttpStatusCode.NotFound,
-                        headers = headersOf("Content-Type", "application/json")
-                    )
-                }
-
-                HttpMethod.Delete -> {
-                    respond(
-                        content = unauthorizedErrorData,
-                        status = HttpStatusCode.NotFound,
                         headers = headersOf("Content-Type", "application/json")
                     )
                 }

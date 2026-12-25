@@ -2,88 +2,45 @@ package eu.wedgess.piholecontrol.data.mappers
 
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleQueryTypesResponseData
-import eu.wedgess.piholecontrol.data.model.responses.QueryTypeValueData
 import eu.wedgess.piholecontrol.domain.model.QueryTypeEntity
 import org.junit.Test
 
 class QueryTypeMapperTest {
 
     @Test
-    fun `GIVEN PiHoleQueryTypesResponseDataV6 WHEN toEntityList THEN maps to list of QueryTypeEntity correctly`() {
-        val responseV6 = PiHoleQueryTypesResponseData(
-            queryTypes = PiHoleQueryTypesResponseData.QueryTypes(
-                a = 10,
-                aaaa = 20,
-                any = 0,
-                srv = 30,
-                soa = 0,
-                ptr = 40,
-                txt = 0,
-                naptr = 50,
-                mx = 0,
-                ds = 60,
-                rrsig = 0,
-                dnskey = 70,
-                ns = 0,
-                other = 80,
-                svcb = 0,
-                https = 90
-            ),
-            took = 0.0
+    fun `each type that was asked for gets its share`() {
+        val counts = mapOf(
+            "A" to 10, "AAAA" to 20, "ANY" to 0, "SRV" to 30, "PTR" to 40, "NAPTR" to 50,
+            "DS" to 60, "DNSKEY" to 70, "OTHER" to 80, "SVCB" to 0, "HTTPS" to 90
         )
-        val expectedEntityList = listOf(
+
+        assertThat(PiHoleQueryTypesResponseData(counts).toEntityList()).containsExactly(
             QueryTypeEntity("A (IPv4)", 2.22f),
             QueryTypeEntity("AAAA (IPv6)", 4.44f),
             QueryTypeEntity("SRV", 6.66f),
             QueryTypeEntity("PTR", 8.88f),
             QueryTypeEntity("NAPTR", 11.11f),
             QueryTypeEntity("DS", 13.33f),
-            QueryTypeEntity("DNSKey", 15.55f),
+            QueryTypeEntity("DNSKEY", 15.55f),
             QueryTypeEntity("OTHER", 17.77f),
             QueryTypeEntity("HTTPS", 20.0f)
-        )
-
-        val actualEntityList = responseV6.toEntityList()
-
-        assertThat(actualEntityList).isEqualTo(expectedEntityList)
+        ).inOrder()
     }
 
     @Test
-    fun `GIVEN QueryTypeValueDataV6 WHEN toEntityV6 THEN maps to QueryTypeEntity correctly`() {
-        val queryTypeValueV6: QueryTypeValueData = "A (IPv4)" to 10f
-        val expectedEntity = QueryTypeEntity("A (IPv4)", 10f)
+    fun `a type that the app has never heard of keeps its share`() {
+        val counts = mapOf("A" to 1, "FUTURE" to 2, "TYPE257" to 1)
 
-        val actualEntity = queryTypeValueV6.toEntityV6()
-
-        assertThat(actualEntity).isEqualTo(expectedEntity)
+        assertThat(PiHoleQueryTypesResponseData(counts).toEntityList()).containsExactly(
+            QueryTypeEntity("A (IPv4)", 25f),
+            QueryTypeEntity("FUTURE", 50f),
+            QueryTypeEntity("CAA (TYPE257)", 25f)
+        ).inOrder()
     }
 
     @Test
-    fun `GIVEN PiHoleQueryTypesResponseDataV6 with empty data WHEN toEntityList THEN returns empty list`() {
-        val responseV6 = PiHoleQueryTypesResponseData(
-            queryTypes = PiHoleQueryTypesResponseData.QueryTypes(
-                a = 0,
-                aaaa = 0,
-                any = 0,
-                srv = 0,
-                soa = 0,
-                ptr = 0,
-                txt = 0,
-                naptr = 0,
-                mx = 0,
-                ds = 0,
-                rrsig = 0,
-                dnskey = 0,
-                ns = 0,
-                other = 0,
-                svcb = 0,
-                https = 0
-            ),
-            took = 0.0
-        )
-
-        val actualEntityList = responseV6.toEntityList()
-
-        assertThat(actualEntityList).isEmpty()
+    fun `without any query there is nothing to show`() {
+        assertThat(PiHoleQueryTypesResponseData(mapOf("A" to 0, "HTTPS" to 0)).toEntityList()).isEmpty()
+        assertThat(PiHoleQueryTypesResponseData(emptyMap()).toEntityList()).isEmpty()
     }
 }

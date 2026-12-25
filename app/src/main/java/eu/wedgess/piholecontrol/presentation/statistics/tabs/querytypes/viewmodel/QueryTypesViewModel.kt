@@ -9,6 +9,7 @@ import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.querytypes.QueryTypesContract
 import eu.wedgess.piholecontrol.utils.UiText
@@ -28,26 +29,18 @@ class QueryTypesViewModel @Inject constructor(
     private val selectedIndexFlow = MutableStateFlow(-1)
 
     val uiResult =
-        fetchQueryTypesUseCase().combine(selectedIndexFlow) { queryTypesResult, selectedIndex ->
-            queryTypesResult.getOrElse {
-                return@combine UIResult.Error(
-                    ResultType.Error.WithTitleAndSubTitleAndRetry(
-                        title = UiText.StringResource(R.string.query_types_error),
-                        subTitle = UiText.DynamicString(it.message ?: "Unknown error"),
-                        onRetry = fetchQueryTypesUseCase::refresh
-                    )
-                )
-            }.run {
-                return@combine UIResult.Loaded(
+        fetchQueryTypesUseCase().combine(selectedIndexFlow) { queryTypes, selectedIndex ->
+            queryTypes.toUIResult(
+                errorTitle = UiText.StringResource(R.string.query_types_error),
+                onRetry = fetchQueryTypesUseCase::retry
+            ) { chartData ->
+                UIResult.Loaded(
                     QueryTypesContract.UiState(
-                        donutChartDataCollection = DonutChartDataCollection(this),
-                        legendData = this.mapIndexed { index, queryTypeChartData ->
+                        donutChartDataCollection = DonutChartDataCollection(chartData),
+                        legendData = chartData.mapIndexed { index, queryType ->
                             LegendData(
-                                title = queryTypeChartData.title,
-                                subTitle = "${
-                                    DecimalFormat("#.#")
-                                        .format(queryTypeChartData.percentage)
-                                }%",
+                                title = queryType.title,
+                                subTitle = "${DecimalFormat("#.#").format(queryType.percentage)}%",
                                 isSelected = selectedIndex == index
                             )
                         }

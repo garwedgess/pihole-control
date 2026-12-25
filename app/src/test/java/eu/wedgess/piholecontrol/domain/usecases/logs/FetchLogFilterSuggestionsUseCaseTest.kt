@@ -10,9 +10,12 @@ import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
+import java.util.UUID
 
 class FetchLogFilterSuggestionsUseCaseTest {
 
@@ -76,5 +79,22 @@ class FetchLogFilterSuggestionsUseCaseTest {
             assertThat(awaitItem()).isEqualTo(expectedError)
             awaitComplete()
         }
+    }
+
+    @Test
+    fun `invoke - takes the suggestions of the previous Pi-hole away before the new one answers`() = runTest {
+        val first = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val second = ConnectionEntity.default.copy(id = UUID.randomUUID())
+        val answerOfSecond = Result.failure<LogFilterSuggestionsEntity>(Exception("second"))
+        coEvery { observeActiveUser() } returns
+            flowOf(Result.success(first), Result.success(first.copy(name = "Renamed")), Result.success(second))
+        coEvery { logsRepository.fetchLogFilterSuggestions(any()) } answers {
+            Result.failure(Exception(if (firstArg<ConnectionEntity>().id == second.id) "second" else "first"))
+        }
+
+        val answers = target().toList().map { it?.exceptionOrNull()?.message }
+
+        assertThat(answers.takeLast(2)).containsExactly(null, answerOfSecond.exceptionOrNull()?.message).inOrder()
+        assertThat(answers.dropLast(2)).doesNotContain(null)
     }
 }

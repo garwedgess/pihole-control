@@ -5,9 +5,12 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.usecases.filters.FetchFilterRulesUseCase
+import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toInfo
@@ -28,6 +31,8 @@ import org.junit.Test
 
 @ExperimentalCoroutinesApi
 class FilterTabViewModelTest {
+
+    private val connection = ConnectionEntity.default
 
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
@@ -70,6 +75,7 @@ class FilterTabViewModelTest {
             // Given
             val filterRules = listOf(
                 FilterRuleEntity(
+                    connection = connection,
                     id = 1,
                     enabled = true,
                     comment = null,
@@ -80,11 +86,7 @@ class FilterTabViewModelTest {
                     type = FilterRuleTypeEntity.ALLOW
                 )
             )
-            coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(
-                Result.success(
-                    filterRules
-                )
-            )
+            coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(refreshed(filterRules))
 
             // When
             viewModel = FilterTabViewModel(
@@ -107,11 +109,7 @@ class FilterTabViewModelTest {
         runTest {
             // Given
             val exception = Exception("Test Exception")
-            coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(
-                Result.failure(
-                    exception
-                )
-            )
+            coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(notRefreshed(exception))
 
             // When
             viewModel = FilterTabViewModel(
@@ -129,9 +127,7 @@ class FilterTabViewModelTest {
                     UiText.StringResource(R.string.filter_rules_fetch_error)
                 )
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).subTitle)
-                    .isEqualTo(
-                        UiText.DynamicString(exception.message ?: "Unknown error")
-                    )
+                    .isEqualTo(UiText.StringResource(R.string.refresh_failure_unknown))
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -140,6 +136,7 @@ class FilterTabViewModelTest {
     fun `WHEN OnSearchQueryChanged event is received THEN searchQuery should be updated`() =
         runTest {
             val expectedResult = FilterRuleEntity(
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -149,11 +146,11 @@ class FilterTabViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.ALLOW
             )
-            coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(
-                Result.success(
-                    listOf(expectedResult)
+            coEvery {
+                fetchFilterRulesUseCase(
+                    FilterRuleTypeEntity.ALLOW
                 )
-            )
+            } returns flowOf(refreshed(listOf(expectedResult)))
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
                 FilterTab.AllowList
@@ -180,9 +177,7 @@ class FilterTabViewModelTest {
         runTest {
             // Given
             val rulesException = Exception("Rules Test Exception")
-            coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(
-                Result.failure(rulesException)
-            )
+            coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(notRefreshed(rulesException))
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
                 FilterTab.AllowList
@@ -201,6 +196,7 @@ class FilterTabViewModelTest {
         runTest {
             // Given
             val allowRule = FilterRuleEntity(
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -212,9 +208,11 @@ class FilterTabViewModelTest {
             )
             val regexRule = allowRule.copy(type = FilterRuleTypeEntity.REGEX_ALLOW)
 
-            coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(
-                Result.success(listOf(allowRule, regexRule))
-            )
+            coEvery {
+                fetchFilterRulesUseCase(
+                    FilterRuleTypeEntity.ALLOW
+                )
+            } returns flowOf(refreshed(listOf(allowRule, regexRule)))
 
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
@@ -244,6 +242,7 @@ class FilterTabViewModelTest {
             // Given
             val rules = listOf(
                 FilterRuleEntity(
+                    connection = connection,
                     id = 1,
                     enabled = true,
                     comment = null,
@@ -255,9 +254,7 @@ class FilterTabViewModelTest {
                 )
             )
 
-            coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(
-                Result.success(rules)
-            )
+            coEvery { fetchFilterRulesUseCase(FilterRuleTypeEntity.ALLOW) } returns flowOf(refreshed(rules))
 
             viewModel = FilterTabViewModel(
                 fetchFilterRulesUseCase,
@@ -274,7 +271,7 @@ class FilterTabViewModelTest {
                 assertThat((result as UIResult.Empty).emptyType)
                     .isInstanceOf(ResultType.Empty.WithTitle::class.java)
                 assertThat((result.emptyType as ResultType.Empty.WithTitle).title)
-                    .isEqualTo(UiText.DynamicString("No rules found"))
+                    .isEqualTo(UiText.StringResource(R.string.filters_empty_rules_title))
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -291,6 +288,6 @@ class FilterTabViewModelTest {
         viewModel.onEvent(FilterTabContract.Event.OnRefresh)
 
         // Then
-        coVerify { fetchFilterRulesUseCase.refreshRules() }
+        coVerify { fetchFilterRulesUseCase.refresh() }
     }
 }

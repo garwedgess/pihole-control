@@ -1,0 +1,91 @@
+Batch C: journeys on a real Pi-hole
+===================================
+Android 15 (API 35) emulator, release APKs, two disposable Pi-holes with the same rules: A = Living-room, B = Office.
+Each step is followed by the rules both servers really hold: (rule, on/off, comment). Names, passwords and rules are made up.
+
+###### BEFORE: release APK of 1b1e6cd, SHA-256 da37e90026cfc6f46994ac125d9be01c39e411d08c7f4967a6f3dec5b238f619
+"disable" failed with "Failed to update filter rule" (PHC-069, idle connection). "delete" removed the similar rule and
+said "Filter rule removed" (PHC-004, picture rule-plus-before.png).
+
+form ['Living-room', '172.22.0.2', '/api', '80', '•••••••••••']
+ -> ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries']
+['Allow List', 'Allow List', 'Deny List', 'Deny List', 'Deny Regex', '2026-12-23 17:46:24', '^ad[0-9] \\.x$', 'Deny Regex', '2026-12-23 17:46:24', '^ad[0-9]+\\.x$', 'Living-room', '172.22.0.2', 'More options', 'Home']
+start                              A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+disable ^ad[0-9]+\.x$              A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+['Delete rule', 'Delete the rule for ^ad[0-9]+\\.x$ from your Pi-hole? This cannot be undone.', 'Delete rule']
+delete ^ad[0-9]+\.x$               A [('^ad[0-9]+\\.x$', 'on', None)]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+
+###### AFTER: release APK, SHA-256 df423885354dc99591fdd2375512c6ca6a7f0aae2bfffbbfcf8497c7060ad1b3
+
+form ['Living-room', '172.22.0.2', '/api', '80', '•••••••••••']
+ -> ['Total Queries', 'Total Queries', '(Clients: 0)', '0', 'Blocked Queries']
+start                              A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+disable ^ad[0-9]+\.x$              A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'OFF', None)]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+enable ^ad[0-9]+\.x$               A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+   fields ['^ad[0-9]+\\.x$', 'Default', '']
+comment on ^ad[0-9]+\.x$           A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', 'new comment')]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+rename to ^ad[0-9]+\.y$            A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.y$', 'on', 'new comment')]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+   asks: ['Delete the rule for ^ad[0-9]+\\.y$ from your Pi-hole? This cannot be undone.']
+cancel deletion of ^ad[0-9]+\.y$   A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.y$', 'on', 'new comment')]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+   asks: ['Delete the rule for ^ad[0-9]+\\.y$ from your Pi-hole? This cannot be undone.']
+delete ^ad[0-9]+\.y$               A [('^ad[0-9] \\.x$', 'on', None)]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+disable the rule with everything   A [('^(ads?|t+)[0-9]{1,3}/a?b#x&y=z%2B .*$', 'OFF', None), ('^ad[0-9] \\.x$', 'on', None)]
+                                   B [('^(ads?|t+)[0-9]{1,3}/a?b#x&y=z%2B .*$', 'on', None), ('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+   asks: ['Delete the rule for ^(ads?|t+)[0-9]{1,3}/a?b#x&y=z%2B .*$ from your Pi-hole? This cannot be undone.']
+delete it                          A [('^ad[0-9] \\.x$', 'on', None)]
+                                   B [('^(ads?|t+)[0-9]{1,3}/a?b#x&y=z%2B .*$', 'on', None), ('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+rename to an invalid regex         A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+                                   B [('^(ads?|t+)[0-9]{1,3}/a?b#x&y=z%2B .*$', 'on', None), ('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+delete a rule that is gone         A [('^ad[0-9] \\.x$', 'on', None)]
+                                   B [('^(ads?|t+)[0-9]{1,3}/a?b#x&y=z%2B .*$', 'on', None), ('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+
+###### AFTER, second journey: form, second Pi-hole, expired session, unconfirmed change
+B is reached through a proxy that can drop an answer after the server has made the change.
+Retry read the state first: the timer of B went on from 267 to 261 seconds, and one POST was sent in all.
+
+switcher ['Office']
+add ^new+(a|b)?%2B$ on A           A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None), ('^new+(a|b)?%2B$', 'on', None)]
+                                   B [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None)]
+   frames drawn in 5 s by the open form: ['11']
+['Allow List', 'Allow List', 'Deny List', 'Deny List', 'Deny Regex', '2026-12-23 17:59:51', '^ad[0-9] \\.x$', 'Deny Regex', '2026-12-23 17:59:51', '^ad[0-9]+\\.x$', 'Office', '172.22.0.1']
+delete on B after its session ended A [('^ad[0-9] \\.x$', 'on', None), ('^ad[0-9]+\\.x$', 'on', None), ('^new+(a|b)?%2B$', 'on', None)]
+                                   B [('^ad[0-9] \\.x$', 'on', None)]
+   [('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', 401), ('DELETE', '/api/domains/deny/regex/%5Ead%5B0-9%5D%2B%5C.x%24', 204)]
+['User Interface', 'Theme', 'Theme', 'Dark', 'Dynamic Colors', 'Dynamic Colors', 'App Settings', 'Connections', 'Connections', 'Office', 'Data Refresh Interval', 'Data Refresh Interval', '5 seconds', 'Multi-status Change', 'Multi-status Change', 'Apply status changes to all connections', 'Back', 'Settings']
+2 switches
+['Disable', '30 seconds', '1 minute', '2 minutes', '5 minutes', 'Indefinitely', 'Custom', 'Choose how long blocking stays off.', 'Applies to: Living-room, Office', 'Cancel', 'Confirm']
+   dialog ['Not changed everywhere', 'Living-room', 'Blocking is off.', 'Office', 'No confirmation. The change may have been made.', 'Close', 'Retry these']
+   A ('disabled', 292) B ('disabled', 292)
+   B before retry ('disabled', 267) after ('disabled', 261)
+   sent to B: [('POST', '{\n    "blocking": false,\n    "timer": 300\n}', 200)]
+   ['Total Queries', 'Total Queries', '(Clients: 0)', '0']
+
+The script then hung in its own evaluation of the log and was interrupted; no step of the app was affected. The log was
+read separately afterwards:
+
+pid 13041 log lines 20576 of the app 389
+   marker-pw app: 0 all: 0
+   172.22.0. app: 0 all: 0
+   ad[0-9] app: 0 all: 0
+   new+ app: 0 all: 0
+   new%2B app: 0 all: 0
+   ad%5B0 app: 0 all: 0
+   Living-room app: 0 all: 0
+   Office app: 0 all: 0
+   sid app: 1 all: 225
+   X-FTL app: 0 all: 0
+crashes 0
+"sid" is the "sid=" of Android's own service manager and "sidecar" in a library name, not a session.
+
+###### Instrumented tests, debug APK
+OK (4 tests)

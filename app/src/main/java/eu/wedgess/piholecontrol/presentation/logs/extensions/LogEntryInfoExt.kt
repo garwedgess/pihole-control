@@ -4,12 +4,13 @@ import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
 
 fun PiHoleLogsEntity.toInfo() = LogEntryInfo(
+    connection = this.connection,
     timestamp = this.timestamp,
     client = this.client,
     domain = this.domain,
     id = this.id,
     queryType = this.queryType,
-    status = this.status,
+    reportedStatus = this.reportedStatus,
     dnssec = this.dnssec,
     replyType = this.replyType,
     replyTime = this.replyTime,

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,12 +30,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.settings.view.components.ConnectionInfoContent
 import eu.wedgess.piholecontrol.presentation.theme.LightTotalQueriesBackground
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+import io.ktor.http.URLProtocol
 
 @Composable
 fun ConnectionListItem(
@@ -88,10 +92,23 @@ fun ConnectionListItem(
                     .padding(start = PiHoleControlTheme.dimens.padding.itemContent)
                     .weight(PiHoleControlTheme.dimens.weight.full)
             ) {
-                Text(
-                    text = "${connectionInfo.protocol.name}://${connectionInfo.host}:${connectionInfo.port}",
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(PiHoleControlTheme.dimens.padding.itemContent)
+                ) {
+                    Text(
+                        text = "${connectionInfo.protocol.name}://${connectionInfo.hostInUrl}:${connectionInfo.port}",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(PiHoleControlTheme.dimens.weight.full, fill = false)
+                    )
+                    if (connectionInfo.protocol == URLProtocol.HTTP) {
+                        Icon(
+                            modifier = Modifier.size(18.dp),
+                            imageVector = Icons.Default.LockOpen,
+                            contentDescription = stringResource(R.string.connection_list_not_encrypted)
+                        )
+                    }
+                }
                 Text(
                     text = connectionInfo.name,
                     style = MaterialTheme.typography.bodyMedium,

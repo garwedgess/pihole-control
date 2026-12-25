@@ -80,7 +80,7 @@ fun MainAppBar(
                                 modifier = Modifier.graphicsLayer { alpha = normalAlpha },
                                 currentConnection = this,
                                 connections = appBarState.connections ?: emptyList(),
-                                adBlockingEnabled = appBarState.adBlockingEnabled,
+                                blocking = appBarState.blocking,
                                 onStatusClick = { onStatusClick?.invoke() },
                                 onConnectionClick = { onConnectionClick?.invoke(it) }
                             )
@@ -98,7 +98,7 @@ fun MainAppBar(
                             .graphicsLayer {
                                 scaleX = SEARCH_COLLAPSED_SCALE +
                                     (1f - SEARCH_COLLAPSED_SCALE) * searchAlpha
-                                transformOrigin = TransformOrigin(0f, 0.5f)
+                                transformOrigin = TransformOrigin(0f, SEARCH_TRANSFORM_ORIGIN_Y)
                             }
                     ) {
                         (appBarState as? AppBarState.Search)?.searchContent?.invoke()
@@ -164,6 +164,7 @@ fun MainAppBar(
 
 private const val MIN_VISIBLE_ALPHA = 0.01f
 private const val SEARCH_COLLAPSED_SCALE = 0.92f
+private const val SEARCH_TRANSFORM_ORIGIN_Y = 0.5f
 
 @Composable
 private fun AppBarOverflowAction(
@@ -237,7 +238,6 @@ private class MainAppBarPreviewParameterProvider : PreviewParameterProvider<AppB
         AppBarState.Normal(
             title = UiText.StringResource(R.string.nav_title_filters),
             currentConnection = ConnectionEntity.default,
-            adBlockingEnabled = true,
             showNavigateBackIcon = false,
             connections = listOf(ConnectionEntity.default),
             actions = {
@@ -255,7 +255,6 @@ private class MainAppBarPreviewParameterProvider : PreviewParameterProvider<AppB
         AppBarState.Normal(
             title = UiText.StringResource(R.string.nav_title_filters),
             currentConnection = ConnectionEntity.default,
-            adBlockingEnabled = false,
             showNavigateBackIcon = false,
             connections = listOf(ConnectionEntity.default),
             actions = {

@@ -1,0 +1,6 @@
+-- "Trust All Certificates" is gone. TrustAllCerts now says that a connection which had it on still has to be checked:
+-- the app does that without sending anything, which a schema migration cannot wait for. Over HTTP it had no effect.
+ALTER TABLE Connection ADD COLUMN CertificatePolicy INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE Connection ADD COLUMN CertificateFingerprint TEXT;
+
+UPDATE Connection SET TrustAllCerts = 0 WHERE Protocol != 'https';
