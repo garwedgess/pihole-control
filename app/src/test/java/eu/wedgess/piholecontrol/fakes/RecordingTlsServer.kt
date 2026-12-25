@@ -43,8 +43,10 @@ class RecordingTlsServer(certificate: HeldCertificate, vararg intermediates: Hel
 
     val port: Int get() = listener.localPort
 
+    private val acceptor: Thread
+
     init {
-        thread(isDaemon = true) {
+        acceptor = thread(isDaemon = true) {
             while (!listener.isClosed) {
                 val socket = runCatching { listener.accept() }.getOrNull() ?: break
                 // Closed by the thread that accepts, so that no accept is waiting that could still let one more in.
@@ -119,8 +121,11 @@ class RecordingTlsServer(certificate: HeldCertificate, vararg intermediates: Hel
         return "HTTP/1.1 $status\r\nContent-Length: 2\r\nConnection: $connection\r\n\r\n{}"
     }
 
+    /** Once this returns, nobody can connect any more. */
     override fun close() {
         listener.close()
+        // A socket that a thread is still waiting on can accept one more connection after it was closed.
+        acceptor.join(PATIENCE_MILLIS.toLong())
         synchronized(sockets) { sockets.forEach { runCatching { it.close() } } }
     }
 
