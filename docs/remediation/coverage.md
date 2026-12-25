@@ -231,3 +231,33 @@ None are known. `QueriesOverTimeMapperTest` expected milliseconds (PHC-010) and 
 | Networking and sessions | 96.4% (616 of 639) | 92.0% (263 of 286) |
 | Repositories and data | 90.4% (1,219 of 1,348) | 88.4% (418 of 473) |
 | Everything else | 45.7% (1,044 of 2,285) | 47.7% (270 of 566) |
+
+## After PA-2/3 AT-1
+
+1,054 unit tests, run afresh. No exclusion or minimum changed, and `build-logic` is as it was at `23ddf77`.
+
+| Scope | Line | Branch | Lines since `23ddf77` | Branches since `23ddf77` |
+|---|---|---|---|---|
+| **Eligible** | **78.1%** (5,066 of 6,487) | **79.6%** (2,028 of 2,547) | −106 | −29 |
+| Domain | 98.8% (914 of 925) | 92.7% (416 of 449) | +9 | −4 |
+| ViewModels | 96.7% (1,334 of 1,379) | 84.4% (655 of 776) | −26 | −22 |
+| Networking and sessions | 96.8% (597 of 617) | 92.6% (261 of 282) | −22 | −4 |
+| Repositories and data | 91.1% (1,195 of 1,312) | 89.0% (419 of 471) | −36 | −2 |
+| Everything else | 45.5% (1,026 of 2,254) | 48.7% (277 of 569) | −31 | +3 |
+
+Fewer lines are covered in absolute terms because there are fewer lines: unused code was removed, duplicated code was
+merged, and two calculations the app did for itself now come from the Pi-hole. Every percentage is level or higher.
+
+### Class inventory
+
+The eligible report has 1,348 classes, against 1,345 before. The minimum stays at 1,325.
+
+- 13 gone: four coroutine classes of `StatisticsApiServiceImpl` that were renamed, `TopClientData`, `TopQueryData`,
+  `PiHoleApiResultKt`, two sort comparators of the old share calculation, `ColorExtKt`, and the old locations of
+  `PiHoleAppInfo` (two classes) and `LogEntryStatus`.
+- 16 new: the four renamed coroutine classes, `QueryShareKt`, two sort comparators in the mappers, the new locations of
+  `PiHoleAppInfo` and `LogEntryStatus`, `LogEntryStatusLabelKt` (two classes), and four classes `SplashActivity` gained.
+
+Every application class with code that the debug build compiled (1,814) is in the raw report. The comparison has to be
+made against the current compiler output: a build directory that has been used before also holds classes of deleted
+code.
