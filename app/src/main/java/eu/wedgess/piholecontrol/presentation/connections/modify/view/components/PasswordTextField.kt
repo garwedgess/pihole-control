@@ -16,13 +16,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
@@ -43,7 +48,9 @@ fun PasswordTextField(
     val keyboardController = LocalSoftwareKeyboardController.current
 
     OutlinedTextField(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentType = ContentType.Password },
         label = { Text(text = label) },
         leadingIcon = leadingIcon,
         value = value,
@@ -68,7 +75,9 @@ fun PasswordTextField(
             IconButton(onClick = { onVisibilityChanged(!inputVisible) }) {
                 Icon(
                     imageVector = image,
-                    contentDescription = if (inputVisible) "Hide" else "Show"
+                    contentDescription = stringResource(
+                        if (inputVisible) R.string.password_btn_hide else R.string.password_btn_show
+                    )
                 )
             }
         },

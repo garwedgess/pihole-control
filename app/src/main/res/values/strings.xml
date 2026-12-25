@@ -468,11 +468,11 @@
     <string name="certificate_loading_message">Reading the certificate…</string>
     <string name="certificate_dialog_title">Certificate</string>
     <string name="certificate_dialog_untrusted">Android does not know who issued this certificate. The certificate that a Pi-hole makes itself is like this.</string>
-    <string name="certificate_dialog_wrong_name">The certificate is for another name than this address. A Pi-hole\'s own certificate names pi.hole, never an IP address.</string>
+    <string name="certificate_dialog_wrong_name">The certificate is for another name than this address. A Pi-hole\'s own certificate names pi.hole, never an IP address. If you approve it, exactly this certificate is accepted here, whatever name it carries.</string>
     <string name="certificate_dialog_accepted_anyway">Android accepts this certificate already. Trusting it here accepts no other one, also not its renewal.</string>
     <string name="certificate_dialog_replaced">This is not the certificate you approved. A Pi-hole makes itself a new one from time to time, which may be why. Approved before:</string>
     <string name="certificate_dialog_shown_now">Shown now:</string>
-    <string name="certificate_dialog_compare">Compare these numbers on the Pi-hole itself, with:\nopenssl x509 -in /etc/pihole/tls.pem -noout -fingerprint -sha256\nWithout this, you could be approving somebody else\'s certificate.</string>
+    <string name="certificate_dialog_compare">Compare these numbers with the certificate of the server that answers at this address. When nothing is in front of the Pi-hole, run this on it:\nopenssl x509 -in /etc/pihole/tls.pem -noout -fingerprint -sha256\nBehind a reverse proxy, check the proxy\'s certificate instead. Without this check, you could be approving somebody else\'s certificate.</string>
     <string name="certificate_detail_subject">Issued to: %1$s</string>
     <string name="certificate_detail_issuer">Issued by: %1$s</string>
     <string name="certificate_detail_validity">Valid from %1$s to %2$s</string>
@@ -486,4 +486,6 @@
     <string name="certificate_failure_review_required">The certificate has to be checked before anything is sent. Open the connection and check the certificate.</string>
     <string name="blocking_certificate_needed">Check certificate</string>
     <string name="blocking_certificate_message">Nothing is sent to %1$s until its certificate has been checked.</string>
+    <string name="password_btn_show">Show password</string>
+    <string name="password_btn_hide">Hide password</string>
 </resources>

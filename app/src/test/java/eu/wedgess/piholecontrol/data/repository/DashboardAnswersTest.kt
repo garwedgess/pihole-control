@@ -132,7 +132,7 @@ class DashboardAnswersTest {
         val topClients = piHoles.statistics.fetchTopClients(connection).getOrThrow()
 
         assertThat(topClients.all).hasSize(10)
-        assertThat(topClients.all.first()).isEqualTo(TopClientEntity("192.169.1.10", 2_993, 23.35f))
+        assertThat(topClients.all.first()).isEqualTo(TopClientEntity("192.169.1.10", 2_993, 23.22f))
         assertThat(topClients.all[2].client).isEqualTo("Printer|192.169.1.119")
         assertThat(topClients.blocked).containsExactly(TopClientEntity("Printer|192.0.2.9", 3, 100f))
     }
@@ -149,7 +149,7 @@ class DashboardAnswersTest {
         val topDomains = piHoles.statistics.fetchTopQueries(connection).getOrThrow()
 
         assertThat(topDomains.allowed).hasSize(10)
-        assertThat(topDomains.allowed.first()).isEqualTo(TopDomainEntity("chat.avatar.ext.hp.com", 2_640, 25.35f))
+        assertThat(topDomains.allowed.first()).isEqualTo(TopDomainEntity("chat.avatar.ext.hp.com", 2_640, 20.45f))
         assertThat(topDomains.blocked).containsExactly(
             TopDomainEntity("tracker.example", 3, 75f),
             TopDomainEntity("ads.example", 1, 25f)

@@ -261,14 +261,14 @@ class CertificateTrustOverTlsTest {
     @Test
     fun `a certificate that expires is not used any more, on an open connection or a resumed session`() {
         listOf(false, true).forEach { closes ->
-            val certificate = TestCertificates.server(validUntil = 3.seconds)
+            val certificate = TestCertificates.server(validUntil = SHORT_LIFE)
             val server = server(certificate)
             server.closesAfterAnswer = closes
             val connection = connection(server, approved(certificate))
             assertAccepted(connection, server)
             val before = server.received()
 
-            Thread.sleep(4_000)
+            certificate.awaitExpiry()
 
             assertThat(signIn(connection).exceptionOrNull()?.toCertificateProblem())
                 .isEqualTo(CertificateProblem.Expired)
@@ -335,13 +335,13 @@ class CertificateTrustOverTlsTest {
 
     @Test
     fun `a certificate that expires is not used on a connection that is still open`() {
-        val certificate = TestCertificates.server(validUntil = 3.seconds)
+        val certificate = TestCertificates.server(validUntil = SHORT_LIFE)
         val server = server(certificate)
         val connection = connection(server, approved(certificate))
         assertThat(clients.clientFor(connection).read(connection).getOrThrow()).isEqualTo(200)
         val before = server.received()
 
-        Thread.sleep(4_000)
+        certificate.awaitExpiry()
 
         val failure = clients.clientFor(connection).read(connection).exceptionOrNull()
         assertThat(failure?.toCertificateProblem()).isEqualTo(CertificateProblem.Expired)
@@ -424,5 +424,17 @@ class CertificateTrustOverTlsTest {
         val inspection = inspector.inspect("127.0.0.1", server.port)
 
         assertThat(inspection.isFailure).isTrue()
+    }
+
+    /** Certificates are checked against the real clock, so this is a wait that virtual time cannot replace. */
+    private fun HeldCertificate.awaitExpiry() {
+        val untilExpiredMillis = certificate.notAfter.time - System.currentTimeMillis()
+        Thread.sleep(untilExpiredMillis.coerceAtLeast(0) + EXPIRY_MARGIN_MILLIS)
+    }
+
+    private companion object {
+        /** Long enough for the requests that come before the expiry, also on a busy machine. */
+        val SHORT_LIFE = 15.seconds
+        const val EXPIRY_MARGIN_MILLIS = 1_000L
     }
 }

@@ -1,11 +1,11 @@
 package eu.wedgess.piholecontrol.presentation.logs.view.components
 
-import eu.wedgess.piholecontrol.presentation.logs.extensions.label
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import eu.wedgess.piholecontrol.presentation.common.components.RadioGroup
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
-import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
+import eu.wedgess.piholecontrol.presentation.logs.extensions.label
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
 @Composable

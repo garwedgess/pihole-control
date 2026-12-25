@@ -20,6 +20,7 @@ import eu.wedgess.piholecontrol.domain.model.BlockingChange
 import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
+import eu.wedgess.piholecontrol.domain.model.PiHoleAppInfo
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
 import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
@@ -31,7 +32,6 @@ import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUs
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
 import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
-import eu.wedgess.piholecontrol.domain.model.PiHoleAppInfo
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.AppDialogs
 import eu.wedgess.piholecontrol.presentation.app.viewmodel.AppViewModel
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme

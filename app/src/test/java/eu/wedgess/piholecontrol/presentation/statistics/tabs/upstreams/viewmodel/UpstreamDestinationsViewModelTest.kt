@@ -4,6 +4,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.UpstreamDestinationEntity
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchUpstreamDestinationsUseCase
 import eu.wedgess.piholecontrol.fakes.notRefreshed
 import eu.wedgess.piholecontrol.fakes.refreshed
@@ -11,7 +12,6 @@ import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
-import eu.wedgess.piholecontrol.domain.model.UpstreamDestinationEntity
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.upstreams.UpstreamDestinationsContract
 import eu.wedgess.piholecontrol.utils.UiText
 import io.mockk.MockKAnnotations

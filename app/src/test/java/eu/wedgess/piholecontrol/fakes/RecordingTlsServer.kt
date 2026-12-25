@@ -47,6 +47,9 @@ class RecordingTlsServer(certificate: HeldCertificate, vararg intermediates: Hel
         thread(isDaemon = true) {
             while (!listener.isClosed) {
                 val socket = runCatching { listener.accept() }.getOrNull() ?: break
+                // Closed by the thread that accepts, so that no accept is waiting that could still let one more in.
+                // And before the handshake ends for the client, so that its next connection finds nobody.
+                if (stopsListeningAfterHandshake) listener.close()
                 synchronized(sockets) {
                     sockets += socket
                     handlers += thread(isDaemon = true) { runCatching { serve(socket) } }
@@ -85,8 +88,6 @@ class RecordingTlsServer(certificate: HeldCertificate, vararg intermediates: Hel
         ) as SSLSocket
         tls.useClientMode = false
         tls.use {
-            // Before the handshake ends for the client, so that its next connection finds nobody.
-            if (stopsListeningAfterHandshake) listener.close()
             tls.startHandshake()
             val input = tls.inputStream
             val buffer = ByteArray(4096)

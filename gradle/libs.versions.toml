@@ -84,7 +84,6 @@ protobuf-javalite = { group = "com.google.protobuf", name = "protobuf-javalite",
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktorClient" }
-ktor-client-android = { group = "io.ktor", name = "ktor-client-android", version.ref = "ktorClient" }
 ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktorClient" }
 ktor-client-serialization = { group = "io.ktor", name = "ktor-client-serialization", version.ref = "ktorClient" }
 ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-content-negotiation", version.ref = "ktorClient" }
@@ -106,7 +105,7 @@ spotless-plugin-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradl
 [bundles]
 vico = ["vicoCompose", "vicoM3"]
 sqldelight = ["sqldelight-android-driver", "sqldelight-coroutines-extensions", "sqldelight-primitive-adapters"]
-ktor = ["ktor-client-core", "ktor-client-android", "ktor-client-serialization", "ktor-client-content-negotiation", "ktor-serialization-kotlinx-json", "ktor-client-okhttp", "ktor-client-auth"]
+ktor = ["ktor-client-core", "ktor-client-serialization", "ktor-client-content-negotiation", "ktor-serialization-kotlinx-json", "ktor-client-okhttp", "ktor-client-auth"]
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

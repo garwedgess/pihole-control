@@ -7,6 +7,7 @@ import eu.wedgess.piholecontrol.MainDispatcherRule
 import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
+import eu.wedgess.piholecontrol.domain.model.PiHoleAppInfo
 import eu.wedgess.piholecontrol.domain.model.Refreshed
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
 import eu.wedgess.piholecontrol.domain.usecases.app.ChangeBlockingUseCase
@@ -18,7 +19,6 @@ import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.app.AppContract
 import eu.wedgess.piholecontrol.presentation.app.model.AppBarState
 import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
-import eu.wedgess.piholecontrol.domain.model.PiHoleAppInfo
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify

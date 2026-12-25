@@ -1,11 +1,11 @@
 package eu.wedgess.piholecontrol.presentation.app
 
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.PiHoleAppInfo
 import eu.wedgess.piholecontrol.presentation.app.model.AppBarState
 import eu.wedgess.piholecontrol.presentation.app.model.AppDialogType
 import eu.wedgess.piholecontrol.presentation.app.model.DisableDurationChoice
 import eu.wedgess.piholecontrol.presentation.app.model.NetworkStatusUiState
-import eu.wedgess.piholecontrol.domain.model.PiHoleAppInfo
 import eu.wedgess.piholecontrol.utils.UiText
 
 interface AppContract {

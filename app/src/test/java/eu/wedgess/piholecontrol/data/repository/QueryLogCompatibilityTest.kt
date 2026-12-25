@@ -8,11 +8,11 @@ import eu.wedgess.piholecontrol.domain.model.LogAnswerCategoryEntity.ALLOW
 import eu.wedgess.piholecontrol.domain.model.LogAnswerCategoryEntity.BLOCK
 import eu.wedgess.piholecontrol.domain.model.LogAnswerCategoryEntity.CACHE
 import eu.wedgess.piholecontrol.domain.model.LogAnswerCategoryEntity.UNKNOWN
+import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import eu.wedgess.piholecontrol.domain.model.QueryLog
 import eu.wedgess.piholecontrol.fakes.FakePiHole.Companion.json
 import eu.wedgess.piholecontrol.fakes.TwoPiHoles
-import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test

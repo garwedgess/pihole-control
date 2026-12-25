@@ -11,7 +11,7 @@ import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import io.ktor.client.request.parameter
 import kotlinx.coroutines.async
-import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.coroutineScope
 import javax.inject.Inject
 
 class StatisticsApiServiceImpl @Inject constructor(
@@ -32,35 +32,11 @@ class StatisticsApiServiceImpl @Inject constructor(
 
     override suspend fun fetchTopCombinedQueries(
         connection: ConnectionEntity
-    ): Result<PiHoleTopQueriesCombinedResponseData> {
-        return supervisorScope {
-            val permittedDeferred =
-                async { fetchTopQueries(connection, type = TopQueriesType.Permitted) }
-            val blockedDeferred =
-                async { fetchTopQueries(connection, type = TopQueriesType.Blocked) }
-            val permittedResult = permittedDeferred.await()
-            val blockedResult = blockedDeferred.await()
-
-            permittedResult.fold(
-                onSuccess = { permitted ->
-                    blockedResult.fold(
-                        onSuccess = { blocked ->
-                            Result.success(
-                                PiHoleTopQueriesCombinedResponseData(
-                                    permitted = permitted.domains,
-                                    blocked = blocked.domains
-                                )
-                            )
-                        },
-                        onFailure = { blockedError ->
-                            Result.failure(blockedError)
-                        }
-                    )
-                },
-                onFailure = { permittedError ->
-                    Result.failure(permittedError)
-                }
-            )
+    ): Result<PiHoleTopQueriesCombinedResponseData> = coroutineScope {
+        val permitted = async { fetchTopQueries(connection, type = TopQueriesType.Permitted) }
+        val blocked = async { fetchTopQueries(connection, type = TopQueriesType.Blocked) }
+        permitted.await().mapCatching {
+            PiHoleTopQueriesCombinedResponseData(it, blocked.await().getOrThrow())
         }
     }
 
@@ -77,35 +53,11 @@ class StatisticsApiServiceImpl @Inject constructor(
 
     override suspend fun fetchTopCombinedClients(
         connection: ConnectionEntity
-    ): Result<PiHoleTopClientsCombinedResponseData> {
-        return supervisorScope {
-            val permittedDeferred =
-                async { fetchTopClients(connection, type = TopQueriesType.Permitted) }
-            val blockedDeferred =
-                async { fetchTopClients(connection, type = TopQueriesType.Blocked) }
-            val permittedResult = permittedDeferred.await()
-            val blockedResult = blockedDeferred.await()
-
-            permittedResult.fold(
-                onSuccess = { permitted ->
-                    blockedResult.fold(
-                        onSuccess = { blocked ->
-                            Result.success(
-                                PiHoleTopClientsCombinedResponseData(
-                                    all = permitted.clients,
-                                    blocked = blocked.clients
-                                )
-                            )
-                        },
-                        onFailure = { blockedError ->
-                            Result.failure(blockedError)
-                        }
-                    )
-                },
-                onFailure = { permittedError ->
-                    Result.failure(permittedError)
-                }
-            )
+    ): Result<PiHoleTopClientsCombinedResponseData> = coroutineScope {
+        val permitted = async { fetchTopClients(connection, type = TopQueriesType.Permitted) }
+        val blocked = async { fetchTopClients(connection, type = TopQueriesType.Blocked) }
+        permitted.await().mapCatching {
+            PiHoleTopClientsCombinedResponseData(it, blocked.await().getOrThrow())
         }
     }
 

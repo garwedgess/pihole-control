@@ -6,7 +6,9 @@ import eu.wedgess.piholecontrol.data.api.StatisticsApiService
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleQueryTypesResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopClientData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopClientsCombinedResponseData
+import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopClientsResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopQueriesCombinedResponseData
+import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopQueriesResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleTopQueryData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleUpstreamsResponseData
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
@@ -106,11 +108,21 @@ class StatisticsRepositoryImplTest {
         runTest {
             val activeConnection = mockk<ConnectionEntity>(relaxed = true)
             val mockResponse = PiHoleTopQueriesCombinedResponseData(
-                permitted = listOf(
-                    PiHoleTopQueryData(domain = "test.com", count = 10),
-                    PiHoleTopQueryData(domain = "example.com", count = 5)
+                permitted = PiHoleTopQueriesResponseData(
+                    listOf(
+                        PiHoleTopQueryData(domain = "test.com", count = 10),
+                        PiHoleTopQueryData(domain = "example.com", count = 5)
+                    ),
+                    20,
+                    0,
+                    0.0
                 ),
-                blocked = emptyList()
+                blocked = PiHoleTopQueriesResponseData(
+                    emptyList(),
+                    20,
+                    0,
+                    0.0
+                )
             )
             coEvery { apiServiceV6.fetchTopCombinedQueries(activeConnection) } returns Result.success(
                 mockResponse
@@ -146,11 +158,21 @@ class StatisticsRepositoryImplTest {
         runTest {
             val activeConnection = mockk<ConnectionEntity>(relaxed = true)
             val mockResponse = PiHoleTopClientsCombinedResponseData(
-                all = listOf(
-                    PiHoleTopClientData(name = "test", ip = "1.2.3.4", count = 5),
-                    PiHoleTopClientData(name = "other", ip = "1.2.3.5", count = 3)
+                all = PiHoleTopClientsResponseData(
+                    listOf(
+                        PiHoleTopClientData(name = "test", ip = "1.2.3.4", count = 5),
+                        PiHoleTopClientData(name = "other", ip = "1.2.3.5", count = 3)
+                    ),
+                    20,
+                    0,
+                    0.0
                 ),
-                blocked = emptyList()
+                blocked = PiHoleTopClientsResponseData(
+                    emptyList(),
+                    20,
+                    0,
+                    0.0
+                )
             )
             coEvery { apiServiceV6.fetchTopCombinedClients(activeConnection) } returns Result.success(
                 mockResponse

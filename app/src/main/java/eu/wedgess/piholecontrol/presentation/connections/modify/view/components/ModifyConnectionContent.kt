@@ -107,7 +107,7 @@ fun ModifyConnectionContent(
                 onEvent(ModifyConnectionsContract.Event.OnPasswordChanged(it))
             },
             keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Text,
+                keyboardType = KeyboardType.Password,
                 imeAction = if (uiState.showAdvancedSettings) ImeAction.Next else ImeAction.Done
             )
         )
