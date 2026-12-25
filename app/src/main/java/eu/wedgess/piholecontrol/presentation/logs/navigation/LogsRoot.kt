@@ -10,9 +10,7 @@ import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -23,10 +21,10 @@ import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.app.model.AppBarState
 import eu.wedgess.piholecontrol.presentation.common.components.SearchContent
 import eu.wedgess.piholecontrol.presentation.compose.CollectSideEffect
-import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
 import eu.wedgess.piholecontrol.presentation.logs.view.LogsScreen
+import eu.wedgess.piholecontrol.presentation.logs.view.LogsScreenState
 import eu.wedgess.piholecontrol.presentation.logs.view.components.actions.LogsOverflowMenuItems
 import eu.wedgess.piholecontrol.presentation.logs.view.components.actions.LogsTopBarActions
 import eu.wedgess.piholecontrol.presentation.logs.viewmodel.LogsViewModel
@@ -41,9 +39,9 @@ fun NavGraphBuilder.logsRoot(
         val uiResult by viewModel.uiResult.collectAsStateWithLifecycle()
         val bottomSheetUiState by viewModel.bottomSheetUiState.collectAsStateWithLifecycle()
         val searchUiState by viewModel.searchUiState.collectAsStateWithLifecycle()
+        val viewState by viewModel.viewState.collectAsStateWithLifecycle()
         val sideEffect = viewModel.sideEffect
         val context = LocalContext.current
-        var normalAppBarState by remember { mutableStateOf(AppBarState.Normal()) }
         val scaffoldState = rememberBottomSheetScaffoldState(
             bottomSheetState = rememberStandardBottomSheetState(
                 skipHiddenState = false,
@@ -57,76 +55,49 @@ fun NavGraphBuilder.logsRoot(
         )
         val snackbarHostState = remember { SnackbarHostState() }
 
-        uiResult.run {
-            if (this is UIResult.Loaded) {
-                val state = this.data
-                LaunchedEffect(
-                    state.sorting,
-                    bottomSheetUiState.showFilterBottomSheet
-                ) {
-                    normalAppBarState = normalAppBarState.copy(
-                        actions = {
-                            LogsTopBarActions(
-                                onSearchClick = {
-                                    viewModel.onEvent(LogsContract.Event.OnShowSearchView)
-                                }
-                            )
+        // Not tied to the log being loaded: search, filters and sorting also lead out of an empty or failed one.
+        LaunchedEffect(viewState.sorting, searchUiState.showSearchView, searchUiState.searchQuery) {
+            val normal = AppBarState.Normal(
+                actions = {
+                    LogsTopBarActions(onSearchClick = { viewModel.onEvent(LogsContract.Event.OnShowSearchView) })
+                },
+                overflowActions = { dismiss ->
+                    LogsOverflowMenuItems(
+                        selectedSorting = viewState.sorting,
+                        onFilterClick = {
+                            dismiss()
+                            viewModel.onEvent(LogsContract.Event.OnToggleFiltersBottomSheet(true))
                         },
-                        overflowActions = { dismiss ->
-                            LogsOverflowMenuItems(
-                                selectedSorting = state.sorting,
-                                onFilterClick = {
-                                    dismiss()
-                                    viewModel.onEvent(
-                                        LogsContract.Event.OnToggleFiltersBottomSheet(true)
-                                    )
-                                },
-                                onSortItemClick = {
-                                    dismiss()
-                                    viewModel.onEvent(LogsContract.Event.OnSortTypeSelected(it))
-                                }
-                            )
+                        onSortItemClick = {
+                            dismiss()
+                            viewModel.onEvent(LogsContract.Event.OnSortTypeSelected(it))
                         }
                     )
-                    if (!searchUiState.showSearchView) {
-                        onComposing(normalAppBarState)
-                    }
                 }
-            }
-        }
-
-        LaunchedEffect(searchUiState.showSearchView, searchUiState.searchQuery) {
+            )
             onComposing(
                 if (searchUiState.showSearchView) {
                     AppBarState.Search(
-                        title = normalAppBarState.title,
+                        title = normal.title,
                         searchContent = {
                             SearchContent(
-                                placeHolderText = stringResource(
-                                    R.string.logs_search_placeholder
-                                ),
+                                placeHolderText = stringResource(R.string.logs_search_placeholder),
                                 searchQuery = searchUiState.searchQuery,
                                 showSearchView = true,
                                 onExpandedChange = {
-                                    viewModel.onEvent(
-                                        LogsContract.Event.OnSearchExpandedChanged(it)
-                                    )
+                                    viewModel.onEvent(LogsContract.Event.OnSearchExpandedChanged(it))
                                 },
                                 onQueryChange = {
-                                    viewModel.onEvent(
-                                        LogsContract.Event.OnSearchQueryChanged(it)
-                                    )
+                                    viewModel.onEvent(LogsContract.Event.OnSearchQueryChanged(it))
                                 },
                                 onClearSearchQuery = {
-                                    viewModel.onEvent(
-                                        LogsContract.Event.OnClearSearchQuery(it)
-                                    )
+                                    viewModel.onEvent(LogsContract.Event.OnClearSearchQuery(it))
                                 }
                             )
                         }
                     )
                 } else {
-                    normalAppBarState
+                    normal
                 }
             )
         }
@@ -156,8 +127,7 @@ fun NavGraphBuilder.logsRoot(
         }
 
         LogsScreen(
-            uiResult = uiResult,
-            bottomSheetUiState = bottomSheetUiState,
+            state = LogsScreenState(uiResult, viewState, bottomSheetUiState),
             scaffoldState = scaffoldState,
             snackbarHostState = snackbarHostState,
             onEvent = viewModel::onEvent

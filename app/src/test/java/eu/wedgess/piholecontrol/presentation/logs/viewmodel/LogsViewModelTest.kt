@@ -10,6 +10,7 @@ import eu.wedgess.piholecontrol.domain.model.DnsQueryType
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import eu.wedgess.piholecontrol.domain.model.LogFilterSuggestionsEntity
+import eu.wedgess.piholecontrol.domain.model.LogsRequest
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.domain.model.QueryLog
 import eu.wedgess.piholecontrol.domain.model.RefreshFailure
@@ -665,16 +666,14 @@ class LogsViewModelTest {
             val query = "test"
 
             // When
+            backgroundScope.launch { viewModel.uiResult.collect {} }
             viewModel.onEvent(LogsContract.Event.OnSearchQueryChanged(query))
-            advanceUntilIdle()
+            // The question is asked once the typing has stopped.
+            advanceTimeBy(301)
 
             // Then
-            viewModel.uiResult.test {
-                val loadedResult = awaitItem()
-                assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
-                assertThat(viewModel.searchUiState.value.searchQuery).isEqualTo(query)
-                cancelAndConsumeRemainingEvents()
-            }
+            assertThat(viewModel.uiResult.value).isInstanceOf(UIResult.Loaded::class.java)
+            assertThat(viewModel.searchUiState.value.searchQuery).isEqualTo(query)
         }
 
     @Test
@@ -1289,7 +1288,7 @@ class LogsViewModelTest {
         verify(exactly = 1) { fetchLogsUseCase(any(), any()) }
 
         viewModel.onEvent(LogsContract.Event.OnSearchQueryChanged("example"))
-        runCurrent()
+        advanceTimeBy(301)
         verify(exactly = 1) { fetchLogsUseCase(match { it.query == "example" }, any()) }
         verify(exactly = 2) { fetchLogsUseCase(any(), any()) }
     }
@@ -1367,5 +1366,33 @@ class LogsViewModelTest {
         val isLive = slot<Flow<Boolean>>()
         verify { fetchLogsUseCase(any(), capture(isLive)) }
         return isLive.captured
+    }
+
+    @Test
+    fun `typing a word asks the Pi-hole once, when the typing stops`() = runTest {
+        val requests = mutableListOf<LogsRequest>()
+        coEvery { fetchLogsUseCase(capture(requests), any()) } returns flowOf()
+        viewModel = LogsViewModel(
+            fetchLogsUseCase,
+            fetchLogFilterSuggestionsUseCase,
+            addRuleForQueryUseCase,
+            onePiHoleSelected()
+        )
+        backgroundScope.launch { viewModel.uiResult.collect {} }
+        runCurrent()
+
+        "github.com".indices.forEach { index ->
+            viewModel.onEvent(LogsContract.Event.OnSearchQueryChanged("github.com".take(index + 1)))
+            advanceTimeBy(100)
+        }
+        viewModel.onEvent(LogsContract.Event.OnToggleFiltersBottomSheet(true))
+        assertThat(requests.map { it.query }).containsExactly("")
+
+        advanceTimeBy(300)
+        assertThat(requests.map { it.query }).containsExactly("", "github.com").inOrder()
+
+        viewModel.onEvent(LogsContract.Event.OnClearSearchQuery("github.com"))
+        runCurrent()
+        assertThat(requests.map { it.query }).containsExactly("", "github.com", "").inOrder()
     }
 }

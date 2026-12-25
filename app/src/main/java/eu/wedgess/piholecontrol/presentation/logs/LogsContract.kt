@@ -29,6 +29,14 @@ interface LogsContract {
         val showBasicFiltering: Boolean,
         val showAdvancedFiltering: Boolean
     ) {
+        /** Whether any filter is narrowing the log. The number of entries asked for is not one. */
+        val hasFilters: Boolean
+            get() = selectedLogEntryStatus != LogEntryStatus.ALL ||
+                listOf(selectedClientIp, selectedClientName, selectedQueryType, selectedAdvancedStatus)
+                    .any { it != "ALL" } ||
+                filterFromTime != null ||
+                filterToTime != null
+
         companion object {
             internal val availableLogLimits = listOf(100, 500, 1000, 2500)
             fun initial() = BottomSheetUiState(

@@ -11,6 +11,7 @@ import eu.wedgess.piholecontrol.domain.model.DnsQueryType
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
 import eu.wedgess.piholecontrol.presentation.logs.model.LogsDialogType
 import eu.wedgess.piholecontrol.presentation.logs.view.components.LogsListContent
+import eu.wedgess.piholecontrol.presentation.logs.view.components.dialogs.LogsDialogs
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 import org.junit.Rule
 import org.junit.Test
@@ -46,7 +47,8 @@ class LogEntryLabelsTest {
         unreadableEntries: Int = 0,
         dialog: LogsDialogType = LogsDialogType.None
     ) = PiHoleControlTheme {
-        LogsListContent(entries.toList(), unreadableEntries, liveLoggingEnabled = false, dialog, onEvent = {})
+        LogsListContent(entries.toList(), unreadableEntries, liveLoggingEnabled = false, onEvent = {})
+        LogsDialogs(dialog, onEvent = {})
     }
 
     @Test

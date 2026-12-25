@@ -30,10 +30,12 @@ import eu.wedgess.piholecontrol.presentation.logs.model.PickerType
 import eu.wedgess.piholecontrol.utils.UiText
 import eu.wedgess.piholecontrol.utils.extensions.toEpochSeconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
@@ -57,17 +59,27 @@ class LogsViewModel @Inject constructor(
     SideEffectViewModel<LogsContract.Effect> by SideEffectViewModelImpl() {
 
     private val _uiState = MutableStateFlow(LogsContract.UiState.initial())
+
+    /** Sorting, dialogs and the live switch, which work whether or not there is a log to show. */
+    val viewState = _uiState.asStateFlow()
     private val _bottomSheetUiState = MutableStateFlow(LogsContract.BottomSheetUiState.initial())
     val bottomSheetUiState = _bottomSheetUiState.asStateFlow()
     private val _searchUiState = MutableStateFlow(LogsContract.SearchUiState.initial())
     val searchUiState = _searchUiState.asStateFlow()
     private var loadingFilterSuggestions: Job? = null
 
-    private val request = combine(_bottomSheetUiState, _searchUiState) { sheetState, searchState ->
+    /** What was typed, once the typing has stopped. Clearing the search takes effect at once. */
+    @OptIn(FlowPreview::class)
+    private val searchQuery = _searchUiState
+        .map { it.searchQuery }
+        .distinctUntilChanged()
+        .debounce { if (it.isEmpty()) 0L else SEARCH_PAUSE_MILLIS }
+
+    private val request = combine(_bottomSheetUiState, searchQuery) { sheetState, query ->
         LogsRequest(
             limit = sheetState.logsLimit,
             status = sheetState.selectedLogEntryStatus,
-            query = searchState.searchQuery,
+            query = query,
             clientIp = sheetState.selectedClientIp,
             clientName = sheetState.selectedClientName,
             queryType = sheetState.selectedQueryType,
@@ -316,5 +328,9 @@ class LogsViewModel @Inject constructor(
         } else {
             _searchUiState.update { it.copy(searchQuery = "") }
         }
+    }
+
+    private companion object {
+        const val SEARCH_PAUSE_MILLIS = 300L
     }
 }

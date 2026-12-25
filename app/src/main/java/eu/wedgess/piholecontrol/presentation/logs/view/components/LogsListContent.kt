@@ -19,8 +19,6 @@ import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
-import eu.wedgess.piholecontrol.presentation.logs.model.LogsDialogType
-import eu.wedgess.piholecontrol.presentation.logs.view.components.dialogs.LogsDialogs
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -29,7 +27,6 @@ fun LogsListContent(
     logsList: List<LogEntryInfo>,
     unreadableEntries: Int,
     liveLoggingEnabled: Boolean,
-    dialogType: LogsDialogType,
     onEvent: (LogsContract.Event) -> Unit
 ) {
     LazyColumn(
@@ -64,7 +61,6 @@ fun LogsListContent(
             LogListItem(log, onItemClick = { onEvent(LogsContract.Event.OnLogSelected(log)) })
         }
     }
-    LogsDialogs(dialogType, onEvent)
 }
 
 @ThemePreview
@@ -94,7 +90,6 @@ private fun LogsListContentPreview() {
                 },
                 unreadableEntries = 1,
                 liveLoggingEnabled = false,
-                dialogType = LogsDialogType.None,
                 onEvent = {}
             )
         }
