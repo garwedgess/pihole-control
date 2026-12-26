@@ -19,6 +19,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType
 import eu.wedgess.piholecontrol.fakes.FakePiHole
+import eu.wedgess.piholecontrol.fakes.FakePiHole.Companion.json
 import eu.wedgess.piholecontrol.fakes.ManagedPiHole
 import eu.wedgess.piholecontrol.initThreeTen
 import eu.wedgess.piholecontrol.presentation.splash.SplashActivity
@@ -175,12 +176,26 @@ class AppJourneyTest {
     }
 
     @Test
-    fun `blocking is paused from the shield, for as long as chosen`() {
+    fun `blocking is paused from the shield for a chosen time, and turned on again`() {
+        var isBlocking = true
+        home.server.answerInstead = { request ->
+            if (request.url.encodedPath != "/api/dns/blocking") {
+                null
+            } else {
+                if (request.method == "POST") isBlocking = "false" !in request.body?.utf8().orEmpty()
+                val state = if (isBlocking) "enabled" else "disabled"
+                json(200, """{"blocking":"$state","timer":null,"took":0.1}""")
+            }
+        }
         tapNamed("Blocking enabled")
         tap("5 minutes")
         tap("Confirm")
+        awaitThat("the Pi-hole stopped blocking") { !isBlocking }
 
-        awaitThat("the Pi-hole was told") { "POST /api/dns/blocking" in home.server.changes }
+        tapNamed("Blocking disabled")
+        tap("Confirm")
+
+        awaitThat("the Pi-hole blocks again") { isBlocking }
     }
 
     @Test

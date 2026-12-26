@@ -86,6 +86,32 @@ class FirstRunJourneyTest {
         }
     }
 
+    @Test
+    fun `a wrong password saves nothing, and the right one then does`() {
+        ActivityScenario.launch(InitialConnectionActivity::class.java).use {
+            type("Name", "Home")
+            type("Host", piHole.connection.host)
+            type("Port", piHole.connection.port.toString())
+            type("Password", "not the password")
+            compose.onAllNodesWithText("Save")[0].performScrollTo().performClick()
+            await("Not saved")
+            assertThat(runBlocking { connections.fetchEvery() }).isEmpty()
+            compose.onAllNodesWithText("Cancel")[0].performClick()
+
+            type("Password", piHole.server.password)
+            compose.onAllNodesWithText("Save")[0].performScrollTo().performClick()
+
+            compose.waitUntil("the connection is stored", TIMEOUT) {
+                compose.waitForIdle()
+                runBlocking { connections.fetchEvery() }.isNotEmpty()
+            }
+        }
+    }
+
+    private fun await(text: String) = compose.waitUntil("\"$text\" is shown", TIMEOUT) {
+        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
     private fun type(label: String, value: String) {
         val field = hasSetTextAction() and hasText(label)
         compose.waitUntil("the $label field is shown", TIMEOUT) {
