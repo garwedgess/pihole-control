@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ActivityScenario
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -32,6 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -52,6 +55,9 @@ class AppJourneyTest {
 
     @Inject
     lateinit var connections: ConnectionDao
+
+    @Inject
+    lateinit var driver: AndroidSqliteDriver
 
     private lateinit var home: ManagedPiHole
     private lateinit var app: ActivityScenario<SplashActivity>
@@ -96,36 +102,69 @@ class AppJourneyTest {
         tap("Add to Block List")
 
         await("Domain added to the deny list of Home")
-        assertThat(home.rules.domains(PiHoleFilterRuleType.DENY)).contains("www.gstatic.com")
+        assertThat(home.rules.domains(PiHoleFilterRuleType.DENY)).containsExactly("www.gstatic.com")
+        assertThat(home.server.changes).containsExactly("POST /api/domains/deny/exact")
     }
 
     /** Adding one needs a text field in a dialog, which this kind of test cannot render: the emulator covers it. */
     @Test
-    fun `rules are selected and deleted from their list`() {
-        home.rules.store(PiHoleFilterRuleType.ALLOW, "good.example.com")
-        tap("Filters")
-        await("good.example.com")
-        compose.onNodeWithText("good.example.com").performTouchInput { longClick() }
-        tapNamed("Delete selected")
-        tap("Delete rules")
+    fun `only the selected rule is deleted, and only from the Pi-hole that is shown`() {
+        val office = journeyPiHole("Office")
+        runBlocking {
+            connections.insert(office.connection, sessionId = "session-id")
+            connections.setActive(home.connection.id)
+        }
+        listOf(home, office).forEach {
+            it.rules.store(PiHoleFilterRuleType.ALLOW, "good.example.com", "kept.example.com")
+        }
+        try {
+            tap("Filters")
+            await("good.example.com")
+            compose.onNodeWithText("good.example.com").performTouchInput { longClick() }
+            tapNamed("Delete selected")
+            tap("Delete rules")
 
-        awaitThat("the rule is gone from the Pi-hole") { home.rules.stored.isEmpty() }
+            awaitThat("the rule is gone from the Pi-hole") {
+                home.rules.domains(PiHoleFilterRuleType.ALLOW) == listOf("kept.example.com")
+            }
+            await("kept.example.com")
+            assertThat(home.server.changes).hasSize(1)
+            assertThat(office.server.changes).isEmpty()
+            assertThat(office.rules.domains(PiHoleFilterRuleType.ALLOW))
+                .containsExactly("good.example.com", "kept.example.com")
+        } finally {
+            office.close()
+        }
     }
 
     @Test
-    fun `local DNS records and diagnosis messages are managed from Tools`() {
+    fun `only the selected local DNS record is deleted`() {
+        home.hosts += "192.0.2.6 printer.home"
         tap("Tools")
         tap("Local DNS")
         await("nas.home")
-        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("nas.home").performTouchInput { longClick() }
+        tapNamed("Delete selected")
+        await("Delete selected local DNS records")
+        tap("Delete")
+
+        awaitThat("the record is gone from the Pi-hole") { home.hosts.toList() == listOf("192.0.2.6 printer.home") }
+        assertThat(home.server.changes).hasSize(1)
+    }
+
+    @Test
+    fun `a diagnosis message is dismissed only after it is confirmed, and the others stay`() {
+        home.messages[2] = "The disk is full"
+        tap("Tools")
         tap("Diagnosis")
         await("The load is high")
         tapNamed("Dismiss message")
-
         await("Dismiss the LOAD diagnosis message on Home?")
+        assertThat(home.server.changes).isEmpty()
         tap("Dismiss")
 
-        awaitThat("the message is gone from the Pi-hole") { home.messages.isEmpty() }
+        awaitThat("one message is gone from the Pi-hole") { home.messages.size == 1 }
+        assertThat(home.server.changes).hasSize(1)
     }
 
     @Test
@@ -163,6 +202,7 @@ class AppJourneyTest {
 
     @Test
     fun `a deleted connection can be brought back before it is gone`() {
+        val saved = runBlocking { connections.fetchEvery() }.single()
         tapNamed("More options")
         tap("Settings")
         tap("Connections")
@@ -173,7 +213,24 @@ class AppJourneyTest {
         tap("Undo")
 
         await("Home")
-        assertThat(runBlocking { connections.fetchEvery() }.map { it.name }).containsExactly("Home")
+        // Everything that was saved, password and selection included.
+        awaitThat("the connection is as before") { runBlocking { connections.fetchEvery() } == listOf(saved) }
+    }
+
+    @Test
+    fun `a deletion that is not undone removes the saved row, password and all`() {
+        tapNamed("More options")
+        tap("Settings")
+        tap("Connections")
+        await("Home")
+        compose.onNodeWithText("Home").performTouchInput { swipeLeft(startX = right, endX = right - width * 8) }
+        await("Connection Home has been deleted")
+
+        awaitThat("the row is gone from the database") {
+            compose.mainClock.advanceTimeBy(1_000)
+            ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+            storedRows() == 0L
+        }
     }
 
     @Test
@@ -196,11 +253,16 @@ class AppJourneyTest {
     @Test
     fun `blocking is paused from the shield for a chosen time, and turned on again`() {
         var isBlocking = true
+        val asked = CopyOnWriteArrayList<String>()
         home.server.answerInstead = { request ->
             if (request.url.encodedPath != "/api/dns/blocking") {
                 null
             } else {
-                if (request.method == "POST") isBlocking = "false" !in request.body?.utf8().orEmpty()
+                if (request.method == "POST") {
+                    val body = request.body?.utf8().orEmpty().filterNot { it.isWhitespace() }
+                    asked += body
+                    isBlocking = "\"blocking\":true" in body
+                }
                 val state = if (isBlocking) "enabled" else "disabled"
                 json(200, """{"blocking":"$state","timer":null,"took":0.1}""")
             }
@@ -214,6 +276,11 @@ class AppJourneyTest {
         tap("Confirm")
 
         awaitThat("the Pi-hole blocks again") { isBlocking }
+        assertThat(asked).hasSize(2)
+        assertThat(asked[0]).contains("\"blocking\":false")
+        assertThat(asked[0]).contains("\"timer\":300")
+        assertThat(asked[1]).contains("\"blocking\":true")
+        assertThat(asked[1]).doesNotContain("\"timer\":300")
     }
 
     @Test
@@ -245,6 +312,16 @@ class AppJourneyTest {
 
         await("www.gstatic.com")
     }
+
+    private fun storedRows(): Long = driver.executeQuery(
+        identifier = null,
+        sql = "SELECT COUNT(*) FROM Connection",
+        mapper = { cursor ->
+            cursor.next()
+            QueryResult.Value(checkNotNull(cursor.getLong(0)))
+        },
+        parameters = 0
+    ).value
 
     private fun await(text: String) = compose.waitUntil("\"$text\" is shown", TIMEOUT) {
         compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
