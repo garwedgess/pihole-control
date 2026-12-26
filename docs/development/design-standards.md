@@ -61,7 +61,8 @@ that cannot be undone on the Pi-hole (flush, restore, restart) also say what wil
 
 ## Accessibility
 
-- Every control that is only a picture has a name (`ControlNamesTest`). Pictures beside words have none.
+- Every control that is only a picture has a name; pictures beside words have none. `ControlNamesTest` checks examples,
+  not every control, so add each new one there.
 - Touch targets at least 48 dp. A row with a switch or a checkbox is one control.
 - Messages that appear without being asked for are announced (`liveRegion = Polite`), once, not on every refresh.
 - A swipe or long press is never the only way to an action.

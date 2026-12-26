@@ -146,7 +146,7 @@ fixes a confirmed defect (PHC-025).
 | | |
 |---|---|
 | Benefit | Look at more than the newest entries, and filter the whole history |
-| Today | Newest N only, status filtered on the phone after the limit (PHC-025, 026) |
+| Today | Newest N only, status filtered on the phone after the limit (PHC-025) |
 | API | `GET /queries` with `cursor`, `start`, `length`, `from`, `until`, `domain`, `client_ip`, `client_name`, `upstream`, `type`, `status`, `reply`, `dnssec`, `disk`; `*` as wildcard; `/queries/suggestions` (paging, domain wildcard, status tried) |
 | Data | Pages keyed by connection, filter and cursor. A bounded window in memory, never the whole history |
 | Screens | Logs: loads more at the end; filter sheet sends every filter to the Pi-hole; "newest" button |

@@ -2,8 +2,8 @@
   "description": "State of every finding. The audit in docs/audit does not change.",
   "auditedRevision": "b801acf3d399fcbca0d361cd8f165f559b95af21",
   "auditCommit": "e042473c7ad52bcdc339047884d131ff2ae723aa",
-  "codeRevision": "23ddf77",
-  "updated": "2026-12-25",
+  "codeRevision": "a44dad8",
+  "updated": "2026-12-26",
   "releaseVerdict": "HOLD",
   "statuses": [
     "Open",
@@ -21,18 +21,18 @@
       "Accepted": 15
     },
     "P2": {
-      "Open": 17,
-      "Partially resolved": 7,
+      "Verified": 9,
       "Accepted": 10,
-      "Verified": 6,
-      "Implemented": 5
+      "Implemented": 18,
+      "Open": 5,
+      "Partially resolved": 4
     },
     "P3": {
-      "Open": 22,
+      "Implemented": 30,
+      "Open": 6,
       "Accepted": 11,
-      "Implemented": 12,
       "Partially resolved": 1,
-      "Verified": 5
+      "Verified": 7
     }
   },
   "findings": [
@@ -296,22 +296,25 @@
       "severity": "P2",
       "title": "Back does not go back: Settings and tabs intercept it, and tabs stack up",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Verified",
+      "commits": [
+        "5840e8c",
+        "dd3428e"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-020",
       "severity": "P2",
       "title": "Rotation discards unsaved connection edits; process death loses all form and filter state",
       "origin": "audit",
-      "status": "Partially resolved",
+      "status": "Verified",
       "commits": [
-        "712992e"
+        "768df09"
       ],
-      "remaining": "When Android ends the app, unsaved forms and filters are lost",
+      "remaining": "Rule and record dialogs are not restored, and a typed password has to be typed again, both on purpose",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -333,13 +336,12 @@
       "severity": "P2",
       "title": "Error handling exposes raw exceptions and replaces good data",
       "origin": "audit",
-      "status": "Partially resolved",
+      "status": "Implemented",
       "commits": [
-        "72f01a0",
-        "4fb8bd3",
-        "5a1c40e"
+        "0dcd3d4",
+        "a44dad8"
       ],
-      "remaining": "Failed changes, the list of connections and the first load of Local DNS and Diagnosis still show the text of the exception",
+      "remaining": null,
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -362,11 +364,11 @@
       "severity": "P2",
       "title": "Logs re-query on every keystroke and on unrelated sheet changes",
       "origin": "audit",
-      "status": "Partially resolved",
+      "status": "Implemented",
       "commits": [
-        "5a1c40e"
+        "ebfb5fa"
       ],
-      "remaining": "Every letter typed in the search still asks the Pi-hole. Opening the filter sheet or its sections no longer does",
+      "remaining": null,
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -386,22 +388,26 @@
       "severity": "P2",
       "title": "Filter, search and date controls depend on the log having loaded",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Verified",
+      "commits": [
+        "ebfb5fa"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-027",
       "severity": "P2",
       "title": "Top-list percentages are shares of the list, not of all queries",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "454f6d1"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-028",
@@ -411,9 +417,10 @@
       "status": "Partially resolved",
       "commits": [
         "8e76a07",
-        "7a02571"
+        "7a02571",
+        "94193c7"
       ],
-      "remaining": "A replacement is two requests; if the second fails both rules exist. A bulk deletion says how many failed, not which",
+      "remaining": "A replacement is two requests, as the Pi-hole API has no other way",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -453,11 +460,13 @@
       "severity": "P2",
       "title": "Charts are hard to tell apart and silent to TalkBack",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Partially resolved",
+      "commits": [
+        "f0eb8bd"
+      ],
+      "remaining": "The donut chart has a name. Colours are PA-4; no screen reader was run",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-032",
@@ -466,9 +475,10 @@
       "origin": "audit",
       "status": "Partially resolved",
       "commits": [
-        "e0b76f6"
+        "e0b76f6",
+        "f0eb8bd"
       ],
-      "remaining": "The shield is done. The other controls named in the finding are not",
+      "remaining": "The named controls have names; no screen reader was run",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -488,11 +498,13 @@
       "severity": "P2",
       "title": "Large text and landscape make parts of the app unusable",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Implemented",
+      "commits": [
+        "f0eb8bd"
+      ],
+      "remaining": "Seen for Settings in landscape; the dialogs were not looked at at large text sizes (PA-4)",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-035",
@@ -510,22 +522,26 @@
       "severity": "P2",
       "title": "Dark mode is misdetected with dynamic colours",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "454f6d1"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-037",
       "severity": "P2",
       "title": "The log date filter can be a day off",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "454f6d1"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-038",
@@ -567,12 +583,13 @@
       "severity": "P2",
       "title": "Local DNS, Diagnosis and the permission screen have no tests",
       "origin": "audit",
-      "status": "Partially resolved",
+      "status": "Implemented",
       "commits": [
         "7a02571",
-        "9e86a14"
+        "9e86a14",
+        "220e70e"
       ],
-      "remaining": "The permission screen has no tests. The Local DNS and Diagnosis lists are not drawn in a test",
+      "remaining": null,
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -581,33 +598,41 @@
       "severity": "P2",
       "title": "No end-to-end, contract or screen tests",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Implemented",
+      "commits": [
+        "cfa897d",
+        "9e49fbc",
+        "8b45477"
+      ],
+      "remaining": "The instrumented and real Pi-hole tests are not run by CI",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-043",
       "severity": "P2",
       "title": "The domain layer depends on the presentation and data layers",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "2503142"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-044",
       "severity": "P2",
       "title": "Repeated code for trust selection, dialogs, selection and log enums",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "4100679"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-045",
@@ -628,22 +653,27 @@
       "severity": "P2",
       "title": "Connection status wording and delayed deletion mislead",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Implemented",
+      "commits": [
+        "b0f2fb3",
+        "a44dad8"
+      ],
+      "remaining": "\"Active\" says which connection is selected, not whether it can be reached",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-047",
       "severity": "P2",
       "title": "The password field allows keyboard suggestions",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "454f6d1"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-048",
@@ -676,22 +706,27 @@
       "severity": "P3",
       "title": "Hard-coded English text, no translations",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
-      "remaining": null,
+      "status": "Implemented",
+      "commits": [
+        "3648173",
+        "a44dad8"
+      ],
+      "remaining": "No translations exist",
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-051",
       "severity": "P3",
       "title": "Side effects can be lost",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "eed9b9e"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-052",
@@ -709,22 +744,27 @@
       "severity": "P3",
       "title": "Unused theme sets, strings and code",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "4100679"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-054",
       "severity": "P3",
       "title": "Splash activity works around the platform splash",
       "origin": "audit",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "454f6d1",
+        "10015a4"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-055",
@@ -753,22 +793,26 @@
       "severity": "P3",
       "title": "ktor-client-android is packaged but never used",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "454f6d1"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-058",
       "severity": "P3",
       "title": "The manifest overrides a library, co.yml.charts.components, that is no longer a dependency",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "454f6d1"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-059",
@@ -788,11 +832,13 @@
       "severity": "P3",
       "title": "One LogsViewModelTest case can time out on an overloaded machine. Ten runs in a row passed; the app is not at fault",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "220e70e"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-061",
@@ -864,11 +910,13 @@
       "severity": "P3",
       "title": "The coverage exclusions still hide a little logic",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "220e70e"
+      ],
       "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": null
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-067",
@@ -1098,9 +1146,11 @@
       "severity": "P3",
       "title": "Pi-hole renumbers diagnosis messages, so the number in an old list can be out of date when a message is dismissed",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
-      "remaining": "Seen once during a journey, not examined. Proposed: read the message again and compare its text before dismissing",
+      "status": "Implemented",
+      "commits": [
+        "94193c7"
+      ],
+      "remaining": "A message can still change between being read again and being dismissed",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -1148,11 +1198,13 @@
       "severity": "P3",
       "title": "The result of a change is lost when the user opens another tab before it arrives",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
-      "remaining": "The change is made; only the message is missing. Older than the remediation. Part of the cause of PHC-051",
+      "status": "Implemented",
+      "commits": [
+        "eed9b9e"
+      ],
+      "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Kept open by the owner"
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-089",
@@ -1237,22 +1289,26 @@
       "severity": "P3",
       "title": "Going back to Home can show the previous Pi-hole's numbers for some milliseconds",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
-      "remaining": "Read from the code, not seen. The obvious correction would lose the scroll position",
+      "status": "Implemented",
+      "commits": [
+        "c980104"
+      ],
+      "remaining": null,
       "acceptanceReview": null,
-      "ownerDecision": "Kept open by the owner"
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-096",
       "severity": "P3",
       "title": "When a tested connection cannot be written to the database, the message says it could not be tested",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
-      "remaining": "Nothing is saved, nothing is lost and no success is claimed. A new connection or a rename that cannot be written is reported as \"could not be tested\". Not blocking",
-      "acceptanceReview": "Stays open (P3)",
-      "ownerDecision": "Kept open"
+      "status": "Implemented",
+      "commits": [
+        "0dcd3d4"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
     },
     {
       "id": "PHC-097",
@@ -1323,10 +1379,12 @@
       "severity": "P3",
       "title": "Deleting an old clear-text password leaves an empty password, without a confirmation or a note",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "b0f2fb3"
+      ],
       "remaining": null,
-      "acceptanceReview": "Stays open (P3)",
+      "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
     {
@@ -1439,8 +1497,10 @@
       "severity": "P3",
       "title": "After a failed deletion of an old clear-text password, \"Retry\" saves the form instead",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "b0f2fb3"
+      ],
       "remaining": null,
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
@@ -1450,9 +1510,12 @@
       "severity": "P3",
       "title": "A damaged row cannot be seen or removed; deleting the selected connection may select it",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
-      "remaining": "Nothing is sent. \"All connections\" refuses while the row exists",
+      "status": "Verified",
+      "commits": [
+        "b6537f3",
+        "a44dad8"
+      ],
+      "remaining": "If the damaged connection was the selected one, the dashboard only says it could not load",
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     },
@@ -1461,8 +1524,10 @@
       "severity": "P3",
       "title": "The certificate dialog does not say that the name is ignored, and its openssl advice is wrong behind a reverse proxy",
       "origin": "remediation",
-      "status": "Open",
-      "commits": [],
+      "status": "Implemented",
+      "commits": [
+        "454f6d1"
+      ],
       "remaining": null,
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
@@ -1475,6 +1540,71 @@
       "status": "Open",
       "commits": [],
       "remaining": "Android 7.0 offers only the P-256 curve; a Pi-hole makes a P-384 certificate. Not caused by the app and the same before. A certificate with P-256 works. The message is a general one",
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-115",
+      "severity": "P2",
+      "title": "A client filter chosen on one Pi-hole was saved for, and asked of, another one",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "a44dad8"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-116",
+      "severity": "P3",
+      "title": "A failed removal of damaged connections was not reported",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "a44dad8"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-117",
+      "severity": "P3",
+      "title": "The first connection could be asked for again after the screen was made again",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "a44dad8"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-118",
+      "severity": "P3",
+      "title": "Back on the first-connection screen led nowhere",
+      "origin": "remediation",
+      "status": "Verified",
+      "commits": [
+        "dd3428e"
+      ],
+      "remaining": null,
+      "acceptanceReview": null,
+      "ownerDecision": "Awaiting review"
+    },
+    {
+      "id": "PHC-119",
+      "severity": "P3",
+      "title": "Pictures on empty and failed screens were read aloud as untranslated words",
+      "origin": "remediation",
+      "status": "Implemented",
+      "commits": [
+        "bc51a6d"
+      ],
+      "remaining": null,
       "acceptanceReview": null,
       "ownerDecision": "Awaiting review"
     }
