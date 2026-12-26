@@ -487,7 +487,7 @@
     <string name="failure_name_not_found">The address of the Pi-hole was not found on this network.</string>
     <string name="failure_timed_out">The Pi-hole did not answer in time.</string>
     <string name="failure_rate_limited">The Pi-hole is getting too many requests. Wait a while and try again.</string>
-    <string name="failure_list_changed">This changed on the Pi-hole since it was read, so nothing was sent. Close this, check what is there now and try again.</string>
+    <string name="failure_list_changed">This changed on the Pi-hole since it was read, so nothing was sent. Check what is there now, then start again.</string>
     <string name="connection_status_active">Active</string>
     <string name="connection_status_not_active">Not active</string>
     <string name="connection_delete_old_title">Delete the old passwords?</string>

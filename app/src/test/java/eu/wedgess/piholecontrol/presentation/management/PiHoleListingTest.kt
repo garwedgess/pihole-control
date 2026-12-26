@@ -56,12 +56,34 @@ class PiHoleListingTest {
         assertThat(listing.changing.first()).isEmpty()
     }
 
-    private fun TestScope.listing() = PiHoleListing(
+    @Test
+    fun `each of two additions that screens now gone started has the list read again`() = runTest(main) {
+        val confirmed = ConfirmedChanges()
+        val sends = List(2) { CompletableDeferred<Result<Unit>>() }
+        sends.forEach { send ->
+            val gone = listing(confirmed)
+            gone.onConnectionSelected(connection)
+            gone.change(connection, id = null, noticeIfLeft = { UiText.DynamicString("") }, send = {
+                send.await()
+            }) {}
+        }
+        listing(confirmed).onConnectionSelected(connection)
+        reads.last().complete(Result.success(emptyList()))
+
+        sends.first().complete(Result.success(Unit))
+        val readsAfterTheFirst = reads.size
+        sends.last().complete(Result.success(Unit))
+
+        // The two screens that started them read again as well, and so does the one shown now.
+        assertThat(reads.size - readsAfterTheFirst).isEqualTo(3)
+    }
+
+    private fun TestScope.listing(confirmed: ConfirmedChanges = ConfirmedChanges()) = PiHoleListing(
         scope = backgroundScope,
         timeSource = TestTimeSource(),
         errorTitle = R.string.groups_fetch_error_title,
         fetch = { _, _ -> CompletableDeferred<Result<List<String>>>().also { reads += it }.await() },
         onRefreshFailed = {},
-        changes = ItemChanges(ConfirmedChanges(), ItemKind.GROUP)
+        changes = ItemChanges(confirmed, ItemKind.GROUP)
     )
 }

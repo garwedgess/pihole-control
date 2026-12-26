@@ -16,6 +16,7 @@ import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.diagnosis.DiagnosisContract
 import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toInfo
+import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
 import eu.wedgess.piholecontrol.presentation.groups.GroupsContract
 import eu.wedgess.piholecontrol.presentation.lists.ListsContract
 import eu.wedgess.piholecontrol.presentation.localdns.LocalDnsContract
@@ -189,6 +190,12 @@ class FailureAfterLeavingTest {
         home.rules.store(DENY, "ads.example", "tracker.example")
         val rules = piHoles.rulesOf(home, FilterRuleTypeEntity.DENY).map { it.toInfo() }
         val viewModel = piHoles.filtersViewModel()
+        // A selection made before the screen knows the selected Pi-hole ends when it learns of it.
+        awaitUntil {
+            onMainThread { viewModel.onEvent(FiltersContract.Event.AddFilterRuleClick) }
+            viewModel.uiState.value.dialogType is FilterDialogType.RuleForm
+        }
+        onMainThread { viewModel.onEvent(FiltersContract.Event.OnDismissDialog) }
         rules.forEach { onMainThread { viewModel.onEvent(FiltersContract.Event.OnFilterRuleItemLongClick(it)) } }
         onMainThread { viewModel.onEvent(FiltersContract.Event.OnDeleteSelectedFilterRulesClick) }
 
@@ -197,6 +204,24 @@ class FailureAfterLeavingTest {
         }
 
         assertThat(told).isEqualTo(R.string.filters_toast_selected_rules_removal_failed)
+    }
+
+    @Test
+    fun `a rule form`(): Unit = runBlocking {
+        val viewModel = piHoles.filtersViewModel()
+        // The form opens once the selected Pi-hole is known.
+        awaitUntil {
+            onMainThread { viewModel.onEvent(FiltersContract.Event.AddFilterRuleClick) }
+            viewModel.uiState.value.dialogType is FilterDialogType.RuleForm
+        }
+        onMainThread { viewModel.onEvent(FiltersContract.Event.OnFilterRuleDomainChanged("new.example")) }
+        viewModel.uiState.awaitFirst { (it.dialogType as? FilterDialogType.RuleForm)?.canConfirm == true }
+
+        val told = toldAfterLeaving(viewModel, "POST") {
+            viewModel.onEvent(FiltersContract.Event.OnRuleFormConfirmed)
+        }
+
+        assertThat(told).isEqualTo(R.string.filters_toast_rule_add_failed)
     }
 
     @Test

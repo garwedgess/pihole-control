@@ -73,6 +73,18 @@ class LeavingAScreenTest {
     }
 
     @Test
+    fun `a change that fails while its screen is shown is told only there`(): Unit = runBlocking {
+        val viewModel = piHoles.groupsViewModel().loaded()
+        val shared = viewModel.group("Shared")
+        home.server.answerInstead = { request -> json(500, "broken").takeIf { request.method == "PUT" } }
+        onMainThread { viewModel.onEvent(GroupsContract.Event.OnSwitch(shared, enabled = false)) }
+
+        viewModel.sideEffect.awaitFirst()
+
+        assertThat(withTimeoutOrNull(200.milliseconds) { piHoles.confirmedChanges.unseenFailures.first() }).isNull()
+    }
+
+    @Test
     fun `a change that succeeds after leaving says nothing`(): Unit = runBlocking {
         val viewModel = piHoles.groupsViewModel().loaded()
         val shared = viewModel.group("Shared")

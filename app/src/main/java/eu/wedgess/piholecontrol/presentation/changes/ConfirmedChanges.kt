@@ -20,8 +20,16 @@ import javax.inject.Singleton
 
 enum class ItemKind { GROUP, LIST }
 
-/** An item of one Pi-hole that a change is being made to. A new item has no [id] yet. */
-data class BusyItem(val kind: ItemKind, val connectionId: UUID, val id: Int?)
+/**
+ * An item of one Pi-hole that a change is being made to. A new item has no [id] yet, and each one that is added is
+ * told apart from the others by [addition].
+ */
+data class BusyItem(
+    val kind: ItemKind,
+    val connectionId: UUID,
+    val id: Int?,
+    private val addition: UUID? = if (id == null) UUID.randomUUID() else null
+)
 
 /** The changes of one kind of item. */
 class ItemChanges(val confirmed: ConfirmedChanges, val kind: ItemKind)
