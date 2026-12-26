@@ -181,6 +181,32 @@ class AdlistRepositoryImplTest {
         assertThat(result.exceptionOrNull()).isNotInstanceOf(ListGroupsNotSaved::class.java)
     }
 
+    @Test
+    fun `a change of the groups alone that was not made is not said to be saved`(): Unit = runBlocking {
+        piHole.lists.add(ADDRESS)
+        val shown = list(AdlistType.BLOCK)
+        piHole.server.answerInstead = { request ->
+            piHole.version.databaseError("database is locked").takeIf { request.method == "PUT" }
+        }
+
+        val result = repository.updateList(connection, shown, AdlistInput("", enabled = true, groups = listOf(1)))
+
+        assertThat(result.exceptionOrNull()).isNotNull()
+        assertThat(result.exceptionOrNull()).isNotInstanceOf(ListGroupsNotSaved::class.java)
+    }
+
+    @Test
+    fun `a list that someone else edited is not deleted`(): Unit = runBlocking {
+        piHole.lists.add(ADDRESS)
+        val shown = list(AdlistType.BLOCK)
+        piHole.lists.replace(checkNotNull(piHole.lists.find(ADDRESS)).copy(comment = "now used for something"))
+
+        val result = repository.deleteList(connection, shown)
+
+        assertThat(result.exceptionOrNull()).isInstanceOf(ListChanged::class.java)
+        assertThat(piHole.server.changes).isEmpty()
+    }
+
     private suspend fun add(type: AdlistType, groups: List<Int> = listOf(0)) =
         repository.addList(connection, type, ADDRESS, AdlistInput("", enabled = true, groups = groups))
 

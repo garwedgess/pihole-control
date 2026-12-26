@@ -160,6 +160,17 @@ class GroupManagementTest {
         assertThat(result.exceptionOrNull()).hasMessageThat().contains("Invalid name")
     }
 
+    @Test
+    fun `a group that someone else edited is not deleted`(): Unit = runBlocking {
+        val shown = kids()
+        piHole.groups.add(shown.id, "Kids", comment = "now used for something")
+
+        val result = repository.deleteGroup(connection, shown)
+
+        assertThat(result.exceptionOrNull()).isInstanceOf(ListChanged::class.java)
+        assertThat(piHole.server.changes).isEmpty()
+    }
+
     private suspend fun kids(): GroupEntity = group("Kids")
 
     private suspend fun group(name: String): GroupEntity =

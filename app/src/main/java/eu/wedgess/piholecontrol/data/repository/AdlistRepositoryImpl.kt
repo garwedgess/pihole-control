@@ -43,8 +43,9 @@ class AdlistRepositoryImpl(
     }
 
     /**
-     * The list is read first. Its groups are kept unless others were chosen. A list that was removed, or removed and
-     * added again, is not touched, and neither is one that someone else edited.
+     * The list is read first. Its groups are kept unless others were chosen. A list that was removed, removed and
+     * added again, or edited by someone else by then is left alone. What happens between that read and the write is
+     * not seen: the Pi-hole has no conditional write, so a list removed just then is created again.
      */
     override suspend fun updateList(
         connection: ConnectionEntity,
@@ -62,8 +63,11 @@ class AdlistRepositoryImpl(
             api.updateList(connection, stored.address, stored.type.apiName, request)
                 .getOrElse { failure ->
                     throw whatHappened(failure) {
+                        // Only something that differs from before shows that anything was saved.
                         val saved = find(connection, stored.type, stored.address)
-                        saved?.comment == input.comment && saved.enabled == input.enabled
+                        saved?.comment == input.comment &&
+                            saved.enabled == input.enabled &&
+                            saved.isEditedSince(stored, areGroupsChosen = true)
                     }
                 }
                 .requireAccepted()
@@ -73,7 +77,7 @@ class AdlistRepositoryImpl(
     override suspend fun deleteList(connection: ConnectionEntity, list: AdlistEntity): Result<Unit> =
         withContext(dispatcherProvider.io) {
             resultOf {
-                requireSameList(connection, list)
+                if (requireSameList(connection, list).isEditedSince(list, areGroupsChosen = true)) throw ListChanged()
                 api.deleteList(connection, list.address, list.type.apiName).getOrThrow()
             }
         }

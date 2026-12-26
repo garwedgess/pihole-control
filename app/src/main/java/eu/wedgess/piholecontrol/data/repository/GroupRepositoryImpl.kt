@@ -18,8 +18,10 @@ import javax.inject.Inject
 
 /**
  * A Pi-hole addresses a group by its name, which anyone with access to it can change. So a group is read again before
- * it is changed or deleted. Nothing is sent when the number the user saw has another name by now, and nothing is
- * changed when someone else edited the group, because the change would undo theirs.
+ * it is changed or deleted, and nothing is sent when it was renamed, removed or edited by then.
+ *
+ * This narrows the window for losing someone else's change, and does not close it: the Pi-hole has no conditional
+ * write, so what happens between that read and the write is not seen.
  */
 class GroupRepositoryImpl @Inject constructor(
     val api: GroupApiService,
@@ -48,8 +50,7 @@ class GroupRepositoryImpl @Inject constructor(
     ): Result<Unit> = withContext(dispatcherProvider.io) {
         resultOf {
             // Changing a group that does not exist would create it.
-            val stored = requireSameGroup(connection, original)
-            if (stored.comment != original.comment || stored.enabled != original.enabled) throw ListChanged()
+            requireUnchanged(connection, original)
             api.updateGroup(connection, original.name, input.toRequest())
                 .getOrElse { throw it.asRefusal() }
                 .requireAccepted()
@@ -60,15 +61,15 @@ class GroupRepositoryImpl @Inject constructor(
     override suspend fun deleteGroup(connection: ConnectionEntity, group: GroupEntity): Result<Unit> =
         withContext(dispatcherProvider.io) {
             resultOf {
-                requireSameGroup(connection, group)
+                requireUnchanged(connection, group)
                 api.deleteGroup(connection, group.name).getOrThrow()
             }
         }
 
-    private suspend fun requireSameGroup(connection: ConnectionEntity, group: GroupEntity): GroupEntity {
-        val stored = fetchAllGroups(connection).getOrThrow().find { it.id == group.id } ?: throw NotFound()
-        if (stored.name != group.name || !group.name.fitsInPathSegment()) throw ListChanged()
-        return stored
+    private suspend fun requireUnchanged(connection: ConnectionEntity, seen: GroupEntity) {
+        val stored = fetchAllGroups(connection).getOrThrow().find { it.id == seen.id } ?: throw NotFound()
+        val isEdited = stored.comment != seen.comment || stored.enabled != seen.enabled
+        if (stored.name != seen.name || isEdited || !seen.name.fitsInPathSegment()) throw ListChanged()
     }
 
     /** Pi-hole 6.0 answers a rename without the group, so the group is read again on every version. */
