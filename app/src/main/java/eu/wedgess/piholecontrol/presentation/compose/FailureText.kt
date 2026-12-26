@@ -29,6 +29,7 @@ private fun PiHoleRequestException.ownMessage(): Int? = when (this) {
     is PiHoleRequestException.DefaultGroupOff -> R.string.failure_default_group_off
     is PiHoleRequestException.NotFound -> R.string.failure_not_found
     is PiHoleRequestException.ListChanged -> R.string.failure_list_changed
+    is PiHoleRequestException.AlreadyExists -> R.string.failure_already_exists
     is PiHoleRequestException.RuleCreatedAgain -> R.string.failure_rule_created_again
     is PiHoleRequestException.RuleNotChangeable -> R.string.failure_rule_not_changeable
     is PiHoleRequestException.GroupsRemoved -> R.string.filters_problem_groups_removed
@@ -47,6 +48,8 @@ private fun PiHoleRequestException.partialChangeMessage(): Int? = when (this) {
         } else {
             R.string.failure_original_not_removed
         }
+
+    is PiHoleRequestException.ListGroupsNotSaved -> R.string.failure_list_groups_not_saved
 
     else -> null
 }

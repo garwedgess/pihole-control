@@ -1,7 +1,5 @@
 package eu.wedgess.piholecontrol.fakes
 
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleGroupsResponseData
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleGroupsResponseData.GroupData
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.fakes.FakePiHole.Companion.json
 import kotlinx.serialization.json.Json
@@ -22,7 +20,9 @@ class ManagedPiHole(name: String, vararg groupNames: String) {
     val hosts = CopyOnWriteArraySet<String>()
     val messages = ConcurrentSkipListMap<Int, String>()
 
-    private val groups = ConcurrentSkipListMap<Int, GroupData>()
+    val version = FakeVersion()
+    val groups = FakeGroups(version) { id, exists -> if (exists) rules.groups += id else rules.groups -= id }
+    val lists = FakeAdlists(version) { groups.all.map { it.id }.toSet() }
 
     /** While this is closed, a request whose path ends with [heldPath] waits for its answer. */
     @Volatile
@@ -37,15 +37,9 @@ class ManagedPiHole(name: String, vararg groupNames: String) {
         server.answerSignedIn = ::answer
     }
 
-    fun addGroup(id: Int, name: String, isEnabled: Boolean = true) {
-        groups[id] = GroupData(name, comment = null, enabled = isEnabled, id = id, dateAdded = 1, dateModified = 1)
-        rules.groups += id
-    }
+    fun addGroup(id: Int, name: String, isEnabled: Boolean = true) = groups.add(id, name, isEnabled)
 
-    fun removeGroup(id: Int) {
-        groups.remove(id)
-        rules.groups -= id
-    }
+    fun removeGroup(id: Int) = groups.remove(id)
 
     /** Answers to [path] are held back until [release]. */
     fun hold(path: String) {
@@ -67,13 +61,12 @@ class ManagedPiHole(name: String, vararg groupNames: String) {
         val path = request.url.encodedPath
         if (heldPath?.let(path::endsWith) == true) gate.await(MAX_WAIT_SECONDS, TimeUnit.SECONDS)
         return when {
-            path == "/api/groups" -> json(200, Json.encodeToString(PiHoleGroupsResponseData(groups.values.toList())))
             path == "/api/config/dns/hosts" ->
                 json(200, """{"config":{"dns":{"hosts":${Json.encodeToString(hosts.toList())}}},"took":0.1}""")
             path.startsWith(HOSTS_PREFIX) -> changeHost(request.method, path.removePrefix(HOSTS_PREFIX))
             path == "/api/info/messages" -> json(200, listOfMessages())
             path.startsWith(MESSAGES_PREFIX) -> dismiss(path.removePrefix(MESSAGES_PREFIX))
-            else -> rules.answer(request)
+            else -> groups.answer(request) ?: lists.answer(request) ?: rules.answer(request)
         }
     }
 

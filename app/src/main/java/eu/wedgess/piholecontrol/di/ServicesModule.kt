@@ -4,6 +4,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import eu.wedgess.piholecontrol.data.api.AdlistApiService
+import eu.wedgess.piholecontrol.data.api.AdlistApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.AuthApiService
 import eu.wedgess.piholecontrol.data.api.AuthApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.DashboardApiService
@@ -75,6 +77,12 @@ object ServicesModule {
     @Provides
     @Singleton
     fun provideAuthApi(httpClients: HttpClientProvider): AuthApiService = AuthApiServiceImpl(httpClients)
+
+    @Provides
+    @Singleton
+    fun provideAdlistApi(
+        requestExecutor: PiHoleRequestExecutor
+    ): AdlistApiService = AdlistApiServiceImpl(requestExecutor)
 
     @Provides
     @Singleton

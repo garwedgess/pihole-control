@@ -529,4 +529,6 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="failure_already_exists">The Pi-hole already has this one. Nothing was changed.</string>
+    <string name="failure_list_groups_not_saved">The list was saved, but not with all chosen groups. Check the list.</string>
 </resources>

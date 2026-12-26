@@ -106,6 +106,14 @@ sealed class PiHoleRequestException(message: String, cause: Throwable? = null) :
         "All groups of this rule were removed from the Pi-hole, so it applies to no client. Nothing was changed."
     )
 
+    /** The Pi-hole already has an item with this name or address. Nothing was changed. */
+    class AlreadyExists(cause: Throwable? = null) :
+        PiHoleRequestException("The Pi-hole already has this item.", cause)
+
+    /** A Pi-hole saves a list before it assigns the groups, and keeps the list when that fails. */
+    class ListGroupsNotSaved(cause: Throwable) :
+        PiHoleRequestException("The list was saved, but not with all chosen groups.", cause)
+
     /** What was to be changed is not what the Pi-hole has under that number any more. Nothing was sent. */
     class ListChanged : PiHoleRequestException("The list changed since it was read, so nothing was sent.")
 
