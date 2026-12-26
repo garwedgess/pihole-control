@@ -98,25 +98,27 @@ All on 26 December 2026.
 | Check | Result |
 |---|---|
 | Formatting, detekt, Android lint | Passed |
-| Unit tests, clean build | 1,190, none failed or skipped (PA-2/3: 1,128) |
+| Unit tests | 1,216, none failed or skipped (PA-2/3: 1,128) |
 | Coverage minimums | All met, none lowered |
 | Debug, device test and release builds | Built; the release one signed with a throwaway key |
-| Device journeys, emulator, Pi-hole v6.0 | 2 of 2 passed |
-| Device journeys, emulator, Pi-hole v6.7 | 2 of 2 passed |
+| Device journeys, emulator, Pi-hole v6.0 | 3 of 3 passed |
+| Device journeys, emulator, Pi-hole v6.7 | 3 of 3 passed |
 
 | Coverage | Line | Branch | PA-2/3 baseline |
 |---|---|---|---|
-| **Eligible** | **92.7%** (6,861 of 7,398) | **84.9%** (2,715 of 3,198) | 91.7% / 84.7% |
+| **Eligible** | **92.6%** (6,975 of 7,529) | **85.1%** (2,768 of 3,252) | 91.7% / 84.7% |
 | Domain | 98.9% | 93.0% | 98.8% / 92.9% |
-| ViewModels | 97.2% | 84.9% | 96.8% / 85.4% |
+| ViewModels | 97.4% | 85.3% | 96.8% / 85.4% |
 | Networking and sessions | 97.1% | 93.1% | 97.0% / 93.1% |
-| Repositories and data | 91.6% | 91.5% | 91.0% / 91.9% |
-| Everything else | 87.2% | 73.3% | 84.7% / 70.7% |
+| Repositories and data | 91.6% | 91.6% | 91.0% / 91.9% |
+| Everything else | 86.9% | 74.0% | 84.7% / 70.7% |
 
 **Screen files**, measured apart with `scripts/screen_coverage.py` ([method](coverage.md#reproducing-the-screen-figure)):
 83.0% of lines (4,202 of 5,061), against 81.9% at the end of PA-2/3.
 
-The device journey adds, changes, switches and deletes groups and lists and reads each result back from the Pi-hole.
+The device journeys add, change, switch and delete groups and lists and read each result back from the Pi-hole. One
+slows the way to the Pi-hole, leaves the screen before the request is sent and checks that the change is still made. It
+was also run against the app as it was before the correction, on v6.0, where it failed: the change was never made.
 
 Screens, from the emulator against a disposable Pi-hole: [Tools](evidence/pa5-batch1/tools.png),
 [groups](evidence/pa5-batch1/groups.png), [group form](evidence/pa5-batch1/group-form.png),
@@ -129,8 +131,9 @@ Screens, from the emulator against a disposable Pi-hole: [Tools](evidence/pa5-ba
 - A new list blocks nothing until the Pi-hole updates its lists (gravity). The app cannot start that yet.
 - An open form is not restored after Android ends the process, which the design standards ask for.
 - Rules, Local DNS, diagnosis and the query log, opened again while an earlier change is still running, show what they
-  read and are not read again when it ends. A change made from an outdated entry is refused or finds nothing. Deleting a
-  Local DNS record while a change of it is still running can leave the changed record.
+  read and are not read again when it ends. A change made from such an outdated entry is not always refused: a filter
+  rule saved from one overwrites what the earlier change did, as a rule is only checked to still exist. Deleting a Local
+  DNS record while a change of it is still running can leave the changed record.
 - A failure that arrives in the fraction of a second while a screen is closing can go unshown.
 - A change still running when Android ends the process is not resumed, and nothing records that it was running.
 - Two-factor sign-in and ending sessions (roadmap F0) are not part of this batch.

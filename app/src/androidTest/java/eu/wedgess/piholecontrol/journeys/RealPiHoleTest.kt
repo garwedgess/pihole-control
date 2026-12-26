@@ -103,7 +103,7 @@ class RealPiHoleTest {
                     route.delayMillis = DELAY
                     tap(hasContentDescription("Group $LEFT_GROUP"))
                     leaveTheScreen()
-                    check(piHole.group(LEFT_GROUP)?.enabled == true) { "the change was sent before the screen closed" }
+                    check(route.changesReceived.get() == 0) { "the change was sent before the screen closed" }
                     awaitOnPiHole("the group is off") { piHole.group(LEFT_GROUP)?.enabled == false }
 
                     route.delayMillis = 0
@@ -115,7 +115,7 @@ class RealPiHoleTest {
                     route.delayMillis = DELAY
                     tap(hasText("Delete group") and hasClickAction())
                     leaveTheScreen()
-                    check(piHole.group(LEFT_GROUP) != null) { "the deletion was sent before the screen closed" }
+                    check(route.changesReceived.get() == 1) { "the deletion was sent before the screen closed" }
                     awaitOnPiHole("the group is deleted") { piHole.group(LEFT_GROUP) == null }
 
                     route.delayMillis = 0
