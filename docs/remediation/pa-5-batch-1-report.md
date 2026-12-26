@@ -37,13 +37,14 @@ else does between the app's read and its write is not seen:
 
 A change that was confirmed (a switch, a deletion, a saved form, a new rule or record, a bulk action) runs on the
 application's own scope, so ordinary navigation does not cancel it. It stays addressed to the Pi-hole it was confirmed
-for. The screen that shows that item next, takes no other change for it until this one has ended, and then reads again.
+for. A group or a list takes no other change until this one has ended, also on a screen opened again meanwhile, and
+that screen then reads again. The other screens do neither: see the limitations.
 
 | State | What the user is told |
 |---|---|
-| Ended while the screen is shown | As before |
-| Succeeded after the screen was left | Nothing; the next read shows it |
-| Failed or outcome unknown after the screen was left | A message over whatever is shown |
+| Ended while the screen is shown, or is kept behind another tab | As before; a kept screen shows it on return |
+| Succeeded after the screen was closed | Nothing; the next read shows it |
+| Failed or outcome unknown after the screen was closed | A message over whatever is shown |
 
 Nothing is stored or repeated. **Not covered:** Android ending the process, which ends the change with it; whether it
 reached the Pi-hole is then seen from the list. Switching blocking on or off (with its own cancel) and changes to the
@@ -76,6 +77,19 @@ A second review of those corrections found no blocking defect and these:
 | A group or list edited by someone else was deleted all the same | Should fix | Refused |
 | The text claimed more protection than a read before a write gives | Minor | Stated as above |
 | The delete warning left out what happens to whoever had no other group | Minor | Added |
+
+A third review, of these, found no blocking defect:
+
+| Finding | Severity | Correction |
+|---|---|---|
+| "A message over whatever is shown" is true only of a closed screen | Should fix | Stated as above |
+| Two changes of one Local DNS record at once, the second from a reopened screen, could leave both new records | Should fix | One replacement at a time, and none when the original is gone |
+| The lock and re-read were described as covering every screen | Should fix | Stated as above |
+| The second of two additions from closed screens did not have the list read again | Minor | Each addition counted |
+| Nothing showed that a failure is told only once | Minor | Test added |
+| "Close this" appeared where there was nothing to close | Minor | Reworded |
+
+The corrections of this third review have not been reviewed by someone else.
 
 ## Verification
 
@@ -114,6 +128,10 @@ Screens, from the emulator against a disposable Pi-hole: [Tools](evidence/pa5-ba
 - No search or multiple selection in either screen.
 - A new list blocks nothing until the Pi-hole updates its lists (gravity). The app cannot start that yet.
 - An open form is not restored after Android ends the process, which the design standards ask for.
+- Rules, Local DNS, diagnosis and the query log, opened again while an earlier change is still running, show what they
+  read and are not read again when it ends. A change made from an outdated entry is refused or finds nothing. Deleting a
+  Local DNS record while a change of it is still running can leave the changed record.
+- A failure that arrives in the fraction of a second while a screen is closing can go unshown.
 - A change still running when Android ends the process is not resumed, and nothing records that it was running.
 - Two-factor sign-in and ending sessions (roadmap F0) are not part of this batch.
 - A Pi-hole without one of these interfaces shows the ordinary "not found" error on that screen; no version of the two
