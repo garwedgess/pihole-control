@@ -24,13 +24,17 @@ information, sessions and backup, exists on both. **v6.0 does not look dispropor
 
 | Subject | v6.0 | Latest | Rule for the app |
 |---|---|---|---|
-| Adding what exists (groups, lists) | 201, with the reason in `processed.errors` | 400 `database_error` | Read `processed.errors` on every success, and treat both as a refusal |
+| Adding what exists (groups, lists) | 201, `processed.errors` says `UNIQUE constraint failed` | 400 `database_error`, hint `The item is already present` | Read `processed.errors` on every success; recognise both texts |
 | Renaming a group | The reply holds no group | The reply holds the group | Read the list again; never take the reply as the result |
 | `GET /queries` | No `earliest_timestamp` fields | Has them | Optional fields |
 | `GET /info/system`, `/info/database` | Fewer fields | More | Optional fields |
 | FTL version | Not a version number in this image | A version number | Never compare versions to decide what works |
 | `GET /endpoints` | Leaves out some calls that work, such as `GET /groups` | Lists them | Not usable to find out what exists. Ask for the thing and handle 404 |
 | `POST /action/flush/network` | Not listed, not tried | Listed, not tried | Out of scope for now |
+
+`PUT` on a list that does not exist **creates it** on both. On a group, v6.7 creates it and v6.0 answers 200 and creates
+nothing. So the app reads before it changes, and reads a changed group back. (A later run of the probe, 85 calls on
+both.)
 
 On **both**: deleting the group `Default` answers 204 and deletes nothing, so the app must not offer it.
 
@@ -53,5 +57,5 @@ screen only, with everything else working. No version table.
 | Server information | `/info/*` | yes | yes | read |
 | Backup | `GET /teleporter` | yes | yes | read only; restore not tried |
 
-Not yet done: the app itself against v6.0. The real Pi-hole journey is to run on both versions with the first feature
-batch.
+The app itself ran against both: the device journeys, including groups and lists, passed on v6.0 and v6.7 on
+26 December 2026.

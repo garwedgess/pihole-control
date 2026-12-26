@@ -1,6 +1,7 @@
 # PA-5 roadmap: full Pi-hole management
 
-A proposal. Nothing here is implemented, and nothing starts without the owner's authorisation.
+A proposal. **F1 and F2 are built** and wait for review: [first batch](pa-5-batch-1-report.md). F0 is not: two-factor
+sign-in and ending sessions remain. Nothing else starts without the owner's authorisation.
 
 ## Basis
 
