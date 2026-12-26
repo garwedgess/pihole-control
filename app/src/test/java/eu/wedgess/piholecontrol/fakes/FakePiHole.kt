@@ -84,7 +84,11 @@ class FakePiHole(private val name: String, var password: String = "password-of-$
         server.close()
     }
 
+    /** What was asked for, with the query of each request. */
+    val targets = CopyOnWriteArrayList<String>()
+
     private fun answer(request: RecordedRequest): MockResponse {
+        targets += request.target
         val isAuthentication = request.url.encodedPath == "/api/auth"
         val isSignIn = isAuthentication && request.method == "POST"
         if (isSignIn) signIns.incrementAndGet() else requests += "${request.line()} ${request.headers["sid"]}"

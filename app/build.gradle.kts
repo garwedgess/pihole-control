@@ -115,6 +115,8 @@ dependencies {
     implementation(libs.android.date.backport)
 
     testImplementation(libs.junit)
+    testImplementation(libs.hilt.testing)
+    kspTest(libs.hilt.compiler)
     testImplementation(libs.mockk)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.okhttp.mockwebserver)
