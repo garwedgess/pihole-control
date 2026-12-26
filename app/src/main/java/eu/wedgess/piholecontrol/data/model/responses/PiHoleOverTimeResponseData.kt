@@ -10,7 +10,8 @@ data class PiHoleOverTimeResponseData(
 ) {
     @Serializable
     data class PiHoleOverTimeHistoryData(
-        @SerialName("timestamp") val timestamp: Int = 0,
+        /** In seconds. The API documentation says "number", so it may have decimals. */
+        @SerialName("timestamp") val timestamp: Double,
         @SerialName("total") val total: Int = 0,
         @SerialName("cached") val cached: Int = 0,
         @SerialName("blocked") val blocked: Int = 0,

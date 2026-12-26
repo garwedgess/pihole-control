@@ -25,6 +25,12 @@ sealed interface Screens {
     data object Connections : Screens
 
     @Serializable
+    data object Groups : Screens
+
+    @Serializable
+    data object Lists : Screens
+
+    @Serializable
     data object LocalDns : Screens
 
     @Serializable

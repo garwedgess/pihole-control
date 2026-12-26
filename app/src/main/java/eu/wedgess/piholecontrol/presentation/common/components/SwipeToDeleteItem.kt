@@ -36,10 +36,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.connections.list.view.components.ConnectionListItem
@@ -77,14 +77,13 @@ fun SwipeToDeleteItem(
         }
     }
 
-    LaunchedEffect(dragState.offset) {
-        if (dragState.currentValue == SwipeToRevealValue.EndToStart) {
-            if (dragState.offset == -containerWidth.floatValue) {
-                delay(200)
-                onDelete()
-                delay(200)
-                dragState.snapTo(SwipeToRevealValue.Settled)
-            }
+    // Once it has come to rest there, to whichever side the start of the layout is.
+    LaunchedEffect(dragState.settledValue) {
+        if (dragState.settledValue == SwipeToRevealValue.EndToStart) {
+            delay(200)
+            onDelete()
+            delay(200)
+            dragState.snapTo(SwipeToRevealValue.Settled)
         }
     }
 
@@ -101,8 +100,6 @@ fun SwipeToDeleteItem(
         label = "background color"
     )
 
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-
     Box(
         modifier = modifier
             .wrapContentHeight()
@@ -113,11 +110,12 @@ fun SwipeToDeleteItem(
                 dragState.updateAnchors(
                     newAnchors = DraggableAnchors {
                         SwipeToRevealValue.Settled at 0f
+                        // Measured from the start: dragging and offsetting follow the layout direction by themselves.
                         if (enableDismissFromStartToEnd) {
-                            SwipeToRevealValue.StartToEnd at if (isRtl) -width else width
+                            SwipeToRevealValue.StartToEnd at width
                         }
                         if (enableDismissFromEndToStart) {
-                            SwipeToRevealValue.EndToStart at if (isRtl) width else -width
+                            SwipeToRevealValue.EndToStart at -width
                         }
                     }
                 )
@@ -141,7 +139,7 @@ fun SwipeToDeleteItem(
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = stringResource(R.string.all_btn_delete),
                     tint = MaterialTheme.colorScheme.inverseOnSurface,
                     modifier = Modifier
                         .padding(end = 16.dp)

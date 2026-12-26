@@ -4,61 +4,49 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchUpstreamDestinationsUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
-import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
+import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
+import eu.wedgess.piholecontrol.presentation.compose.toUIResult
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
+import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.UpstreamDestinationsChartData
+import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.toLegend
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.upstreams.UpstreamDestinationsContract
 import eu.wedgess.piholecontrol.utils.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import java.text.DecimalFormat
 import javax.inject.Inject
 
 @HiltViewModel
 class UpstreamDestinationsViewModel @Inject constructor(
-    fetchUpstreamDestinationsUseCase: FetchUpstreamDestinationsUseCase
+    fetchUpstreamDestinationsUseCase: FetchUpstreamDestinationsUseCase,
+    observeActiveUserUseCase: ObserveActiveUserUseCase
 ) : EventDrivenViewModel<UpstreamDestinationsContract.Event>, ViewModel() {
 
     private val selectedIndexFlow = MutableStateFlow(-1)
 
     val uiResult =
-        fetchUpstreamDestinationsUseCase()
-            .combine(selectedIndexFlow) { destinationsResult, selectedIndex ->
-                destinationsResult.getOrElse {
-                    return@combine UIResult.Error(
-                        ResultType.Error.WithTitleAndSubTitleAndRetry(
-                            title = UiText.StringResource(R.string.upstream_destinations_error),
-                            subTitle = UiText.DynamicString(it.message ?: "Unknown error"),
-                            onRetry = fetchUpstreamDestinationsUseCase::refresh
-                        )
+        fetchUpstreamDestinationsUseCase().combine(selectedIndexFlow) { destinations, selectedIndex ->
+            destinations.toUIResult(
+                errorTitle = UiText.StringResource(R.string.upstream_destinations_error),
+                onRetry = fetchUpstreamDestinationsUseCase::retry
+            ) { slices ->
+                val chartData = slices.map { UpstreamDestinationsChartData(it.destination, it.percentage) }
+                UIResult.Loaded(
+                    UpstreamDestinationsContract.UiState(
+                        donutChartDataCollection = DonutChartDataCollection(chartData),
+                        legendData = chartData.toLegend(selectedIndex)
                     )
-                }.run {
-                    return@combine UIResult.Loaded(
-                        UpstreamDestinationsContract.UiState(
-                            donutChartDataCollection = DonutChartDataCollection(this),
-                            legendData = this.mapIndexed { index, serversChartData ->
-                                LegendData(
-                                    title = serversChartData.title,
-                                    subTitle = "${
-                                        DecimalFormat("#.#")
-                                            .format(serversChartData.percentage)
-                                    }%",
-                                    isSelected = selectedIndex == index
-                                )
-                            }
-                        )
-                    )
-                }
+                )
             }
-            .stateIn(
+        }
+            .stateOfSelectedPiHole(
                 viewModelScope,
-                SharingStarted.WhileSubscribed(5_000),
+                observeActiveUserUseCase(),
                 UIResult.Loading(ResultType.Loading.WithTitle())
             )
 

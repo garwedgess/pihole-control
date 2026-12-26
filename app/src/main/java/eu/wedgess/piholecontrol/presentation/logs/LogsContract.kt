@@ -1,8 +1,9 @@
 package eu.wedgess.piholecontrol.presentation.logs
 
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
-import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryStatus
 import eu.wedgess.piholecontrol.presentation.logs.model.LogSorting
 import eu.wedgess.piholecontrol.presentation.logs.model.LogsDialogType
 import eu.wedgess.piholecontrol.presentation.logs.model.PickerType
@@ -13,6 +14,8 @@ import org.threeten.bp.LocalDateTime
 interface LogsContract {
 
     data class BottomSheetUiState(
+        /** The Pi-hole the client filters were chosen on. */
+        val piHole: ConnectionEntity? = null,
         val showFilterBottomSheet: Boolean,
         val logsLimit: Int,
         val selectedLogEntryStatus: LogEntryStatus,
@@ -29,6 +32,25 @@ interface LogsContract {
         val showBasicFiltering: Boolean,
         val showAdvancedFiltering: Boolean
     ) {
+        /** Whether any filter is narrowing the log. The number of entries asked for is not one. */
+        val hasFilters: Boolean
+            get() = selectedLogEntryStatus != LogEntryStatus.ALL ||
+                listOf(selectedClientIp, selectedClientName, selectedQueryType, selectedAdvancedStatus)
+                    .any { it != "ALL" } ||
+                filterFromTime != null ||
+                filterToTime != null
+
+        /** The clients of one Pi-hole mean nothing on another, and filtering by one would hide everything there. */
+        fun withoutClients(): BottomSheetUiState {
+            val initial = initial()
+            return copy(
+                availableClientNames = initial.availableClientNames,
+                selectedClientName = initial.selectedClientName,
+                availableClientIps = initial.availableClientIps,
+                selectedClientIp = initial.selectedClientIp
+            )
+        }
+
         companion object {
             internal val availableLogLimits = listOf(100, 500, 1000, 2500)
             fun initial() = BottomSheetUiState(
@@ -65,6 +87,8 @@ interface LogsContract {
 
     data class UiState(
         val logs: List<LogEntryInfo>,
+        /** Entries that the Pi-hole sent but the app could not read, so the list is not complete. */
+        val unreadableEntries: Int,
         val sorting: LogSorting,
         val liveLogging: Boolean,
         val dialogType: LogsDialogType
@@ -74,6 +98,7 @@ interface LogsContract {
 
             fun initial() = UiState(
                 logs = emptyList(),
+                unreadableEntries = 0,
                 sorting = LogSorting.DATE_DESC,
                 dialogType = LogsDialogType.None,
                 liveLogging = false
@@ -83,17 +108,19 @@ interface LogsContract {
 
     sealed interface Effect {
         sealed class Snackbar(val message: UiText) : Effect {
-            data object DomainAddedToAllowList :
-                Snackbar(message = UiText.StringResource(R.string.logs_domain_added_to_allow_list))
+            data class DomainAddedToAllowList(val piHole: String) :
+                Snackbar(UiText.StringResourceWithArgs(R.string.logs_domain_added_to_allow_list, piHole))
 
-            data class AddDomainToAllowListFailed(val domain: String, val reason: UiText) :
-                Snackbar(message = reason)
+            data class AddDomainToAllowListFailed(val log: LogEntryInfo, val reason: UiText) : Snackbar(
+                UiText.StringResourceWithArgs(R.string.logs_adding_to_allow_list_failed, log.connection.name, reason)
+            )
 
-            data object DomainAddedToBlockList :
-                Snackbar(message = UiText.StringResource(R.string.logs_domain_added_to_deny_list))
+            data class DomainAddedToBlockList(val piHole: String) :
+                Snackbar(UiText.StringResourceWithArgs(R.string.logs_domain_added_to_deny_list, piHole))
 
-            data class AddDomainToDenyListFailed(val domain: String, val reason: UiText) :
-                Snackbar(message = reason)
+            data class AddDomainToDenyListFailed(val log: LogEntryInfo, val reason: UiText) : Snackbar(
+                UiText.StringResourceWithArgs(R.string.logs_adding_to_deny_list_failed, log.connection.name, reason)
+            )
         }
     }
 
@@ -110,8 +137,8 @@ interface LogsContract {
         data class OnShowDatePicker(val type: PickerType) : Event
         data class OnSortTypeSelected(val sorting: LogSorting) : Event
         data class OnLogSelected(val log: LogEntryInfo) : Event
-        data class AddToAllowList(val domain: String) : Event
-        data class AddToBlockList(val domain: String) : Event
+        data class AddToAllowList(val log: LogEntryInfo) : Event
+        data class AddToBlockList(val log: LogEntryInfo) : Event
         data class OnClearSearchQuery(val query: String) : Event
         data class OnSearchExpandedChanged(val expanded: Boolean) : Event
         data class OnSearchQueryChanged(val query: String) : Event

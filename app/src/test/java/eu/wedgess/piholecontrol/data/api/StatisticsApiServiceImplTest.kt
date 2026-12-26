@@ -6,6 +6,7 @@ import eu.wedgess.piholecontrol.data.model.responses.ApiErrorResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleErrorResponseData
 import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.fakes.FAILING_CONNECTION
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -14,19 +15,19 @@ import org.junit.Test
 class StatisticsApiServiceImplTest {
 
     private lateinit var defaultHttpClient: HttpClient
-    private lateinit var trustAllCertsHttpClient: HttpClient
+    private lateinit var errorHttpClient: HttpClient
     private lateinit var target: StatisticsApiService
 
     @Before
     fun setup() {
         defaultHttpClient = StatisticsMockHttpClient.mockSuccessHttpClient()
-        trustAllCertsHttpClient = StatisticsMockHttpClient.mockErrorHttpClient()
-        target = StatisticsApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        errorHttpClient = StatisticsMockHttpClient.mockErrorHttpClient()
+        target = StatisticsApiServiceImpl(requestExecutor(defaultHttpClient, errorHttpClient))
     }
 
     @Test
     fun `fetchQueryTypes - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.fetchQueryTypes(connection)
 
@@ -35,7 +36,7 @@ class StatisticsApiServiceImplTest {
 
     @Test
     fun `fetchQueryTypes - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.fetchQueryTypes(connection)
 
@@ -50,7 +51,7 @@ class StatisticsApiServiceImplTest {
 
     @Test
     fun `fetchForwardDestinations - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.fetchUpstreams(connection)
 
@@ -59,7 +60,7 @@ class StatisticsApiServiceImplTest {
 
     @Test
     fun `fetchForwardDestinations - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.fetchUpstreams(connection)
 
@@ -74,7 +75,7 @@ class StatisticsApiServiceImplTest {
 
     @Test
     fun `fetchTopQueries - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.fetchTopCombinedQueries(connection)
 
@@ -83,7 +84,7 @@ class StatisticsApiServiceImplTest {
 
     @Test
     fun `fetchTopQueries - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.fetchTopCombinedClients(connection)
 
@@ -98,7 +99,7 @@ class StatisticsApiServiceImplTest {
 
     @Test
     fun `fetchTopClients - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.fetchTopCombinedClients(connection)
 
@@ -107,7 +108,7 @@ class StatisticsApiServiceImplTest {
 
     @Test
     fun `fetchTopClients - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.fetchTopCombinedClients(connection)
 

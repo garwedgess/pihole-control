@@ -12,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -93,7 +94,10 @@ private val darkScheme = darkColorScheme(
     surfaceContainerHighest = surfaceContainerHighestDark
 )
 
-val ColorScheme.isDark get() = this.toString() == darkScheme.toString()
+/** Read from the colours in use, so that it is right for dynamic colours as well. */
+val ColorScheme.isDark get() = background.luminance() < HALF_LUMINANCE
+
+private const val HALF_LUMINANCE = 0.5f
 
 @Composable
 fun PiHoleControlTheme(

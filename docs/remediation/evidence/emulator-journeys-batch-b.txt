@@ -1,0 +1,169 @@
+Batch B: the same journeys on the audited app and on the corrected app
+======================================================================
+Android 15 (API 35) emulator. Two disposable Pi-holes (Core 6.6, Web 6.6.1, FTL 6.9): a = Living-room, b = Office.
+A counting proxy stands in front of both. All passwords, names and records are made up for the test.
+"with the other's session" counts requests that carried a session id issued by the other Pi-hole.
+The proxy address is shown as PROXY.
+
+###### CORRECTED APP. One uninterrupted run, release APK, SHA-256 36b078d3ac109f2b06a02ea799758bd74a7218bbe97c0241814d386320f201f2
+app sessions left on a, b 1 1
+admin sessions open {'a': ('enabled', None), 'b': ('enabled', None)}
+install final-release
+Success
+form ['Living-room', 'PROXY', '/api', '8101', '•••••••••••']
+  -> ['<Total Queries>', 'Total Queries', '(Clients: 2)', '209', '<Blocked Queries>', 'Blocked Queries']
+form ['Office', 'PROXY', '/api', '8102', '•••••••••••']
+  -> ['http://PROXY:8101', 'Living-room', 'http://PROXY:8102', 'Office', '<Back>', 'Connections']
+== A/B  final: session of a expired, b selected, disable on all
+    dialog ['Disable', 'Applies to: Living-room, Office']
+    a: sign-ins 1 (ok 1), requests 2, 401 1, ok 1, with the other's session 0
+    b: sign-ins 0 (ok 0), requests 18, 401 0, ok 18, with the other's session 0
+    blocking {'a': ('disabled', 291), 'b': ('disabled', 291)}
+    screen ['Office']
+== C  final: a selected, session expired, sign-in takes 1.5 s, app opened
+    a: sign-ins 1 (ok 1), requests 20, 401 4, ok 16, with the other's session 0
+    b: sign-ins 0 (ok 0), requests 0, 401 0, ok 0, with the other's session 0
+    blocking {'a': ('enabled', None), 'b': ('enabled', None)}
+    first 14 requests [(0.0, 'GET', '/stats/summary', 401), (0.0, 'GET', '/history/clients', 401), (0.0, 'GET', '/history', 401), (0.1, 'GET', '/dns/blocking', 401), (0.1, 'POST', '/auth', 200), (1.7, 'GET', '/stats/summary', 200), (1.7, 'GET', '/history', 200), (1.7, 'GET', '/history/clients', 200), (1.7, 'GET', '/dns/blocking', 200), (6.7, 'GET', '/dns/blocking', 200), (6.9, 'GET', '/stats/summary', 200), (6.9, 'GET', '/history/clients', 200), (6.9, 'GET', '/history', 200), (11.8, 'GET', '/dns/blocking', 200)]
+    screen ['<Total Queries>', 'Total Queries', '(Clients: 2)', '209']
+== C2 final: both expired, disable on all
+    dialog ['Disable', 'Applies to: Living-room, Office']
+    a: sign-ins 1 (ok 1), requests 18, 401 1, ok 17, with the other's session 0
+    b: sign-ins 1 (ok 1), requests 2, 401 1, ok 1, with the other's session 0
+    blocking {'a': ('disabled', 291), 'b': ('disabled', 291)}
+    screen ['Living-room']
+== D  final: password of a changed on the server, 60 s of polling
+    server password changed 200
+    a: sign-ins 1 (ok 0), requests 4, 401 4, ok 0, with the other's session 0 b: sign-ins 0 (ok 0), requests 0, 401 0, ok 0, with the other's session 0
+    screen ['<error>', 'Failed to fetch dashboard info', 'The Pi-hole refused the password. Edit this connection and enter it again.', 'Retry', 'Living-room', 'PROXY', '<More options>', 'Home']
+    after visiting four screens a: sign-ins 1 (ok 0), requests 4, 401 4, ok 0, with the other's session 0
+    b selected ['<Total Queries>', 'Total Queries', '(Clients: 2)', '424', '<Blocked Queries>'] b: sign-ins 0 (ok 0), requests 5, 401 0, ok 5, with the other's session 0
+    edit form ['Living-room', 'PROXY', '/api', '8101', '•••••••••••']
+    corrected in the app ['<Total Queries>', 'Total Queries', '(Clients: 2)', '209'] a: sign-ins 0 (ok 0), requests 8, 401 0, ok 8, with the other's session 0
+    server password back 200
+    restored ['<Total Queries>', 'Total Queries', '(Clients: 2)', '209']
+== E  final: a does not answer, disable on all
+    dialog ['Disable', 'Applies to: Living-room, Office']
+    a: sign-ins 0 (ok 0), requests 1, 401 0, ok 0, with the other's session 0
+    b: sign-ins 0 (ok 0), requests 22, 401 0, ok 22, with the other's session 0
+    blocking {'a': ('enabled', None), 'b': ('disabled', 289)}
+    screen ['Not changed everywhere', 'Living-room', 'No confirmation. The change may have been made.', 'Office', 'Blocking is off.', 'Close', 'Retry these']
+    retry
+    a: sign-ins 0 (ok 0), requests 1, 401 0, ok 1, with the other's session 0
+    b: sign-ins 0 (ok 0), requests 8, 401 0, ok 8, with the other's session 0
+    blocking {'a': ('disabled', 294), 'b': ('disabled', 276)}
+    screen ['Office']
+== E2 final: a applies the change but its answer is lost
+    dialog ['Disable', 'Applies to: Living-room, Office']
+    a: sign-ins 0 (ok 0), requests 1, 401 0, ok 1, with the other's session 0
+    b: sign-ins 0 (ok 0), requests 22, 401 0, ok 22, with the other's session 0
+    blocking {'a': ('disabled', 289), 'b': ('disabled', 289)}
+    POSTs to a 1
+    screen ['Not changed everywhere', 'Living-room', 'No confirmation. The change may have been made.', 'Office', 'Blocking is off.', 'Close', 'Retry these']
+== F  final: b off, a on, sessions expired, slow sign-ins, eight quick switches
+    selected ['Living-room', 'PROXY']
+    a: sign-ins 1 (ok 1), requests 40, 401 4, ok 36, with the other's session 0
+    b: sign-ins 1 (ok 1), requests 36, 401 4, ok 32, with the other's session 0
+    blocking {'a': ('enabled', None), 'b': ('disabled', None)}
+    shield ['More options']
+== G  final: a silent for 40 s, then back
+    a: sign-ins 0 (ok 0), requests 12, 401 0, ok 0, with the other's session 0
+    screen ['<error>', 'Failed to fetch dashboard info', 'The Pi-hole cannot be reached.', 'Retry', 'Living-room', 'PROXY', '<More options>']
+    15 s after recovery a: sign-ins 0 (ok 0), requests 0, 401 0, ok 0, with the other's session 0 ['<error>', 'Failed to fetch dashboard info', 'The Pi-hole cannot be reached.', 'Retry']
+    after Retry a: sign-ins 0 (ok 0), requests 3, 401 0, ok 3, with the other's session 0 ['<Total Queries>', 'Total Queries', '(Clients: 2)', '209']
+== H  final: a answers with malformed JSON
+    a: sign-ins 0 (ok 0), requests 4, 401 0, ok 4, with the other's session 0
+    screen ['<error>', 'Failed to fetch dashboard info', 'The Pi-hole sent an answer the app cannot read.', 'Retry', 'Living-room']
+    expired and malformed a: sign-ins 0 (ok 0), requests 4, 401 4, ok 0, with the other's session 0 ['<error>', 'Failed to fetch dashboard info', 'The server answered with HTTP 401.', 'Retry']
+    normal again a: sign-ins 1 (ok 1), requests 20, 401 8, ok 12, with the other's session 0 ['<Total Queries>', 'Total Queries', '(Clients: 2)']
+== I  final: proxy with Basic Auth in front of a
+    without credentials a: sign-ins 0 (ok 0), requests 4, 401 4, ok 0, with the other's session 0 ['<error>', 'Failed to fetch dashboard info', 'The server answered with HTTP 401.', 'Retry']
+    form ['/api', '8101', '•••••••••••', '', '', ''] ['/api', '8101', 'Port', '•••••••••••', 'Password', '<Show>', 'Show Advanced Settings', 'HTTPS Protocol', 'Trust All Certificates', 'Basic Auth Username', 'Basic Auth Password', '<Show>', 'Basic Auth Realm', 'Update', '<Back>', 'Connection']
+    form ['/api', '8101', '•••••••••••', 'marker-user', '•••••••••••••••', '']
+    with credentials, session expired a: sign-ins 1 (ok 1), requests 20, 401 4, ok 16, with the other's session 0 ['<Total Queries>', 'Total Queries', '(Clients: 2)', '209']
+    change ['Living-room'] {'a': ('disabled', 291), 'b': ('disabled', 291)}
+== J  final: the same Local DNS record twice
+    set 200 ['10.9.8.7 marker-dup.lan', '10.9.8.7 marker-dup.lan', '10.9.8.6 marker-one.lan']
+    screen ['marker-dup.lan', '10.9.8.7', 'marker-one.lan', '10.9.8.6', '<Back>', 'Local DNS']
+    crash buffer ''
+    restored 200
+== K  final: groups read with an expired session
+    screen ['Allow List', '<Allow List>', 'Deny List', '<Deny List>', '<empty>', 'No rules found', 'Living-room', 'PROXY', '<More options>', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+    a: sign-ins 1 (ok 1), requests 4, 401 1, ok 3, with the other's session 0
+    group requests [('GET', 200)]
+    screen ['Add rule', 'Domain', 'Default', 'Group', 'Comment', 'Add as regex', 'Cancel', 'Add']
+== log final: 1929 lines from the app, markers {}
+    crash buffer ''
+
+Refresh interval of 1 second (separate run, same APK): 116 requests in 30 s; answers 3 ms median, 6 ms slowest
+
+###### AUDITED APP (b801acf, release APK). Joined from three runs
+--- run 1
+== A/B  base: session of a expired, b selected, disable on all
+    dialog ['Disable']
+    a: sign-ins 0 (ok 0), requests 21, 401 21, ok 0, with the other's session 20
+    b: sign-ins 21 (ok 21), requests 94, 401 0, ok 94, with the other's session 0
+    blocking {'a': ('enabled', None), 'b': ('enabled', None)}
+    screen ['Office']
+== C  base: a selected, session expired, sign-in takes 1.5 s, app opened
+    a: sign-ins 1 (ok 1), requests 18, 401 4, ok 14, with the other's session 0
+    b: sign-ins 0 (ok 0), requests 0, 401 0, ok 0, with the other's session 0
+    blocking {'a': ('enabled', None), 'b': ('enabled', None)}
+    first 14 requests [(0.0, 'GET', '/history/clients', 401), (0.0, 'GET', '/stats/summary', 401), (0.0, 'GET', '/history', 401), (0.2, 'GET', '/dns/blocking', 401), (0.3, 'POST', '/auth', 200), (1.8, 'GET', '/history/clients', 200), (1.8, 'GET', '/dns/blocking', 200), (1.8, 'GET', '/history/clients', 200), (1.8, 'GET', '/stats/summary', 200), (1.8, 'GET', '/history', 200), (7.4, 'GET', '/history/clients', 200), (7.4, 'GET', '/stats/summary', 200), (7.4, 'GET', '/history', 200), (12.4, 'GET', '/history/clients', 200)]
+    screen ['<Total Queries>', 'Total Queries', '(Clients: 2)', '203']
+== C2 base: both expired, disable on all
+    dialog ['Disable']
+    a: sign-ins 24 (ok 24), requests 113, 401 3, ok 110, with the other's session 0
+    b: sign-ins 0 (ok 0), requests 21, 401 21, ok 0, with the other's session 20
+    blocking {'a': ('disabled', 291), 'b': ('enabled', None)}
+    screen ['Living-room']
+== log base: 34162 lines from the app, markers {'marker-pw-a': 27, 'marker-pw-b': 65, '"sid"': 92, 'sid:': 1979, '172.22.0.': 5086}
+    crash buffer ''
+--- run 2
+app sessions left on a, b 2 2
+admin sessions open {'a': ('enabled', None), 'b': ('enabled', None)}
+install base-release
+Success
+form ['Living-room', 'PROXY', '/api', '8101', '•••••••••••']
+  -> ['<Total Queries>', 'Total Queries', '(Clients: 2)', '209', '<Blocked Queries>', 'Blocked Queries']
+form ['Office', 'PROXY', '/api', '8102', '•••••••••••']
+  -> ['http://PROXY:8101', 'Living-room', 'http://PROXY:8102', 'Office', '<Back>', 'Connections']
+== D  base: password of a changed on the server, 60 s of polling
+    server password changed 200
+    a: sign-ins 3 (ok 0), requests 3, 401 3, ok 0, with the other's session 0 b: sign-ins 0 (ok 0), requests 0, 401 0, ok 0, with the other's session 0
+    screen ['<error>', 'Failed to fetch dashboard info', 'eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable: Unauthorized', 'Retry', 'Living-room', 'PROXY', '<More options>', 'Home']
+    after visiting four screens a: sign-ins 10 (ok 0), requests 10, 401 10, ok 0, with the other's session 0
+    b selected ['<Total Queries>', 'Total Queries', '(Clients: 2)', '424', '<Blocked Queries>'] b: sign-ins 0 (ok 0), requests 6, 401 0, ok 6, with the other's session 0
+    edit form ['Living-room', 'PROXY', '/api', '8101', '•••••••••••']
+    corrected in the app ['<Total Queries>', 'Total Queries', '(Clients: 2)', '209'] a: sign-ins 0 (ok 0), requests 8, 401 0, ok 8, with the other's session 0
+    server password back 200
+    restored ['<Total Queries>', 'Total Queries', '(Clients: 2)', '209']
+== E  base: a does not answer, disable on all
+    dialog ['Disable']
+    a: sign-ins 0 (ok 0), requests 3, 401 0, ok 0, with the other's session 0
+    b: sign-ins 0 (ok 0), requests 20, 401 0, ok 20, with the other's session 0
+    blocking {'a': ('enabled', None), 'b': ('enabled', None)}
+    screen ['Office']
+== E2 base: a applies the change but its answer is lost
+    dialog ['Disable']
+    a: sign-ins 0 (ok 0), requests 3, 401 0, ok 3, with the other's session 0
+    b: sign-ins 0 (ok 0), requests 20, 401 0, ok 20, with the other's session 0
+    blocking {'a': ('disabled', 290), 'b': ('enabled', None)}
+    POSTs to a 3
+    screen ['Office']
+== log base: 13717 lines from the app, markers {'marker-pw-a': 13, 'marker-pw-b': 1, 'marker-query': 1, 'marker-q': 1, '"sid"': 18, 'sid:': 775, '172.22.0.': 1975, 'doubleclick': 1, 'example.com': 1, 'marker-new-pw': 4}
+    crash buffer ''
+--- run 3
+app sessions left on a, b 2 2
+admin sessions open {'a': ('enabled', None), 'b': ('enabled', None)}
+== F  base: b off, a on, sessions expired, slow sign-ins, eight quick switches
+    selected ['Living-room', 'PROXY']
+    a: sign-ins 1 (ok 1), requests 39, 401 4, ok 35, with the other's session 0
+    b: sign-ins 2 (ok 2), requests 36, 401 4, ok 32, with the other's session 0
+    blocking {'a': ('enabled', None), 'b': ('disabled', None)}
+    shield ['More options']
+== G  base: a silent for 40 s, then back
+    a: sign-ins 0 (ok 0), requests 12, 401 0, ok 0, with the other's session 0
+    screen ['<error>', 'Failed to fetch dashboard info', 'java.lang.Exception: Network error occurred: unexpected end of stream on http://PROXY:8101/...', 'Retry', 'Living-room', 'PROXY', '<More options>']
+    15 s after recovery a: sign-ins 0 (ok 0), requests 0, 401 0, ok 0, with the other's session 0 ['<error>', 'Failed to fetch dashboard info', 'java.lang.Exception: Network error occurred: unexpected end of stream on http://PROXY:8101/...', 'Retry']
+    after Retry a: sign-ins 0 (ok 0), requests 3, 401 0, ok 3, with the other's session 0 ['<Total Queries>', 'Total Queries', '(Clients: 2)', '209']

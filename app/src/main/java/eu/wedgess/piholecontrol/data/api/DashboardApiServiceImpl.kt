@@ -1,47 +1,32 @@
 package eu.wedgess.piholecontrol.data.api
 
-import eu.wedgess.piholecontrol.data.extensions.fetchBaseRequestInfo
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleClientsOverTimeResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleOverTimeResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleSummaryResponseData
-import eu.wedgess.piholecontrol.data.utils.requestResult
-import eu.wedgess.piholecontrol.di.annotations.DefaultHttpClient
-import eu.wedgess.piholecontrol.di.annotations.TrustAllCertificatesHttpClient
+import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import io.ktor.client.HttpClient
 import javax.inject.Inject
 
 class DashboardApiServiceImpl @Inject constructor(
-    @DefaultHttpClient private val defaultHttpClient: HttpClient,
-    @TrustAllCertificatesHttpClient private val trustAllCertsHttpClient: HttpClient
+    private val requestExecutor: PiHoleRequestExecutor
 ) : DashboardApiService {
 
     override suspend fun fetchStatusSummary(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleSummaryResponseData> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(connection, path = SUMMARY_ENDPOINT)
-        }
+    ): Result<PiHoleSummaryResponseData> {
+        return requestExecutor.execute(connection, SUMMARY_ENDPOINT)
     }
 
     override suspend fun fetchOverTimeData10Minutes(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleOverTimeResponseData> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(connection, path = OVERTIME_DATA_ENDPOINT)
-        }
+    ): Result<PiHoleOverTimeResponseData> {
+        return requestExecutor.execute(connection, OVERTIME_DATA_ENDPOINT)
     }
 
     override suspend fun fetchOverTimeDataClients(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleClientsOverTimeResponseData> {
-        val client = if (connection.trustAllCerts) trustAllCertsHttpClient else defaultHttpClient
-        return client.requestResult {
-            fetchBaseRequestInfo(connection, path = CLIENTS_OVERTIME_DATA_ENDPOINT)
-        }
+    ): Result<PiHoleClientsOverTimeResponseData> {
+        return requestExecutor.execute(connection, CLIENTS_OVERTIME_DATA_ENDPOINT)
     }
 
     companion object {

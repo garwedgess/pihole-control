@@ -19,7 +19,7 @@ class DiagnosisRepositoryImpl(
         diagnosisApiService.fetchDiagnosisMessages(activeConnection)
             .mapCatching { response ->
                 response.messages
-                    .map { it.toEntity() }
+                    .map { it.toEntity(activeConnection) }
                     .sortedByDescending { it.timestamp }
             }
     }

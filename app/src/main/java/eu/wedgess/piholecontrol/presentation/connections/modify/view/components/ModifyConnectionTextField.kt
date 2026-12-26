@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import eu.wedgess.piholecontrol.presentation.connections.modify.model.ConnectionInputError
 
 @Composable
 fun ModifyConnectionTextField(
@@ -23,7 +22,7 @@ fun ModifyConnectionTextField(
         keyboardType = KeyboardType.Text,
         imeAction = ImeAction.Next
     ),
-    error: ConnectionInputError? = null
+    error: String? = null
 ) {
     OutlinedTextField(
         modifier = Modifier
@@ -32,12 +31,13 @@ fun ModifyConnectionTextField(
         value = value,
         onValueChange = onValueChanged,
         singleLine = true,
+        isError = error != null,
         keyboardOptions = keyboardOptions,
         supportingText = {
-            error?.run {
+            error?.let {
                 Text(
                     modifier = Modifier.fillMaxWidth(),
-                    text = this.error.asString(),
+                    text = it,
                     color = MaterialTheme.colorScheme.error
                 )
             }
@@ -46,7 +46,7 @@ fun ModifyConnectionTextField(
             if (error != null) {
                 Icon(
                     imageVector = Icons.Filled.Error,
-                    contentDescription = "error",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.error
                 )
             }

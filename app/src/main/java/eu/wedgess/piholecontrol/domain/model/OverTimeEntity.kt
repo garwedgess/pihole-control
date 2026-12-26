@@ -1,12 +1,8 @@
 package eu.wedgess.piholecontrol.domain.model
 
-import org.threeten.bp.Instant
-import org.threeten.bp.ZoneId
-import org.threeten.bp.format.DateTimeFormatter
-
-data class OverTimeEntity(val timestamp: Long, val hits: Long) {
-    val time: String
-        get() = Instant.ofEpochSecond(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(DateTimeFormatter.ofPattern("HH:mm"))
-}
+/**
+ * How many queries there were around one moment.
+ *
+ * @property timestamp in seconds since 1970 (UTC), as a Pi-hole sends it: the middle of a slot of ten minutes.
+ */
+data class OverTimeEntity(val timestamp: Long, val hits: Long)

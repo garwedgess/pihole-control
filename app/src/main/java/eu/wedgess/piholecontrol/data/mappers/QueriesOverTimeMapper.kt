@@ -7,9 +7,9 @@ import eu.wedgess.piholecontrol.domain.model.QueriesOverTimeEntity
 fun PiHoleOverTimeResponseData.toEntity() =
     QueriesOverTimeEntity(
         permitted = this.history.map {
-            OverTimeEntity(it.timestamp * 1000L, it.sumOfPermitted())
+            OverTimeEntity(it.timestamp.toLong(), it.sumOfPermitted())
         },
         blocked = this.history.map {
-            OverTimeEntity(it.timestamp * 1000L, it.sumOfBlocked())
+            OverTimeEntity(it.timestamp.toLong(), it.sumOfBlocked())
         }
     )

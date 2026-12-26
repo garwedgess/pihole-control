@@ -8,6 +8,7 @@ import eu.wedgess.piholecontrol.data.model.responses.ApiErrorResponse
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleErrorResponseData
 import eu.wedgess.piholecontrol.data.model.responses.exceptions.ApiErrorThrowable
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.fakes.FAILING_CONNECTION
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -16,19 +17,19 @@ import org.junit.Test
 class FilterRulesApiServiceImplTest {
 
     private lateinit var defaultHttpClient: HttpClient
-    private lateinit var trustAllCertsHttpClient: HttpClient
+    private lateinit var errorHttpClient: HttpClient
     private lateinit var target: FilterRulesApiService
 
     @Before
     fun setup() {
         defaultHttpClient = FiltersMockHttpClient.mockSuccessHttpClient()
-        trustAllCertsHttpClient = FiltersMockHttpClient.mockErrorHttpClient()
-        target = FilterRulesApiServiceImpl(defaultHttpClient, trustAllCertsHttpClient)
+        errorHttpClient = FiltersMockHttpClient.mockErrorHttpClient()
+        target = FilterRulesApiServiceImpl(requestExecutor(defaultHttpClient, errorHttpClient))
     }
 
     @Test
     fun `fetchCombinedFilterRules - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.fetchFilterRules(connection, PiHoleFilterRuleType.ALLOW)
 
@@ -37,7 +38,7 @@ class FilterRulesApiServiceImplTest {
 
     @Test
     fun `fetchCombinedFilterRules - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.fetchFilterRules(connection, PiHoleFilterRuleType.ALLOW)
 
@@ -52,7 +53,7 @@ class FilterRulesApiServiceImplTest {
 
     @Test
     fun `addFilterRule - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.addFilterRule(
             connection,
@@ -70,7 +71,7 @@ class FilterRulesApiServiceImplTest {
 
     @Test
     fun `addFilterRule - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result = target.addFilterRule(
             connection,
@@ -94,11 +95,11 @@ class FilterRulesApiServiceImplTest {
 
     @Test
     fun `removeFilterRule - returns success`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = false)
+        val connection = ConnectionEntity.default
 
         val result = target.removeFilterRule(
             connection = connection,
-            rule = "test.com",
+            domainRule = "test.com",
             ruleType = PiHoleFilterRuleType.DENY
         )
 
@@ -107,7 +108,7 @@ class FilterRulesApiServiceImplTest {
 
     @Test
     fun `removeFilterRule - returns failure`() = runTest {
-        val connection = ConnectionEntity.default.copy(trustAllCerts = true)
+        val connection = ConnectionEntity.default.copy(name = FAILING_CONNECTION)
 
         val result =
             target.removeFilterRule(connection, "test.com", PiHoleFilterRuleType.REGEX_ALLOW)

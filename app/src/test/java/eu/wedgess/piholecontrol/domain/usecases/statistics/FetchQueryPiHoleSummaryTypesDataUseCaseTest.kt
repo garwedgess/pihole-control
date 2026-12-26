@@ -1,86 +1,45 @@
 package eu.wedgess.piholecontrol.domain.usecases.statistics
 
-import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.QueryTypeEntity
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.repository.StatisticsRepository
-import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
-import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.QueryTypeChartData
-import io.mockk.MockKAnnotations
+import eu.wedgess.piholecontrol.fakes.TestPolling
 import io.mockk.coEvery
-import io.mockk.impl.annotations.MockK
-import kotlinx.coroutines.flow.flow
+import io.mockk.mockk
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
 import org.junit.Test
 
 class FetchQueryPiHoleSummaryTypesDataUseCaseTest {
 
-    @MockK
-    private lateinit var repository: StatisticsRepository
-
-    @MockK
-    private lateinit var periodicRefreshUseCase: PeriodicRefreshUseCase
-    private lateinit var target: FetchQueryTypesUseCase
-
-    @Before
-    fun setUp() {
-        MockKAnnotations.init(this)
-        target = FetchQueryTypesUseCase(repository, periodicRefreshUseCase)
-    }
+    private val connection = ConnectionEntity.default
+    private val repository = mockk<StatisticsRepository>()
 
     @Test
-    fun `invoke - emits success when repository returns data`() = runTest {
+    fun `invoke - emits what the repository returns`() = runTest {
         val queryTypes = mapOf("A" to 50f, "AAAA" to 30f, "CNAME" to 20f)
-        val expectedData = queryTypes.map { QueryTypeChartData(it.key, it.value) }
-        val connection = ConnectionEntity.default
-
-        coEvery {
-            periodicRefreshUseCase<List<QueryTypeChartData>>(any())
-        } answers {
-            flow {
-                val fetchData =
-                    arg<suspend (ConnectionEntity) -> Result<List<QueryTypeChartData>>>(0)
-                emit(fetchData(connection))
-            }
-        }
-
         coEvery {
             repository.fetchQueryTypes(connection)
         } returns Result.success(queryTypes.map { QueryTypeEntity(it.key, it.value) })
+        val target = FetchQueryTypesUseCase(repository, TestPolling(testScheduler).loop())
 
-        target().test {
-            val result = awaitItem()
-            assertThat(result.isSuccess).isTrue()
-            assertThat(result.getOrNull()).isEqualTo(expectedData)
-            awaitComplete()
-        }
+        val refreshed = target().first { it.lastSuccess != null }
+
+        assertThat(refreshed.lastSuccess?.value).isEqualTo(queryTypes.map { QueryTypeEntity(it.key, it.value) })
     }
 
     @Test
-    fun `invoke - emits error when repository returns failure`() = runTest {
-        val connection = ConnectionEntity.default
-        val exception = Exception("Failed to fetch query types")
+    fun `invoke - emits a failure of the repository, and reads again when asked to`() = runTest {
+        coEvery { repository.fetchQueryTypes(connection) } returns Result.failure(Exception())
+        val target = FetchQueryTypesUseCase(repository, TestPolling(testScheduler).loop())
 
-        coEvery {
-            periodicRefreshUseCase<List<QueryTypeChartData>>(any())
-        } answers {
-            flow {
-                val fetchData =
-                    arg<suspend (ConnectionEntity) -> Result<List<QueryTypeChartData>>>(0)
-                emit(fetchData(connection))
-            }
-        }
-        coEvery {
-            repository.fetchQueryTypes(connection)
-        } returns Result.failure(exception)
+        val refreshed = target().first { it.failure != null }
+        target.retry()
 
-        target().test {
-            val result = awaitItem()
-            assertThat(result.isFailure).isTrue()
-            assertThat(result.exceptionOrNull()).isEqualTo(exception)
-            awaitComplete()
-        }
+        assertThat(refreshed.failure?.reason).isEqualTo(Reason.Unknown)
+        assertThat(refreshed.lastSuccess).isNull()
+        assertThat(target().first { it.isRetrying }.lastSuccess).isNull()
     }
 }

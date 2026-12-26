@@ -4,30 +4,23 @@ import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleOverTimeResponseData
 import eu.wedgess.piholecontrol.domain.model.OverTimeEntity
 import eu.wedgess.piholecontrol.domain.model.QueriesOverTimeEntity
-import eu.wedgess.piholecontrol.initThreeTen
-import org.junit.Before
 import org.junit.Test
 
 class QueriesOverTimeMapperTest {
-
-    @Before
-    fun setup() {
-        initThreeTen()
-    }
 
     @Test
     fun `GIVEN PiHoleOverTimeResponseDataV6 WHEN toEntity THEN maps to QueriesOverTimeEntity correctly`() {
         val responseV6 = PiHoleOverTimeResponseData(
             history = listOf(
                 PiHoleOverTimeResponseData.PiHoleOverTimeHistoryData(
-                    timestamp = 16788864,
+                    timestamp = 16788864.0,
                     total = 15,
                     cached = 10,
                     blocked = 5,
                     forwarded = 0
                 ),
                 PiHoleOverTimeResponseData.PiHoleOverTimeHistoryData(
-                    timestamp = 16788900,
+                    timestamp = 16788900.5,
                     total = 28,
                     cached = 20,
                     blocked = 8,
@@ -37,12 +30,12 @@ class QueriesOverTimeMapperTest {
         )
         val expectedEntity = QueriesOverTimeEntity(
             permitted = listOf(
-                OverTimeEntity(16788864000L, 10L),
-                OverTimeEntity(16788900000L, 20L)
+                OverTimeEntity(16788864L, 10L),
+                OverTimeEntity(16788900L, 20L)
             ),
             blocked = listOf(
-                OverTimeEntity(16788864000L, 5L),
-                OverTimeEntity(16788900000L, 8L)
+                OverTimeEntity(16788864L, 5L),
+                OverTimeEntity(16788900L, 8L)
             )
         )
 

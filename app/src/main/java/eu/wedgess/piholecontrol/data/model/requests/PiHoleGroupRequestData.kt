@@ -5,6 +5,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PiHoleGroupRequestData(
     val name: String,
-    val enabled: Boolean,
-    val comment: String? = null
+    val comment: String,
+    val enabled: Boolean
 )

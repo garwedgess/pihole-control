@@ -4,20 +4,25 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.MainDispatcherRule
+import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.GroupEntity
-import eu.wedgess.piholecontrol.domain.model.ModifyFilterRuleResponseEntity
+import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.RemoveFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.UpdateFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.groups.FetchAllGroupsUseCase
+import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
 import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toInfo
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterByOption
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
-import eu.wedgess.piholecontrol.presentation.filters.model.ModifyFilterRule
+import eu.wedgess.piholecontrol.presentation.filters.model.RuleGroups
 import eu.wedgess.piholecontrol.presentation.navigation.tabs.FilterTab
+import eu.wedgess.piholecontrol.utils.UiText
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -53,6 +58,7 @@ class FiltersViewModelTest {
     private lateinit var viewModel: FiltersViewModel
 
     // Test data
+    private val connection = ConnectionEntity.default
     private val testGroups = listOf(
         GroupEntity(
             id = 1,
@@ -72,22 +78,26 @@ class FiltersViewModelTest {
         )
     )
 
+    private fun createViewModel() = FiltersViewModel(
+        addFilterRuleUseCase,
+        removeFilterRuleUseCase,
+        updateFilterRuleUseCase,
+        fetchAllGroupsUseCase,
+        ConfirmedChanges(),
+        ObserveActiveUserUseCase(FakeConnectionRepository(connection))
+    )
+
     @Before
     fun setUp() {
         MockKAnnotations.init(this)
         // Set up default response for fetchAllGroupsUseCase
-        coEvery { fetchAllGroupsUseCase() } returns Result.success(testGroups)
+        coEvery { fetchAllGroupsUseCase(connection) } returns Result.success(testGroups)
     }
 
     @Test
     fun `WHEN viewmodel is initialized THEN uiState should emit initial state`() = runTest {
         // When
-        viewModel = FiltersViewModel(
-            addFilterRuleUseCase,
-            removeFilterRuleUseCase,
-            updateFilterRuleUseCase,
-            fetchAllGroupsUseCase
-        )
+        viewModel = createViewModel()
 
         // Then
         viewModel.uiState.test {
@@ -97,15 +107,10 @@ class FiltersViewModelTest {
     }
 
     @Test
-    fun `WHEN OnClearSearchQuery event is received with empty query THEN uiState should update showSearchView to false`() =
+    fun `WHEN OnClearSearchQuery with empty query THEN uiState should update showSearchView to false`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.OnClearSearchQuery(""))
@@ -119,15 +124,10 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `WHEN OnClearSearchQuery event is received with non-empty query THEN uiState should update searchQuery to empty`() =
+    fun `WHEN OnClearSearchQuery with non-empty query THEN uiState should update searchQuery to empty`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.OnClearSearchQuery("test"))
@@ -144,12 +144,7 @@ class FiltersViewModelTest {
     fun `WHEN OnSearchExpandedChanged event is received THEN uiState should update showSearchView`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.OnSearchExpandedChanged(true))
@@ -176,12 +171,7 @@ class FiltersViewModelTest {
     fun `WHEN OnSearchQueryChanged event is received THEN uiState should update searchQuery`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
             val query = "test query"
 
             // When
@@ -199,12 +189,7 @@ class FiltersViewModelTest {
     fun `WHEN OnShowSearchView event is received THEN uiState should update showSearchView to true`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.OnShowSearchView)
@@ -222,6 +207,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = "Test comment",
@@ -233,20 +219,14 @@ class FiltersViewModelTest {
             )
             coEvery {
                 addFilterRuleUseCase(
+                    connection,
                     rule.domain,
                     rule.groups,
                     rule.comment,
                     rule.type
                 )
-            } returns Result.success(
-                ModifyFilterRuleResponseEntity(success = true, message = null)
-            )
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            } returns Result.success(Unit)
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.AddFilterRuleClick)
@@ -254,18 +234,19 @@ class FiltersViewModelTest {
             viewModel.onEvent(FiltersContract.Event.OnFilterRuleDomainChanged(rule.domain))
             viewModel.onEvent(FiltersContract.Event.OnFilterRuleGroupsChanged(testGroups.toSet()))
             viewModel.onEvent(FiltersContract.Event.OnFilterRuleCommentChanged(rule.comment.orEmpty()))
-            viewModel.onEvent(FiltersContract.Event.OnAddFilterRuleConfirmed)
+            viewModel.onEvent(FiltersContract.Event.OnRuleFormConfirmed)
             advanceUntilIdle()
 
             // Then
-            coVerify { addFilterRuleUseCase(rule.domain, rule.groups, rule.comment, rule.type) }
+            coVerify { addFilterRuleUseCase(connection, rule.domain, rule.groups, rule.comment, rule.type) }
         }
 
     @Test
-    fun `GIVEN usecase returns success WHEN OnAddFilterRule event is received THEN RuleAdded side effect should be emitted`() =
+    fun `GIVEN usecase returns success WHEN OnAddFilterRule THEN RuleAdded side effect should be emitted`() =
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -277,20 +258,14 @@ class FiltersViewModelTest {
             )
             coEvery {
                 addFilterRuleUseCase(
+                    connection,
                     rule.domain,
                     rule.groups,
                     rule.comment.orEmpty(),
                     rule.type
                 )
-            } returns Result.success(
-                ModifyFilterRuleResponseEntity(success = true, message = null)
-            )
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            } returns Result.success(Unit)
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.AddFilterRuleClick)
@@ -298,7 +273,7 @@ class FiltersViewModelTest {
             viewModel.onEvent(FiltersContract.Event.OnFilterRuleDomainChanged(rule.domain))
             viewModel.onEvent(FiltersContract.Event.OnFilterRuleGroupsChanged(testGroups.toSet()))
             viewModel.onEvent(FiltersContract.Event.OnFilterRuleCommentChanged(rule.comment.orEmpty()))
-            viewModel.onEvent(FiltersContract.Event.OnAddFilterRuleConfirmed)
+            viewModel.onEvent(FiltersContract.Event.OnRuleFormConfirmed)
             advanceUntilIdle()
 
             // Then
@@ -309,10 +284,11 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN OnAddFilterRule event is received THEN RuleAddFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN OnAddFilterRule THEN the form stays open with the reason`() =
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -324,6 +300,7 @@ class FiltersViewModelTest {
             )
             coEvery {
                 addFilterRuleUseCase(
+                    connection,
                     rule.domain,
                     rule.groups,
                     rule.comment.orEmpty(),
@@ -332,27 +309,23 @@ class FiltersViewModelTest {
             } returns Result.failure(
                 Exception("Test")
             )
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.AddFilterRuleClick)
             advanceUntilIdle()
             viewModel.onEvent(FiltersContract.Event.OnFilterRuleDomainChanged(rule.domain))
+            viewModel.onEvent(FiltersContract.Event.OnFilterRuleGroupsChanged(setOf(testGroups.first())))
             viewModel.onEvent(FiltersContract.Event.OnFilterRuleRegexChanged(true))
             viewModel.onEvent(FiltersContract.Event.OnFilterRuleCommentChanged(rule.comment.orEmpty()))
-            viewModel.onEvent(FiltersContract.Event.OnAddFilterRuleConfirmed)
+            viewModel.onEvent(FiltersContract.Event.OnRuleFormConfirmed)
             advanceUntilIdle()
 
             // Then
-            viewModel.sideEffect.test {
-                assertThat(awaitItem()).isInstanceOf(FiltersContract.Effect.Toast.RuleAddFailed::class.java)
-                cancelAndConsumeRemainingEvents()
-            }
+            val form = viewModel.uiState.value.dialogType as FilterDialogType.RuleForm
+            assertThat(form.problem).isEqualTo(UiText.StringResource(R.string.all_error_msg_unknown))
+            assertThat(form.draft.domain).isEqualTo(rule.domain)
+            assertThat(form.canConfirm).isTrue()
         }
 
     @Test
@@ -360,6 +333,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -369,36 +343,24 @@ class FiltersViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.REGEX_ALLOW
             )
-            coEvery { removeFilterRuleUseCase(rule.domain, rule.type) } returns Result.success(
-                ModifyFilterRuleResponseEntity(success = true, message = null)
-            )
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            coEvery { removeFilterRuleUseCase(connection, rule.domain, rule.type) } returns Result.success(Unit)
+            viewModel = createViewModel()
 
             // When
-            viewModel.onEvent(
-                FiltersContract.Event.OnDeleteFilterRuleConfirmed(
-                    ModifyFilterRule.Delete(
-                        domain = rule.domain,
-                        type = rule.type
-                    )
-                )
-            )
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleClick(rule.toInfo()))
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleConfirmed)
             advanceUntilIdle()
 
             // Then
-            coVerify { removeFilterRuleUseCase(rule.domain, rule.type) }
+            coVerify { removeFilterRuleUseCase(connection, rule.domain, rule.type) }
         }
 
     @Test
-    fun `GIVEN usecase returns success WHEN OnDeleteFilterRuleConfirmed event is received THEN RuleRemoved side effect should be emitted`() =
+    fun `GIVEN usecase returns success WHEN OnDeleteFilterRuleConfirmed THEN RuleRemoved is emitted`() =
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -408,25 +370,12 @@ class FiltersViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.DENY
             )
-            coEvery { removeFilterRuleUseCase(rule.domain, rule.type) } returns Result.success(
-                ModifyFilterRuleResponseEntity(success = true, message = null)
-            )
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            coEvery { removeFilterRuleUseCase(connection, rule.domain, rule.type) } returns Result.success(Unit)
+            viewModel = createViewModel()
 
             // When
-            viewModel.onEvent(
-                FiltersContract.Event.OnDeleteFilterRuleConfirmed(
-                    ModifyFilterRule.Delete(
-                        domain = "test.com",
-                        type = FilterRuleTypeEntity.DENY
-                    )
-                )
-            )
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleClick(rule.toInfo()))
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleConfirmed)
             advanceUntilIdle()
 
             // Then
@@ -437,10 +386,11 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN OnDeleteFilterRuleConfirmed event is received THEN RuleRemovalFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN OnDeleteFilterRuleConfirmed THEN RuleRemovalFailed is emitted`() =
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -450,25 +400,14 @@ class FiltersViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.ALLOW
             )
-            coEvery { removeFilterRuleUseCase(rule.domain, rule.type) } returns Result.failure(
+            coEvery { removeFilterRuleUseCase(connection, rule.domain, rule.type) } returns Result.failure(
                 Exception("Test")
             )
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
-            viewModel.onEvent(
-                FiltersContract.Event.OnDeleteFilterRuleConfirmed(
-                    ModifyFilterRule.Delete(
-                        domain = rule.domain,
-                        type = rule.type
-                    )
-                )
-            )
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleClick(rule.toInfo()))
+            viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleConfirmed)
             advanceUntilIdle()
 
             // Then
@@ -482,12 +421,7 @@ class FiltersViewModelTest {
     fun `WHEN OnDismissDialog event is received THEN uiState should update dialogType to None`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
             viewModel.onEvent(FiltersContract.Event.AddFilterRuleClick)
             advanceUntilIdle()
 
@@ -507,6 +441,7 @@ class FiltersViewModelTest {
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -516,12 +451,7 @@ class FiltersViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.ALLOW
             )
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.OnFilterRuleItemClick(rule.toInfo()))
@@ -537,44 +467,34 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `WHEN AddFilterRuleClick event is received THEN fetchGroupsUseCase should be called and groups stored in dialog`() =
+    fun `WHEN AddFilterRuleClick THEN fetchGroupsUseCase should be called and groups stored in dialog`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.AddFilterRuleClick)
             advanceUntilIdle()
 
             // Then
-            coVerify { fetchAllGroupsUseCase() }
+            coVerify { fetchAllGroupsUseCase(connection) }
 
             viewModel.uiState.test {
                 val result = awaitItem()
-                val dialog = result.dialogType as FilterDialogType.AddFilterRule
-                assertThat(dialog.type).isEqualTo(FilterRuleTypeEntity.ALLOW)
-                assertThat(dialog.groups).isEqualTo(testGroups)
+                val form = result.dialogType as FilterDialogType.RuleForm
+                assertThat(form.draft.type).isEqualTo(FilterRuleTypeEntity.ALLOW)
+                assertThat(form.groups).isEqualTo(RuleGroups.Loaded(testGroups))
                 cancelAndConsumeRemainingEvents()
             }
         }
 
     @Test
-    fun `GIVEN fetchAllGroupsUseCase fails WHEN AddFilterRuleClick event is received THEN empty groups list should be used`() =
+    fun `GIVEN fetchAllGroupsUseCase fails WHEN AddFilterRuleClick THEN the form says so and cannot be confirmed`() =
         runTest {
             // Given
-            coEvery { fetchAllGroupsUseCase() } returns Result.failure(Exception("Failed to fetch groups"))
+            coEvery { fetchAllGroupsUseCase(connection) } returns Result.failure(Exception("Failed to fetch groups"))
 
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.AddFilterRuleClick)
@@ -583,8 +503,9 @@ class FiltersViewModelTest {
             // Then
             viewModel.uiState.test {
                 val result = awaitItem()
-                val dialog = result.dialogType as FilterDialogType.AddFilterRule
-                assertThat(dialog.groups).isEmpty()
+                val form = result.dialogType as FilterDialogType.RuleForm
+                assertThat(form.groups).isEqualTo(RuleGroups.Unavailable)
+                assertThat(form.canConfirm).isFalse()
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -593,12 +514,7 @@ class FiltersViewModelTest {
     fun `WHEN OnFilterTabChanged event is received THEN currentPiHoleFilterRuleType should be updated`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.OnFilterTabChanged(FilterTab.DenyList))
@@ -609,7 +525,7 @@ class FiltersViewModelTest {
                 viewModel.onEvent(FiltersContract.Event.AddFilterRuleClick)
                 advanceUntilIdle()
                 val result2 = awaitItem()
-                assertThat((result2.dialogType as FilterDialogType.AddFilterRule).type).isEqualTo(
+                assertThat((result2.dialogType as FilterDialogType.RuleForm).draft.type).isEqualTo(
                     FilterRuleTypeEntity.DENY
                 )
                 cancelAndConsumeRemainingEvents()
@@ -617,10 +533,11 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `WHEN OnDeleteFilterRuleClick event is received THEN uiState should update dialogType to OnConfirmFilterDelete`() =
+    fun `WHEN OnDeleteFilterRuleClick THEN uiState should update dialogType to OnConfirmFilterDelete`() =
         runTest {
             // Given
             val rule = FilterRuleEntity(
+                connection = connection,
                 id = 1,
                 enabled = true,
                 comment = null,
@@ -630,12 +547,7 @@ class FiltersViewModelTest {
                 groups = emptyList(),
                 type = FilterRuleTypeEntity.ALLOW
             )
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.OnDeleteFilterRuleClick(rule.toInfo()))
@@ -654,12 +566,7 @@ class FiltersViewModelTest {
     fun `WHEN OnDismissFilterBy event is received THEN showFilterByMenu should be false`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
             viewModel.onEvent(FiltersContract.Event.OnShowFilterByMenu)
 
             // When
@@ -677,12 +584,7 @@ class FiltersViewModelTest {
     fun `WHEN OnShowFilterByMenu event is received THEN showFilterByMenu should be true`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
 
             // When
             viewModel.onEvent(FiltersContract.Event.OnShowFilterByMenu)
@@ -699,12 +601,7 @@ class FiltersViewModelTest {
     fun `WHEN OnFilterByOptionClick event is received THEN selected filter options should be updated`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
             val option = FilterByOption.ALLOW_EXACT
 
             // When
@@ -720,15 +617,10 @@ class FiltersViewModelTest {
         }
 
     @Test
-    fun `GIVEN only one filter option selected WHEN that option is deselected THEN other option should be automatically selected`() =
+    fun `GIVEN only one filter option selected WHEN that option is deselected THEN other option is selected`() =
         runTest {
             // Given
-            viewModel = FiltersViewModel(
-                addFilterRuleUseCase,
-                removeFilterRuleUseCase,
-                updateFilterRuleUseCase,
-                fetchAllGroupsUseCase
-            )
+            viewModel = createViewModel()
             val firstOption = FilterByOption.ALLOW_EXACT
             val secondOption = FilterByOption.ALLOW_REGEX
 
@@ -747,4 +639,3 @@ class FiltersViewModelTest {
             }
         }
 }
-

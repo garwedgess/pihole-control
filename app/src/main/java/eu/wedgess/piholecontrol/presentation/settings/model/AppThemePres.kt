@@ -1,13 +1,13 @@
 package eu.wedgess.piholecontrol.presentation.settings.model
 
-import eu.wedgess.piholecontrol.data.model.UserPreferences.Theme
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.AppThemeEntity
 import eu.wedgess.piholecontrol.utils.UiText
 
-enum class AppThemePres(val theme: Theme, val label: UiText) {
-    System(theme = Theme.SYSTEM, UiText.DynamicString("System")),
-    Light(theme = Theme.LIGHT, UiText.DynamicString("Light")),
-    Dark(theme = Theme.DARK, UiText.DynamicString("Dark"))
+enum class AppThemePres(val label: UiText) {
+    System(UiText.StringResource(R.string.settings_theme_system)),
+    Light(UiText.StringResource(R.string.settings_theme_light)),
+    Dark(UiText.StringResource(R.string.settings_theme_dark))
 }
 
 fun AppThemePres.mapToEntity(): AppThemeEntity = when (this) {

@@ -14,39 +14,26 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.window.Dialog
 import eu.wedgess.piholecontrol.R
-import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.TimePickerType
+import eu.wedgess.piholecontrol.domain.model.RefreshInterval
 import eu.wedgess.piholecontrol.presentation.app.view.components.dialog.components.TimeTextField
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import java.util.concurrent.TimeUnit
 
 @Composable
 fun RefreshIntervalDialog(
-    currentRefreshTime: Long,
-    onConfirmRefreshInterval: (Long) -> Unit,
+    secondsText: String,
+    canConfirm: Boolean,
+    onSecondsTextChange: (String) -> Unit,
+    onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var currentSeconds by remember {
-        mutableStateOf(
-            TimeUnit.MILLISECONDS.toSeconds(currentRefreshTime).toString().run {
-                TextFieldValue(
-                    text = this,
-                    selection = TextRange(this.length)
-                )
-            }
-        )
-    }
     Dialog(onDismissRequest = { onDismiss() }) {
         Surface(shape = RoundedCornerShape(PiHoleControlTheme.dimens.size.cornerRadius)) {
             Column(
@@ -69,11 +56,22 @@ fun RefreshIntervalDialog(
                         fontWeight = FontWeight.Normal
                     )
                     TimeTextField(
-                        type = TimePickerType.Seconds,
-                        value = currentSeconds,
-                        onValueChange = {
-                            currentSeconds = it
-                        }
+                        value = secondsText,
+                        onValueChange = onSecondsTextChange
+                    )
+                    Text(
+                        modifier = Modifier.padding(top = PiHoleControlTheme.dimens.padding.itemContent),
+                        text = stringResource(
+                            R.string.refresh_interval_dialog_allowed_range,
+                            RefreshInterval.allowedSeconds.first,
+                            RefreshInterval.allowedSeconds.last
+                        ),
+                        color = if (canConfirm || secondsText.isBlank()) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
                 Row(
@@ -88,9 +86,7 @@ fun RefreshIntervalDialog(
                     TextButton(onClick = { onDismiss() }) {
                         Text(text = stringResource(R.string.all_btn_cancel))
                     }
-                    TextButton(onClick = {
-                        onConfirmRefreshInterval(TimeUnit.SECONDS.toMillis(currentSeconds.text.toLong()))
-                    }) {
+                    TextButton(onClick = onConfirm, enabled = canConfirm) {
                         Text(text = stringResource(R.string.all_btn_confirm))
                     }
                 }
@@ -104,9 +100,11 @@ fun RefreshIntervalDialog(
 private fun RefreshIntervalDialogPreview() {
     PiHoleControlTheme {
         RefreshIntervalDialog(
-            currentRefreshTime = 10_000,
-            onDismiss = {},
-            onConfirmRefreshInterval = {}
+            secondsText = "10",
+            canConfirm = true,
+            onSecondsTextChange = {},
+            onConfirm = {},
+            onDismiss = {}
         )
     }
 }

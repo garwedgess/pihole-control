@@ -6,34 +6,39 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
-import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
-import eu.wedgess.piholecontrol.domain.usecases.auth.GenerateSessionIdUseCase
-import eu.wedgess.piholecontrol.domain.usecases.connections.AddConnectionUseCase
+import eu.wedgess.piholecontrol.domain.model.ConnectionInput
+import eu.wedgess.piholecontrol.domain.model.ConnectionInputValidation
+import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
+import eu.wedgess.piholecontrol.domain.model.toCertificateProblem
+import eu.wedgess.piholecontrol.domain.usecases.connections.DeleteClearTextPasswordsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchConnectionByIdUseCase
-import eu.wedgess.piholecontrol.domain.usecases.connections.UpdateConnectionUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.InspectCertificateUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.SaveConnectionUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
 import eu.wedgess.piholecontrol.presentation.base.UiStateViewModel
 import eu.wedgess.piholecontrol.presentation.base.UiStateViewModelImpl
 import eu.wedgess.piholecontrol.presentation.connections.modify.ModifyConnectionsContract
-import eu.wedgess.piholecontrol.presentation.connections.modify.model.ConnectionInputError
 import eu.wedgess.piholecontrol.presentation.connections.modify.model.ModifyConnectionDialogType
+import eu.wedgess.piholecontrol.presentation.connections.modify.model.toConnectionFailureMessage
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.utils.UiText
-import eu.wedgess.piholecontrol.utils.extensions.isDigitsOnly
-import eu.wedgess.piholecontrol.utils.extensions.isValidHost
+import io.ktor.http.URLProtocol
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
-import kotlin.reflect.KClass
 
 @HiltViewModel
 class ModifyConnectionViewModel @Inject constructor(
     private val fetchConnectionByIdUseCase: FetchConnectionByIdUseCase,
-    private val addConnectionUseCase: AddConnectionUseCase,
-    private val updateConnectionUseCase: UpdateConnectionUseCase,
-    private val generateSessionIdUseCase: GenerateSessionIdUseCase,
+    private val saveConnectionUseCase: SaveConnectionUseCase,
+    private val deleteClearTextPasswordsUseCase: DeleteClearTextPasswordsUseCase,
+    private val inspectCertificateUseCase: InspectCertificateUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel(),
     EventDrivenViewModel<ModifyConnectionsContract.Event>,
@@ -47,327 +52,203 @@ class ModifyConnectionViewModel @Inject constructor(
             UUID.fromString(this@run)
         }
 
+    private val newConnectionId = UUID.randomUUID()
+    private val draft = ConnectionDraft(savedStateHandle)
+    private var saving: Job? = null
+    private var inspecting: Job? = null
+
+    /** A cancelled test goes on until its sign-in is answered. The next one waits, so that only one runs at a time. */
+    private val oneTestAtATime = Mutex()
+
+    init {
+        updateUiState { copy(isLoading = existingConnectionId != null) }
+        if (existingConnectionId == null) updateUiState { withDraft() }
+    }
+
     override fun onEvent(event: ModifyConnectionsContract.Event) {
         when (event) {
             ModifyConnectionsContract.Event.FetchCurrentConnection -> fetchConnection()
             ModifyConnectionsContract.Event.SaveConnection -> saveConnection()
-
-            ModifyConnectionsContract.Event.OnDismissDialog -> updateUiState {
-                copy(dialogType = ModifyConnectionDialogType.None)
+            ModifyConnectionsContract.Event.DeleteClearTextPasswords -> updateUiState {
+                copy(dialogType = ModifyConnectionDialogType.ConfirmDeleteClearTextPasswords)
             }
+            ModifyConnectionsContract.Event.DeleteClearTextPasswordsConfirmed -> deleteClearTextPasswords()
+            ModifyConnectionsContract.Event.InspectCertificate -> inspectCertificate()
 
-            is ModifyConnectionsContract.Event.OnApiPathChanged -> updateUiState {
-                copy(apiPath = event.apiPath)
-            }
-
-            is ModifyConnectionsContract.Event.OnAuthUsernameChanged -> updateUiState {
-                copy(authUsername = event.authUsername)
-            }
-
-            is ModifyConnectionsContract.Event.OnAuthPasswordChanged -> updateUiState {
-                copy(authPassword = event.authPassword)
-            }
-
-            is ModifyConnectionsContract.Event.OnAuthRealmChanged -> updateUiState {
-                copy(authRealm = event.authRealm)
-            }
-
-            is ModifyConnectionsContract.Event.OnTrustAllCertsChanged -> updateUiState {
-                copy(trustAllCerts = event.trustAllCerts)
+            ModifyConnectionsContract.Event.OnDismissDialog -> {
+                cancelRunningChecks()
+                updateUiState { copy(dialogType = ModifyConnectionDialogType.None) }
             }
 
             is ModifyConnectionsContract.Event.OnToggleAdvancedSettingsChanged -> updateUiState {
                 copy(showAdvancedSettings = event.showAdvancedSettings)
             }
 
-            is ModifyConnectionsContract.Event.OnHostChanged -> onHostChanged(event.host)
-
-            is ModifyConnectionsContract.Event.OnNameChanged -> onNameChanged(event.name)
-
-            is ModifyConnectionsContract.Event.OnPortChanged -> onPortChanged(event.port)
-
-            is ModifyConnectionsContract.Event.OnPasswordChanged ->
-                onPasswordChanged(event.password)
-
-            is ModifyConnectionsContract.Event.OnProtocolChanged -> {
-                updateUiState {
-                    copy(
-                        protocol = event.protocol,
-                        port = event.protocol.defaultPort.toString()
-                    )
-                }
-            }
-
             is ModifyConnectionsContract.Event.OnPasswordFieldVisibilityChanged -> updateUiState {
                 copy(passwordVisible = event.visible)
             }
 
-            is ModifyConnectionsContract.Event.OnBasicPasswordFieldVisibilityChanged -> {
-                updateUiState {
-                    copy(basicAuthPasswordVisible = event.visible)
-                }
+            is ModifyConnectionsContract.Event.OnBasicPasswordFieldVisibilityChanged -> updateUiState {
+                copy(basicAuthPasswordVisible = event.visible)
             }
+
+            is ModifyConnectionsContract.Event.InputChanged -> changeInput(event)
         }
     }
 
-    private fun onPasswordChanged(password: String) {
-        val isValidPassword = password.isNotBlank()
-        val passwordError = if (!isValidPassword) {
-            ConnectionInputError.Password(
-                UiText.StringResource(R.string.connection_password_error_blank)
-            )
-        } else {
-            null
-        }
-
-        updateUiState {
-            copy(
-                password = password,
-                inputErrors = updateInputErrors(
-                    currentErrors = inputErrors,
-                    errorClass = ConnectionInputError.Password::class,
-                    newError = passwordError
-                )
-            )
-        }
+    /** Keeps what was typed as it is, also while it is wrong. */
+    private fun changeInput(event: ModifyConnectionsContract.Event.InputChanged) {
+        cancelRunningChecks()
+        updateUiState { withChangedInput(event) }
+        draft.save(uiState.value.input, saved = uiState.value.savedInput)
     }
 
-    /**
-     * Updates input errors for a specific field
-     *
-     * @param currentErrors Current list of all input errors
-     * @param errorClass The class of error to filter out
-     * @param newError The new error to add if validation fails
-     * @return Updated list of input errors
-     */
-    private fun updateInputErrors(
-        currentErrors: List<ConnectionInputError>,
-        errorClass: KClass<out ConnectionInputError>,
-        newError: ConnectionInputError?
-    ): List<ConnectionInputError> = currentErrors
-        .filterNot { it::class == errorClass }
-        .let { filtered -> newError?.let { filtered + it } ?: filtered }
-
-    private fun onNameChanged(name: String) {
-        val isValidName = name.isNotBlank()
-        val nameError = if (!isValidName) {
-            ConnectionInputError.Name(UiText.StringResource(R.string.connection_name_error_blank))
-        } else {
-            null
-        }
-
-        updateUiState {
-            copy(
-                name = name,
-                inputErrors = updateInputErrors(
-                    currentErrors = inputErrors,
-                    errorClass = ConnectionInputError.Name::class,
-                    newError = nameError
-                )
-            )
-        }
+    /** What had been typed before Android ended the process, over what the form starts with. */
+    private fun ModifyConnectionsContract.UiState.withDraft(): ModifyConnectionsContract.UiState {
+        val restored = draft.restoreOnto(input) ?: return this
+        return copy(input = restored.input, isPasswordNotKept = restored.isPasswordNeeded)
     }
 
-    private fun onHostChanged(host: String) {
-        val isValidHost = host.isValidHost()
-        val hostError = if (!isValidHost) {
-            ConnectionInputError.Host(UiText.StringResource(R.string.connection_host_error_invalid))
-        } else {
-            null
+    private fun ModifyConnectionsContract.UiState.withChangedInput(
+        event: ModifyConnectionsContract.Event.InputChanged
+    ): ModifyConnectionsContract.UiState {
+        val newInput = when (event) {
+            is ModifyConnectionsContract.Event.OnNameChanged -> input.copy(name = event.name)
+            is ModifyConnectionsContract.Event.OnHostChanged -> input.copy(host = event.host)
+            is ModifyConnectionsContract.Event.OnPortChanged -> input.copy(port = event.port)
+            is ModifyConnectionsContract.Event.OnProtocolChanged -> input.withProtocol(event.protocol)
+            is ModifyConnectionsContract.Event.OnApiPathChanged -> input.copy(apiPath = event.apiPath)
+            is ModifyConnectionsContract.Event.OnPasswordChanged -> input.copy(password = event.password)
+            is ModifyConnectionsContract.Event.OnAuthUsernameChanged -> input.copy(authUsername = event.authUsername)
+            is ModifyConnectionsContract.Event.OnAuthPasswordChanged -> input.copy(authPassword = event.authPassword)
+            is ModifyConnectionsContract.Event.OnTrustUserAuthoritiesChanged ->
+                input.copy(trustUserAuthorities = event.trustUserAuthorities)
+            is ModifyConnectionsContract.Event.OnCertificateApproved -> input.withApproved(event.fingerprint)
+            ModifyConnectionsContract.Event.OnCertificateForgotten -> input.copy(approval = null)
         }
-
-        updateUiState {
-            copy(
-                host = host,
-                inputErrors = updateInputErrors(
-                    currentErrors = inputErrors,
-                    errorClass = ConnectionInputError.Host::class,
-                    newError = hostError
-                )
-            )
-        }
+        return copy(
+            input = newInput,
+            isPasswordRefused = isPasswordRefused && newInput.password == input.password,
+            isPasswordNotKept = isPasswordNotKept && !event.typesAPassword,
+            dialogType = ModifyConnectionDialogType.None
+        )
     }
 
-    private fun onPortChanged(port: String) {
-        val portNumber = port.toIntOrNull()
-        val (validatedPort, portError) = when {
-            port.isEmpty() ->
-                port to
-                    ConnectionInputError.Port(
-                        UiText.StringResource(R.string.connection_port_error_blank)
-                    )
+    private val ModifyConnectionsContract.Event.typesAPassword: Boolean
+        get() = this is ModifyConnectionsContract.Event.OnPasswordChanged ||
+            this is ModifyConnectionsContract.Event.OnAuthPasswordChanged
 
-            !port.isDigitsOnly() ->
-                "" to
-                    ConnectionInputError.Port(
-                        UiText.StringResource(R.string.connection_port_error_invalid)
-                    )
-
-            portNumber !in 1..65535 ->
-                "" to
-                    ConnectionInputError.Port(
-                        UiText.StringResource(R.string.connection_port_error_range)
-                    )
-
-            else -> port to null
-        }
-
-        updateUiState {
-            copy(
-                port = validatedPort,
-                inputErrors = updateInputErrors(
-                    currentErrors = inputErrors,
-                    errorClass = ConnectionInputError.Port::class,
-                    newError = portError
-                )
-            )
-        }
-    }
-
+    /** Saves exactly what is in the form now, after testing it. Another request while that runs is ignored. */
     private fun saveConnection() {
-        viewModelScope.launch {
-            if (existingConnectionId != null) {
-                updateUiState {
-                    copy(
-                        dialogType = ModifyConnectionDialogType.LoadingDialog(
-                            UiText.StringResource(
-                                R.string.connection_loading_dialog_updating_message
-                            )
-                        )
-                    )
-                }
-                val updatedConnection = uiState.value.toPiHoleConnectionEntity(
-                    id = existingConnectionId
-                )
-                updateConnection(updatedConnection)
-            } else {
-                val newConnection = uiState.value.toPiHoleConnectionEntity()
-                generateSessionAndInsert(newConnection)
-            }
-        }
-    }
-
-    private fun generateSessionAndInsert(newConnection: ConnectionEntity) {
+        val form = uiState.value
+        val validation = form.input.validate(existingConnectionId ?: newConnectionId)
+        if (form.isLoading || saving?.isActive == true || validation !is ConnectionInputValidation.Valid) return
         updateUiState {
             copy(
                 dialogType = ModifyConnectionDialogType.LoadingDialog(
-                    UiText.StringResource(
-                        R.string.connection_loading_dialog_validating_password_message
-                    )
+                    UiText.StringResource(R.string.connection_loading_dialog_testing_message)
                 )
             )
         }
+        saving = viewModelScope.launch {
+            oneTestAtATime.withLock {
+                saveConnectionUseCase(form.currentConnection, validation.connection, onSaved = ::close)
+                    .onFailure(::showFailure)
+            }
+        }
+    }
+
+    /** Only reads. Whether the certificate is accepted is decided by the user, and tested again when saving. */
+    private fun inspectCertificate() {
+        val form = uiState.value
+        if (!form.canInspectCertificate) return
+        // Name and path do not change who is at the other end, so what is still missing there does not matter.
+        val address = form.input.copy(name = "-", apiPath = "")
+        val connection = (address.validate(newConnectionId) as? ConnectionInputValidation.Valid)?.connection
+            ?: return
+        cancelRunningChecks()
+        updateUiState {
+            copy(
+                dialogType = ModifyConnectionDialogType.LoadingDialog(
+                    UiText.StringResource(R.string.certificate_loading_message)
+                )
+            )
+        }
+        inspecting = viewModelScope.launch {
+            inspectCertificateUseCase(connection.host, connection.port)
+                .onSuccess { inspection ->
+                    updateUiState {
+                        copy(
+                            dialogType = ModifyConnectionDialogType.CertificateReview(
+                                address = "${connection.hostInUrl}:${connection.port}",
+                                inspection = inspection,
+                                approvedBefore = input.approvedFingerprint
+                                    ?.takeIf { it != inspection.certificate.fingerprint }
+                            )
+                        )
+                    }
+                }
+                .onFailure(::showFailure)
+        }
+    }
+
+    /** What was typed stays. Only the saved connection is read again. */
+    private fun deleteClearTextPasswords() {
+        val id = existingConnectionId ?: return
+        updateUiState { copy(dialogType = ModifyConnectionDialogType.None) }
         viewModelScope.launch {
-            generateSessionIdUseCase.invoke(newConnection)
-                .onSuccess { response ->
-                    insertConnection(newConnection.copy(sid = response.sid))
+            deleteClearTextPasswordsUseCase(id)
+                .mapCatching { fetchConnectionByIdUseCase(id).getOrThrow() }
+                .onSuccess { updateUiState { copy(currentConnection = it) } }
+                .onFailure {
+                    Timber.e(it, "Failed to delete old passwords")
+                    updateUiState { copy(dialogType = ModifyConnectionDialogType.FailedToDeleteClearTextPasswords) }
+                }
+        }
+    }
+
+    private fun close() {
+        updateUiState { copy(dialogType = ModifyConnectionDialogType.None) }
+        viewModelScope.emitSideEffect(ModifyConnectionsContract.Effect.Navigation.Back)
+    }
+
+    private fun showFailure(error: Throwable) = updateUiState {
+        copy(
+            isPasswordRefused = error is PiHoleRequestException.SignInRefused,
+            dialogType = ModifyConnectionDialogType.FailedToSaveConnection(
+                message = UiText.StringResource(error.toConnectionFailureMessage()),
+                canRetry = error !is PiHoleRequestException.ConnectionChanged,
+                offersCertificate = input.protocol == URLProtocol.HTTPS && error.toCertificateProblem() != null
+            )
+        )
+    }
+
+    /** What was tested or read is not what the user wants any more, so its result must not be used. */
+    private fun cancelRunningChecks() {
+        saving?.cancel()
+        inspecting?.cancel()
+    }
+
+    /** Only once. The screen asks again after it was rotated, and what was typed by then must stay. */
+    private fun fetchConnection() {
+        if (existingConnectionId == null || !uiState.value.isLoading) return
+        viewModelScope.launch {
+            fetchConnectionByIdUseCase(existingConnectionId)
+                .onSuccess {
+                    updateUiState {
+                        copy(currentConnection = it, input = ConnectionInput(it), isLoading = false).withDraft()
+                    }
                 }
                 .onFailure {
-                    val errorMessage = it.message ?: "unknown error"
                     updateUiState {
                         copy(
                             dialogType = ModifyConnectionDialogType.FailedToSaveConnection(
-                                UiText.StringResourceWithArgs(
-                                    R.string.connection_dialog_message_saving_failed,
-                                    errorMessage
-                                )
-                            ),
-                            inputErrors = updateInputErrors(
-                                currentErrors = inputErrors,
-                                errorClass = ConnectionInputError.Password::class,
-                                newError = if (errorMessage.contains("password incorrect")) {
-                                    ConnectionInputError.Password(
-                                        UiText.DynamicString(errorMessage)
-                                    )
-                                } else {
-                                    null
-                                }
+                                message = UiText.StringResource(R.string.connection_error_not_stored),
+                                canRetry = false
                             )
                         )
                     }
                 }
-        }
-    }
-
-    private suspend fun insertConnection(connectionEntity: ConnectionEntity) {
-        updateUiState {
-            copy(
-                dialogType = ModifyConnectionDialogType.LoadingDialog(
-                    UiText.StringResource(
-                        R.string.connection_loading_dialog_saving_message
-                    )
-                )
-            )
-        }
-        addConnectionUseCase(connectionEntity)
-            .onFailure {
-                updateUiState {
-                    copy(
-                        dialogType = ModifyConnectionDialogType.FailedToSaveConnection(
-                            UiText.StringResourceWithArgs(
-                                R.string.connection_dialog_message_saving_failed,
-                                it.message ?: "unknown error"
-                            )
-                        )
-                    )
-                }
-            }
-            .onSuccess {
-                updateUiState {
-                    copy(dialogType = ModifyConnectionDialogType.None)
-                }
-                navigateTo(ModifyConnectionsContract.Effect.Navigation.Back)
-            }
-    }
-
-    private suspend fun updateConnection(connectionEntity: ConnectionEntity) {
-        updateConnectionUseCase(connectionEntity)
-            .onSuccess {
-                updateUiState {
-                    copy(dialogType = ModifyConnectionDialogType.None)
-                }
-                navigateTo(ModifyConnectionsContract.Effect.Navigation.Back)
-            }
-            .onFailure {
-                updateUiState {
-                    copy(
-                        dialogType = ModifyConnectionDialogType.FailedToSaveConnection(
-                            UiText.StringResourceWithArgs(
-                                R.string.connection_dialog_message_update_failed,
-                                it.message ?: "unknown error"
-                            )
-                        )
-                    )
-                }
-            }
-    }
-
-    private fun navigateTo(destination: ModifyConnectionsContract.Effect.Navigation) {
-        viewModelScope.emitSideEffect(destination)
-    }
-
-    private fun fetchConnection() {
-        existingConnectionId?.run {
-            viewModelScope.launch {
-                val connection = fetchConnectionByIdUseCase(this@run).getOrThrow()
-                updateUiState {
-                    with(connection) {
-                        copy(
-                            currentConnection = this,
-                            name = this.name,
-                            host = this.host,
-                            port = this.port.toString(),
-                            protocol = this.protocol,
-                            password = this.password,
-                            apiPath = this.apiPath,
-                            authUsername = this.authUsername,
-                            authPassword = this.authPassword,
-                            authRealm = this.authRealm,
-                            trustAllCerts = this.trustAllCerts
-                        )
-                    }
-                }
-            }
         }
     }
 }

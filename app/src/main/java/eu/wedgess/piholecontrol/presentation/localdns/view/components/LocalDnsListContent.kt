@@ -14,7 +14,7 @@ import eu.wedgess.piholecontrol.presentation.localdns.model.LocalDnsRecordInfo
 @Composable
 fun LocalDnsListContent(
     records: List<LocalDnsRecordInfo>,
-    selectionMode: SelectionMode<String>,
+    selectionMode: SelectionMode<LocalDnsRecordInfo>,
     onEvent: (LocalDnsContract.Event) -> Unit
 ) {
     LazyColumn(
@@ -25,7 +25,7 @@ fun LocalDnsListContent(
             LocalDnsRecordItem(
                 modifier = Modifier.animateItem(),
                 record = record,
-                isSelected = selectionMode.isSelected(record.rawValue),
+                isSelected = selectionMode.isSelected(record),
                 onItemClick = {
                     onEvent(LocalDnsContract.Event.OnLocalDnsRecordClick(record))
                 },

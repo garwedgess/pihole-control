@@ -3,15 +3,13 @@ package eu.wedgess.piholecontrol.presentation.logs.extensions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.Cached
-import androidx.compose.material.icons.filled.Domain
 import androidx.compose.material.icons.filled.GppBad
 import androidx.compose.material.icons.filled.GppGood
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.LogAnswerCategoryEntity
 import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
 import eu.wedgess.piholecontrol.presentation.theme.domainsOnAdListBackground
 import eu.wedgess.piholecontrol.presentation.theme.percentageBlockedBackground
@@ -78,53 +76,17 @@ fun PiHoleLogsEntity.LogEntryStatusEntity.toStringValue() = when (this) {
         stringResource(id = R.string.logs_type_label_external_blocked_ede15)
 }
 
-@Composable
-fun PiHoleLogsEntity.LogEntryStatusEntity.toIcon() = when (this) {
-    PiHoleLogsEntity.LogEntryStatusEntity.GRAVITY,
-    PiHoleLogsEntity.LogEntryStatusEntity.FORWARDED,
-    PiHoleLogsEntity.LogEntryStatusEntity.RETRIED,
-    PiHoleLogsEntity.LogEntryStatusEntity.RETRIED_DNSSEC,
-    PiHoleLogsEntity.LogEntryStatusEntity.IN_PROGRESS -> Icons.Default.GppGood
-
-    PiHoleLogsEntity.LogEntryStatusEntity.REGEX,
-    PiHoleLogsEntity.LogEntryStatusEntity.DENYLIST,
-    PiHoleLogsEntity.LogEntryStatusEntity.EXTERNAL_BLOCKED_IP,
-    PiHoleLogsEntity.LogEntryStatusEntity.EXTERNAL_BLOCKED_NULL,
-    PiHoleLogsEntity.LogEntryStatusEntity.EXTERNAL_BLOCKED_NXRA,
-    PiHoleLogsEntity.LogEntryStatusEntity.GRAVITY_CNAME,
-    PiHoleLogsEntity.LogEntryStatusEntity.REGEX_CNAME,
-    PiHoleLogsEntity.LogEntryStatusEntity.DENYLIST_CNAME,
-    PiHoleLogsEntity.LogEntryStatusEntity.EXTERNAL_BLOCKED_EDE15 -> Icons.Default.GppBad
-
-    PiHoleLogsEntity.LogEntryStatusEntity.UNKNOWN -> Icons.AutoMirrored.Filled.Help
-    PiHoleLogsEntity.LogEntryStatusEntity.CACHE -> Icons.Default.Cached
-    PiHoleLogsEntity.LogEntryStatusEntity.DBBUSY -> Icons.Default.HourglassEmpty
-    PiHoleLogsEntity.LogEntryStatusEntity.SPECIAL_DOMAIN -> Icons.Default.Domain
-    PiHoleLogsEntity.LogEntryStatusEntity.CACHE_STALE -> Icons.Default.Refresh
+fun PiHoleLogsEntity.LogEntryStatusEntity.toIcon() = when (category) {
+    LogAnswerCategoryEntity.ALLOW -> Icons.Default.GppGood
+    LogAnswerCategoryEntity.BLOCK -> Icons.Default.GppBad
+    LogAnswerCategoryEntity.CACHE -> Icons.Default.Cached
+    LogAnswerCategoryEntity.UNKNOWN -> Icons.AutoMirrored.Filled.Help
 }
 
 @Composable
-fun PiHoleLogsEntity.LogEntryStatusEntity.toColor() = when (this) {
-    PiHoleLogsEntity.LogEntryStatusEntity.FORWARDED,
-    PiHoleLogsEntity.LogEntryStatusEntity.RETRIED,
-    PiHoleLogsEntity.LogEntryStatusEntity.RETRIED_DNSSEC,
-    PiHoleLogsEntity.LogEntryStatusEntity.IN_PROGRESS -> MaterialTheme.colorScheme.totalQueriesBackground
-
-    PiHoleLogsEntity.LogEntryStatusEntity.GRAVITY,
-    PiHoleLogsEntity.LogEntryStatusEntity.REGEX,
-    PiHoleLogsEntity.LogEntryStatusEntity.DENYLIST,
-    PiHoleLogsEntity.LogEntryStatusEntity.EXTERNAL_BLOCKED_IP,
-    PiHoleLogsEntity.LogEntryStatusEntity.EXTERNAL_BLOCKED_NULL,
-    PiHoleLogsEntity.LogEntryStatusEntity.EXTERNAL_BLOCKED_NXRA,
-    PiHoleLogsEntity.LogEntryStatusEntity.GRAVITY_CNAME,
-    PiHoleLogsEntity.LogEntryStatusEntity.REGEX_CNAME,
-    PiHoleLogsEntity.LogEntryStatusEntity.DENYLIST_CNAME,
-    PiHoleLogsEntity.LogEntryStatusEntity.EXTERNAL_BLOCKED_EDE15 -> MaterialTheme.colorScheme.domainsOnAdListBackground
-
-    PiHoleLogsEntity.LogEntryStatusEntity.UNKNOWN,
-    PiHoleLogsEntity.LogEntryStatusEntity.DBBUSY,
-    PiHoleLogsEntity.LogEntryStatusEntity.SPECIAL_DOMAIN -> MaterialTheme.colorScheme.percentageBlockedBackground
-
-    PiHoleLogsEntity.LogEntryStatusEntity.CACHE,
-    PiHoleLogsEntity.LogEntryStatusEntity.CACHE_STALE -> MaterialTheme.colorScheme.queriesBlockedBackground
+fun PiHoleLogsEntity.LogEntryStatusEntity.toColor() = when (category) {
+    LogAnswerCategoryEntity.ALLOW -> MaterialTheme.colorScheme.totalQueriesBackground
+    LogAnswerCategoryEntity.BLOCK -> MaterialTheme.colorScheme.domainsOnAdListBackground
+    LogAnswerCategoryEntity.CACHE -> MaterialTheme.colorScheme.queriesBlockedBackground
+    LogAnswerCategoryEntity.UNKNOWN -> MaterialTheme.colorScheme.percentageBlockedBackground
 }

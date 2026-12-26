@@ -6,7 +6,6 @@ import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterByOption
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterRuleIdentity
-import eu.wedgess.piholecontrol.presentation.filters.model.ModifyFilterRule
 import eu.wedgess.piholecontrol.presentation.filters.tab.model.FilterRuleInfo
 import eu.wedgess.piholecontrol.presentation.navigation.tabs.FilterTab
 import eu.wedgess.piholecontrol.utils.UiText
@@ -50,27 +49,42 @@ interface FiltersContract {
 
     sealed interface Effect {
         sealed class Toast(val message: UiText) : Effect {
-            data object RuleAdded :
-                Toast(UiText.StringResource(R.string.filters_toast_rule_added))
+            data class RuleAdded(val piHole: String) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_added, piHole))
 
-            data object RuleAddFailed :
-                Toast(UiText.StringResource(R.string.filters_toast_rule_add_failed))
+            data class RuleAddFailed(val piHole: String, val reason: UiText) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_add_failed, piHole, reason))
 
-            data object RuleRemoved :
-                Toast(UiText.StringResource(R.string.filters_toast_rule_removed))
+            data class RuleRemoved(val piHole: String) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_removed, piHole))
 
-            data object SelectedRulesRemoved :
-                Toast(UiText.StringResource(R.string.filters_toast_selected_rules_removed))
+            data class SelectedRulesRemoved(val piHole: String) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_selected_rules_removed, piHole))
 
-            data object RuleRemovalFailed :
-                Toast(UiText.StringResource(R.string.filters_toast_rule_removal_failed))
+            data class RuleRemovalFailed(val piHole: String, val reason: UiText) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_removal_failed, piHole, reason))
 
-            data object RuleUpdated :
-                Toast(UiText.StringResource(R.string.filters_toast_rule_updated))
+            data class SelectedRulesRemovalFailed(val piHole: String, val failed: Int, val selected: Int) : Toast(
+                UiText.StringResourceWithArgs(
+                    R.string.filters_toast_selected_rules_removal_failed,
+                    failed,
+                    selected,
+                    piHole
+                )
+            )
 
-            data object RuleUpdateFailed :
-                Toast(UiText.StringResource(R.string.filters_toast_rule_update_failed))
+            data class RuleUpdated(val piHole: String) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_updated, piHole))
+
+            data class RulePartlySaved(val piHole: String, val explanation: UiText) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_partly_saved, piHole, explanation))
+
+            data class RuleUpdateFailed(val piHole: String, val reason: UiText) :
+                Toast(UiText.StringResourceWithArgs(R.string.filters_toast_rule_update_failed, piHole, reason))
         }
+
+        /** The rules may have changed, although the open form reports a problem. */
+        data object RefreshRules : Effect
     }
 
     sealed interface Event {
@@ -83,11 +97,11 @@ interface FiltersContract {
         data class OnFilterRuleItemClick(val item: FilterRuleInfo) : Event
         data class OnFilterRuleItemLongClick(val item: FilterRuleInfo) : Event
         data class OnFilterTabChanged(val type: FilterTab) : Event
-        data object OnAddFilterRuleConfirmed : Event
-        data object OnUpdateFilterRuleConfirmed : Event
+        data object OnRuleFormConfirmed : Event
+        data object OnRetryLoadingGroups : Event
         data class OnEditFilterRuleClick(val rule: FilterRuleInfo) : Event
         data class OnDeleteFilterRuleClick(val rule: FilterRuleInfo) : Event
-        data class OnDeleteFilterRuleConfirmed(val rule: ModifyFilterRule.Delete) : Event
+        data object OnDeleteFilterRuleConfirmed : Event
         data object OnDeleteSelectedFilterRulesClick : Event
         data object OnDeleteSelectedFilterRulesConfirmed : Event
         data object OnClearSelection : Event

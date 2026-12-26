@@ -1,5 +1,6 @@
 package eu.wedgess.piholecontrol.presentation.compose
 
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.utils.UiText
 
 sealed interface ResultType {
@@ -26,7 +27,7 @@ sealed interface ResultType {
     }
 
     sealed interface Loading : ResultType {
-        data class WithTitle(val title: UiText = UiText.DynamicString("Loading")) : Loading
+        data class WithTitle(val title: UiText = UiText.StringResource(R.string.all_loading)) : Loading
         data class WithTitleAndSubTitle(val title: UiText, val subtitle: UiText) : Loading
     }
 }

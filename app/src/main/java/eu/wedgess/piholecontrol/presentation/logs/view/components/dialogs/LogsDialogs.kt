@@ -3,7 +3,8 @@ package eu.wedgess.piholecontrol.presentation.logs.view.components.dialogs
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import eu.wedgess.piholecontrol.domain.model.PiHoleLogsEntity
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.DnsQueryType
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
@@ -64,16 +65,17 @@ private class LogsDialogsPreviewParameters : PreviewParameterProvider<LogsDialog
         get() = sequenceOf(
             LogsDialogType.ShowDetailsDialog(
                 details = LogEntryInfo(
+                    connection = ConnectionEntity.default,
                     timestamp = System.currentTimeMillis().div(1000L),
                     client = "My Android",
                     domain = "www.google.com.ccckjkjakjkldasjklasjkjlj",
                     time = "10:12:01",
                     replyTime = 1.2,
-                    queryType = PiHoleLogsEntity.LogEntryQueryTypeEntity.AAAA,
+                    queryType = DnsQueryType("AAAA"),
                     id = 1,
-                    status = PiHoleLogsEntity.LogEntryStatusEntity.CACHE,
-                    dnssec = PiHoleLogsEntity.LogEntryDnssecEntity.UNKNOWN,
-                    replyType = PiHoleLogsEntity.LogEntryReplyTypeEntity.DOMAIN,
+                    reportedStatus = "CACHE",
+                    dnssec = "UNKNOWN",
+                    replyType = "DOMAIN",
                     listId = null,
                     edeCode = -1,
                     edeText = null,

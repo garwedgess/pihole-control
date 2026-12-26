@@ -36,7 +36,8 @@ interface SettingsContract {
     sealed interface Event {
         data class OnThemeChanged(val theme: AppThemePres) : Event
         data class OnDynamicThemeColorsChanged(val useDynamicTheme: Boolean) : Event
-        data class OnRefreshIntervalChanged(val refreshInterval: Long) : Event
+        data class OnRefreshIntervalTextChanged(val secondsText: String) : Event
+        data object OnRefreshIntervalConfirmed : Event
         data class OnChangeStatusOnAllConnectionsChanged(val changeOnAll: Boolean) : Event
         data class OnRefreshIntervalClicked(val currentRefreshInterval: Long) : Event
         data object OnServerClicked : Event

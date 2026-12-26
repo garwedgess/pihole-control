@@ -29,6 +29,19 @@ android {
         }
     }
 
+    signingConfigs {
+        // Provided by CI. Without it the release build is left unsigned.
+        providers.environmentVariable("RELEASE_KEYSTORE_FILE").orNull?.let { keystore ->
+            create("release") {
+                storeFile = file(keystore)
+                storeType = "PKCS12"
+                storePassword = providers.environmentVariable("RELEASE_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("RELEASE_KEY_ALIAS").get()
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             enableUnitTestCoverage = true
@@ -37,6 +50,7 @@ android {
 
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -52,6 +66,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    testOptions {
+        // Compose tests run on the JVM and need the app's strings and theme.
+        unitTests.isIncludeAndroidResources = true
     }
 
     packaging {
@@ -96,14 +115,21 @@ dependencies {
     implementation(libs.android.date.backport)
 
     testImplementation(libs.junit)
+    testImplementation(libs.hilt.testing)
+    kspTest(libs.hilt.compiler)
     testImplementation(libs.mockk)
     testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okhttp.tls)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.truth)
     testImplementation(libs.turbine)
     testImplementation(libs.androidx.core.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.core.ktx)
+    testImplementation(libs.androidx.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
 
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -113,12 +139,10 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     implementation(libs.androidx.splashscreen)
-    implementation(libs.mlkit.barcode.scanning)
 
     implementation(libs.bundles.vico)
     implementation(libs.bundles.ktor)
-    implementation(libs.bundles.camera)
-    implementation(libs.logging.interceptor)
+    implementation(libs.okhttp)
 }
 
 protobuf {

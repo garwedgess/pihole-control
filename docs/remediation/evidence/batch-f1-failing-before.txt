@@ -1,0 +1,26 @@
+Ten tests on the unchanged code of b4f91ac, before Batch F1 (BatchF1DefectProbe.kt.txt), 24 December 2026. Each describes what should happen.
+
+FAIL BatchF1DefectProbe | 010 a label shows the time of its sample | com.google.common.truth.Platform$ComparisonFailureWithFacts: 07:45 UTC
+value of: getTime()
+expected: 07:45
+but was : 22:00
+FAIL BatchF1DefectProbe | 006 a Pi-hole that hides all queries has an empty log, not an error | com.google.common.truth.AssertionErrorWithFacts: expected: 0
+but was : null
+FAIL BatchF1DefectProbe | 013 ordinary addresses are valid | com.google.common.truth.AssertionErrorWithFacts: expected to be empty
+but was: [192.168.1.250, 192.168.1.255, raspberrypi, fe80::1, [fd00::53], localhost]
+FAIL BatchF1DefectProbe | 006 an unknown status does not count as blocked | com.google.common.truth.AssertionErrorWithFacts: value of               : getCategories()
+expected not to contain: UNKNOWN
+but was                : [BLOCK, UNKNOWN]
+FAIL BatchF1DefectProbe | 006 a CAA query does not hide the log | com.google.common.truth.AssertionErrorWithFacts: expected: 2
+but was : null
+FAIL BatchF1DefectProbe | 020 loading the form again keeps the edit | com.google.common.truth.Platform$ComparisonFailureWithFacts: expected: New name
+but was : Home
+FAIL BatchF1DefectProbe | 013 typing a wrong port keeps what was typed | com.google.common.truth.AssertionErrorWithFacts: expected: 80a
+but was an empty string
+FAIL BatchF1DefectProbe | 023 an edit with a wrong password is not saved | com.google.common.truth.AssertionErrorWithFacts: expected to be true
+FAIL BatchF1DefectProbe | 006 an unknown status, reply or DNSSEC state does not hide the log | com.google.common.truth.AssertionErrorWithFacts: missing (3)   : 2 [3 copies]
+expected      : [2, 2, 2]
+but was       : [null, null, null]
+FAIL BatchF1DefectProbe | 013 an empty port does not crash | java.lang.NumberFormatException: For input string: ""
+
+10 tests, 10 failed. The same behaviour is tested on the corrected code by ConnectionInputTest, SaveConnectionTest, QueryLogCompatibilityTest, ClockFormatTest and ChartTimelineTest.

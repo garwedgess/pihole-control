@@ -1,6 +1,6 @@
 # PiHole Control - Android App
 
-[![CircleCI](https://circleci.com/bb/wedgess/pihole-control/tree/develop.svg?style=shield)](https://app.circleci.com/pipelines/bitbucket/wedgess/pihole-control?branch=develop)
+[![CI](https://github.com/garwedgess/pihole-control/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/garwedgess/pihole-control/actions/workflows/ci.yml?query=branch%3Adevelop)
 [![codecov](https://codecov.io/bb/wedgess/pihole-control/branch/develop/graph/badge.svg?token=O47T8Z99GM)](https://codecov.io/bb/wedgess/pihole-control)
 
 **PiHole Control** is an Android application designed to provide a convenient way to manage and control your [Pi-hole](https://pi-hole.net/) ad-blocking server.

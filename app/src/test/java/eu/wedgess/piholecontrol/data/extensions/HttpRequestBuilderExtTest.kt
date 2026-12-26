@@ -1,6 +1,7 @@
 package eu.wedgess.piholecontrol.data.extensions
 
 import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.domain.model.CertificateTrust
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.http.URLProtocol
@@ -18,20 +19,18 @@ class HttpRequestBuilderExtTest {
             protocol = URLProtocol.HTTPS,
             host = "my-pihole.local",
             port = 8080,
-            sid = "session-id",
             password = "password",
             apiPath = "/api",
-            trustAllCerts = false,
+            certificateTrust = CertificateTrust.Standard,
             authUsername = "",
             authPassword = "",
-            authRealm = "",
             isDeleted = false,
             isActive = true
         )
         val requestBuilder = HttpRequestBuilder()
         val testPath = "/stats/summary"
 
-        requestBuilder.fetchBaseRequestInfo(connection, testPath)
+        requestBuilder.fetchBaseRequestInfo(connection, testPath, sessionId = "session-id")
         val requestData = requestBuilder.build()
 
         assertThat(requestData.url.protocol).isEqualTo(URLProtocol.HTTPS)
@@ -50,20 +49,18 @@ class HttpRequestBuilderExtTest {
             protocol = URLProtocol.HTTP,
             host = "192.168.1.10",
             port = 80,
-            sid = "session-id",
             password = "password",
             apiPath = "/api",
-            trustAllCerts = false,
+            certificateTrust = CertificateTrust.Standard,
             authUsername = "admin",
             authPassword = "password",
-            authRealm = "MyRealm",
             isDeleted = false,
             isActive = true
         )
         val requestBuilder = HttpRequestBuilder()
         val testPath = "/stats/summary"
 
-        requestBuilder.fetchBaseRequestInfo(connection, testPath)
+        requestBuilder.fetchBaseRequestInfo(connection, testPath, sessionId = "session-id")
         val requestData = requestBuilder.build()
 
         assertThat(requestData.url.protocol).isEqualTo(URLProtocol.HTTP)
@@ -75,34 +72,11 @@ class HttpRequestBuilderExtTest {
     }
 
     @Test
-    fun `fetchBaseRequestInfo - sets URL correctly with auth and empty realm`() = runTest {
-        val connection = ConnectionEntity(
-            id = UUID.randomUUID(),
-            name = "test",
-            protocol = URLProtocol.HTTP,
-            host = "192.168.1.10",
-            port = 80,
-            sid = "session-id",
-            password = "password",
-            apiPath = "/api",
-            trustAllCerts = false,
-            authUsername = "admin",
-            authPassword = "password",
-            authRealm = "",
-            isDeleted = false,
-            isActive = true
-        )
+    fun `fetchBaseRequestInfo - sends no session when none is given`() = runTest {
         val requestBuilder = HttpRequestBuilder()
-        val testPath = "/stats/summary"
 
-        requestBuilder.fetchBaseRequestInfo(connection, testPath)
-        val requestData = requestBuilder.build()
+        requestBuilder.fetchBaseRequestInfo(ConnectionEntity.default, "/auth")
 
-        assertThat(requestData.url.protocol).isEqualTo(URLProtocol.HTTP)
-        assertThat(requestData.url.host).isEqualTo("192.168.1.10")
-        assertThat(requestData.url.port).isEqualTo(80)
-        assertThat(requestData.url.encodedPath).isEqualTo(connection.apiPath + testPath)
-        assertThat(requestData.headers["sid"]).isEqualTo("session-id")
-        assertThat(requestData.headers["Authorization"]).isEqualTo("Basic YWRtaW46cGFzc3dvcmQ=")
+        assertThat(requestBuilder.build().headers["sid"]).isNull()
     }
 }

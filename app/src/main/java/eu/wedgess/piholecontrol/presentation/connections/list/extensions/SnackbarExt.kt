@@ -18,7 +18,6 @@ suspend fun ConnectionsContract.Effect.Snackbar.handle(
         actionLabel: Int? = null,
         withDismissAction: Boolean = false,
         duration: SnackbarDuration = SnackbarDuration.Long,
-        onDismissed: (() -> Unit)? = null,
         onActionPerformed: (() -> Unit)? = null
     ) {
         val result = this.showSnackbar(
@@ -28,7 +27,7 @@ suspend fun ConnectionsContract.Effect.Snackbar.handle(
             duration = duration
         )
         when (result) {
-            SnackbarResult.Dismissed -> onDismissed?.invoke()
+            SnackbarResult.Dismissed -> Unit
             SnackbarResult.ActionPerformed -> onActionPerformed?.invoke()
         }
     }
@@ -38,23 +37,8 @@ suspend fun ConnectionsContract.Effect.Snackbar.handle(
             snackbarHostState.showSnackbar(message)
         }
 
-        is ConnectionsContract.Effect.Snackbar.DeleteConnection -> {
-            snackbarHostState.showSnackbar(
-                message = message,
-                actionLabel = R.string.all_btn_undo,
-                duration = SnackbarDuration.Long,
-                onDismissed = {
-                    onEvent(ConnectionsContract.Event.CompleteDeleteConnection(name))
-                },
-                onActionPerformed = {
-                    onEvent(
-                        ConnectionsContract.Event.UndoDeleteConnection(
-                            id = id,
-                            name = name
-                        )
-                    )
-                }
-            )
+        is ConnectionsContract.Effect.Snackbar.RemoveUnreadableFailed -> {
+            snackbarHostState.showSnackbar(message)
         }
 
         is ConnectionsContract.Effect.Snackbar.RestoreConnectionFailed -> {
@@ -89,4 +73,23 @@ suspend fun ConnectionsContract.Effect.Snackbar.handle(
             )
         }
     }
+}
+
+/** Shows the offer to undo. When it is over, the deletion is finished, unless the screen went away first. */
+suspend fun ConnectionsContract.PendingDeletion.offerUndo(
+    snackbarHostState: SnackbarHostState,
+    context: Context,
+    onEvent: (ConnectionsContract.Event) -> Unit
+) {
+    val result = snackbarHostState.showSnackbar(
+        message = context.getString(R.string.snackbar_msg_connection_deleted, name),
+        actionLabel = context.getString(R.string.all_btn_undo),
+        duration = SnackbarDuration.Long
+    )
+    onEvent(
+        when (result) {
+            SnackbarResult.Dismissed -> ConnectionsContract.Event.CompleteDeleteConnection(name)
+            SnackbarResult.ActionPerformed -> ConnectionsContract.Event.UndoDeleteConnection(id, name)
+        }
+    )
 }

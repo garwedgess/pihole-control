@@ -1,82 +1,47 @@
 package eu.wedgess.piholecontrol.domain.usecases.statistics
 
-import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.RefreshFailure.Reason
 import eu.wedgess.piholecontrol.domain.model.UpstreamDestinationEntity
 import eu.wedgess.piholecontrol.domain.repository.StatisticsRepository
-import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
-import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.UpstreamDestinationsChartData
-import io.mockk.MockKAnnotations
+import eu.wedgess.piholecontrol.fakes.TestPolling
 import io.mockk.coEvery
-import io.mockk.impl.annotations.MockK
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
+import io.mockk.mockk
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
 import org.junit.Test
 
 class FetchUpstreamDestinationsUseCaseTest {
 
-    @MockK
-    private lateinit var repository: StatisticsRepository
+    private val connection = ConnectionEntity.default
+    private val repository = mockk<StatisticsRepository>()
 
-    @MockK
-    private lateinit var periodicRefreshUseCase: PeriodicRefreshUseCase
+    @Test
+    fun `invoke - emits what the repository returns`() = runTest {
+        val destinations = mapOf("destination1" to 23f, "destination2" to 45f)
+        coEvery {
+            repository.fetchUpstreamDestinations(connection)
+        } returns Result.success(destinations.map { UpstreamDestinationEntity(it.key, it.value) })
+        val target = FetchUpstreamDestinationsUseCase(repository, TestPolling(testScheduler).loop())
 
-    private lateinit var target: FetchUpstreamDestinationsUseCase
+        val refreshed = target().first { it.lastSuccess != null }
 
-    @Before
-    fun setUp() {
-        MockKAnnotations.init(this)
-        target = FetchUpstreamDestinationsUseCase(repository, periodicRefreshUseCase)
+        assertThat(
+            refreshed.lastSuccess?.value
+        ).isEqualTo(destinations.map { UpstreamDestinationEntity(it.key, it.value) })
     }
 
     @Test
-    fun `invoke - emits forward destinations successfully`() = runTest {
-        val connection = ConnectionEntity.default
-        val destinations = listOf(
-            UpstreamDestinationEntity("destination1", 123f),
-            UpstreamDestinationEntity("destination2", 456f)
-        )
-        val expectedResult = Result.success(
-            listOf(
-                UpstreamDestinationsChartData("destination1", 123f),
-                UpstreamDestinationsChartData("destination2", 456f)
-            )
-        )
+    fun `invoke - emits a failure of the repository, and reads again when asked to`() = runTest {
+        coEvery { repository.fetchUpstreamDestinations(connection) } returns Result.failure(Exception())
+        val target = FetchUpstreamDestinationsUseCase(repository, TestPolling(testScheduler).loop())
 
-        coEvery { repository.fetchUpstreamDestinations(connection) } returns Result.success(
-            destinations
-        )
-        coEvery { periodicRefreshUseCase<List<UpstreamDestinationsChartData>>(any()) } returns
-            flowOf(expectedResult)
+        val refreshed = target().first { it.failure != null }
+        target.retry()
 
-        target().test {
-            assertThat(awaitItem()).isEqualTo(expectedResult)
-            awaitComplete()
-        }
-    }
-
-    @Test
-    fun `invoke - emits error when repository returns failure`() = runTest {
-        val connection = ConnectionEntity.default
-        val expectedError = Result.failure<List<UpstreamDestinationEntity>>(
-            Exception("Error fetching forward destinations")
-        )
-
-        coEvery { repository.fetchUpstreamDestinations(connection) } returns expectedError
-        coEvery { periodicRefreshUseCase<List<UpstreamDestinationEntity>>(any()) } answers {
-            flow {
-                val fetchData =
-                    arg<suspend (ConnectionEntity) -> Result<List<UpstreamDestinationEntity>>>(0)
-                emit(fetchData(connection))
-            }
-        }
-
-        target().test {
-            assertThat(awaitItem()).isEqualTo(expectedError)
-            awaitComplete()
-        }
+        assertThat(refreshed.failure?.reason).isEqualTo(Reason.Unknown)
+        assertThat(refreshed.lastSuccess).isNull()
+        assertThat(target().first { it.isRetrying }.lastSuccess).isNull()
     }
 }

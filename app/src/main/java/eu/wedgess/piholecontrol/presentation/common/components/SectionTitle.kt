@@ -37,7 +37,7 @@ object SectionTitle {
                     ),
                     tint = iconTint,
                     imageVector = icon,
-                    contentDescription = title
+                    contentDescription = null
                 )
             }
             Text(

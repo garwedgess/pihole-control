@@ -2,113 +2,88 @@ package eu.wedgess.piholecontrol.domain.usecases.app
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.domain.model.BlockingStatus
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.Refreshed
 import eu.wedgess.piholecontrol.domain.model.StatusEntity
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
-import io.mockk.MockKAnnotations
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.impl.annotations.MockK
-import kotlinx.coroutines.flow.flowOf
+import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.refreshed
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
 import org.junit.Test
+import java.util.UUID
 
 class FetchAppInfoUseCaseTest {
 
-    @MockK
-    private lateinit var fetchAllConnectionsUseCase: FetchAllConnectionsUseCase
+    private val connection = ConnectionEntity.default.copy(id = UUID.randomUUID())
+    private val otherConnection = connection.copy(id = UUID.randomUUID())
+    private val isOn = BlockingStatus(StatusEntity.ENABLED)
+    private val connections = MutableStateFlow(Result.success(listOf(connection, otherConnection)))
+    private val activeConnection = MutableStateFlow(Result.success(connection))
+    private val blocking = MutableStateFlow<Refreshed<BlockingStatus>>(Refreshed(connection))
 
-    @MockK
-    private lateinit var observeActiveUserUseCase: ObserveActiveUserUseCase
+    private val fetchStatusUseCase = mockk<FetchStatusUseCase>(relaxed = true) {
+        every { this@mockk() } returns blocking
+    }
+    private val target = FetchAppInfoUseCase(
+        mockk<FetchAllConnectionsUseCase> { every { this@mockk() } returns connections },
+        mockk<ObserveActiveUserUseCase> { every { this@mockk() } returns activeConnection },
+        fetchStatusUseCase
+    )
 
-    @MockK
-    private lateinit var fetchStatusUseCase: FetchStatusUseCase
+    @Test
+    fun `the connections are there before the first answer`() = runTest {
+        val appInfo = target().first()
 
-    private lateinit var target: FetchAppInfoUseCase
-
-    @Before
-    fun setUp() {
-        MockKAnnotations.init(this)
-        target = FetchAppInfoUseCase(
-            fetchAllConnectionsUseCase,
-            observeActiveUserUseCase,
-            fetchStatusUseCase
-        )
+        assertThat(appInfo.connections).containsExactly(connection, otherConnection)
+        assertThat(appInfo.currentConnection).isEqualTo(connection)
+        assertThat(appInfo.blocking).isEqualTo(Refreshed<BlockingStatus>(connection))
     }
 
     @Test
-    fun `invoke - returns PiHoleAppInfo with combined results`() = runTest {
-        val activeConnection = ConnectionEntity.default
-        val connections = listOf(activeConnection, ConnectionEntity.default)
-        val status = StatusEntity.ENABLED
+    fun `successes and failures are passed on as they are`() = runTest {
+        for (news in listOf(refreshed(isOn, connection), notRefreshed(connection = connection))) {
+            blocking.value = news
 
-        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(connections))
-        coEvery { observeActiveUserUseCase() } returns flowOf(Result.success(activeConnection))
-        coEvery { fetchStatusUseCase() } returns flowOf(Result.success(status))
-
-        target().test {
-            val result = awaitItem()
-            assertThat(result).isNotNull()
-            assertThat(result.connections).isEqualTo(connections)
-            assertThat(result.currentConnection).isEqualTo(activeConnection)
-            assertThat(result.status).isEqualTo(status)
-            cancelAndConsumeRemainingEvents()
+            assertThat(target().first().blocking).isEqualTo(news)
         }
-
-        coVerify { fetchAllConnectionsUseCase() }
-        coVerify { observeActiveUserUseCase() }
-        coVerify { fetchStatusUseCase() }
     }
 
     @Test
-    fun `invoke - returns PiHoleAppInfo with default values when repository returns empty or null`() =
-        runTest {
-            val emptyConnections = emptyList<ConnectionEntity>()
-            val activeConnection = ConnectionEntity.default
-            val defaultStatus = StatusEntity.UNKNOWN
-
-            coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyConnections))
-            coEvery { observeActiveUserUseCase() } returns flowOf(Result.success(activeConnection))
-            coEvery { fetchStatusUseCase() } returns flowOf(Result.success(defaultStatus))
-
-            target().test {
-                val result = awaitItem()
-                assertThat(result).isNotNull()
-                assertThat(result.connections).isEqualTo(emptyConnections)
-                assertThat(result.currentConnection).isEqualTo(activeConnection)
-                assertThat(result.status).isEqualTo(defaultStatus)
-                cancelAndConsumeRemainingEvents()
-            }
-
-            coVerify { fetchAllConnectionsUseCase() }
-            coVerify { observeActiveUserUseCase() }
-            coVerify { fetchStatusUseCase() }
-        }
-
-    @Test
-    fun `invoke - returns PiHoleAppInfo with error status when fetching status fails`() = runTest {
-        val connection1 = ConnectionEntity.default
-        val connections = listOf(connection1)
-        val activeConnection = connection1
-        val exception = Exception("Failed to fetch status")
-
-        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(connections))
-        coEvery { observeActiveUserUseCase() } returns flowOf(Result.success(activeConnection))
-        coEvery { fetchStatusUseCase() } returns flowOf(Result.failure(exception))
+    fun `the status of the previous Pi-hole is never shown for another one`() = runTest {
+        blocking.value = refreshed(isOn, otherConnection)
 
         target().test {
-            val result = awaitItem()
-            assertThat(result).isNotNull()
-            assertThat(result.connections).isEqualTo(connections)
-            assertThat(result.currentConnection).isEqualTo(activeConnection)
-            assertThat(result.status).isEqualTo(StatusEntity.UNKNOWN)
-            cancelAndConsumeRemainingEvents()
+            assertThat(awaitItem().blocking).isEqualTo(Refreshed<BlockingStatus>(connection))
+            blocking.value = refreshed(isOn, connection)
+            assertThat(awaitItem().blocking.lastSuccess?.value).isEqualTo(isOn)
         }
+    }
 
-        coVerify { fetchAllConnectionsUseCase() }
-        coVerify { observeActiveUserUseCase() }
-        coVerify { fetchStatusUseCase() }
+    @Test
+    fun `without connections the app does not fail`() = runTest {
+        connections.value = Result.failure(Exception())
+        activeConnection.value = Result.failure(Exception())
+
+        val appInfo = target().first()
+
+        assertThat(appInfo.connections).isEmpty()
+        assertThat(appInfo.currentConnection).isEqualTo(ConnectionEntity.default)
+        assertThat(appInfo.blocking.lastSuccess).isNull()
+    }
+
+    @Test
+    fun `refresh and retry go to the status`() {
+        target.refresh()
+        verify(exactly = 1) { fetchStatusUseCase.refresh() }
+
+        target.retry()
+        verify(exactly = 1) { fetchStatusUseCase.retry() }
     }
 }

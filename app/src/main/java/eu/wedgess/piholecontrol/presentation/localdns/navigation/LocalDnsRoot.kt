@@ -75,7 +75,7 @@ fun NavGraphBuilder.localDnsRoot(
                         searchContent = {
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 SearchContent(
-                                    placeHolderText = context.getString(
+                                    placeHolderText = stringResource(
                                         R.string.local_dns_search_placeholder
                                     ),
                                     searchQuery = uiState.searchQuery,

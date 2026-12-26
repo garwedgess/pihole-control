@@ -1,0 +1,30 @@
+# Seven probes on b801acf. Each states the intended behaviour, so each should fail there.
+OriginalDefectProbe > PHC-005 a preset wins over a custom time entered before it FAILED
+    com.google.common.truth.Platform$ComparisonFailureWithFacts at OriginalDefectProbe.kt:67
+OriginalDefectProbe > PHC-001 the affirmative button of the details view deletes nothing FAILED
+    com.google.common.truth.Platform$ComparisonFailureWithFacts at OriginalDefectProbe.kt:56
+OriginalDefectProbe > PHC-012 an interval of zero is refused FAILED
+    com.google.common.truth.AssertionErrorWithFacts at OriginalDefectProbe.kt:91
+OriginalDefectProbe > PHC-005 confirm with an empty custom time sends nothing FAILED
+    com.google.common.truth.AssertionErrorWithFacts at OriginalDefectProbe.kt:81
+OriginalDefectProbe > PHC-012 confirm with an empty interval does not crash FAILED
+    java.lang.NumberFormatException at OriginalDefectProbe.kt:136
+OriginalDefectProbe > PHC-003 a login leaves no password or session id in the log FAILED
+    com.google.common.truth.AssertionErrorWithFacts at OriginalDefectProbe.kt:115
+OriginalDefectProbe > PHC-005 confirm without a choice sends nothing FAILED
+    com.google.common.truth.AssertionErrorWithFacts at OriginalDefectProbe.kt:72
+7 tests completed, 7 failed
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 1m 1s
+
+# AppScaffoldTest with the original hiding mechanism put back
+AppScaffoldTest > content that is slightly too long keeps the navigation and can be read to the end FAILED
+AppScaffoldTest > short content cannot push the navigation away FAILED
+AppScaffoldTest > the navigation stays when content shrinks, empties or grows after scrolling FAILED
+AppScaffoldTest > the navigation stays in landscape FAILED
+AppScaffoldTest > long content scrolls to its end behind nothing, in both directions and past the edges FAILED
+AppScaffoldTest > the navigation is back after a screen below a main screen FAILED
+AppScaffoldTest > scrolling one screen does not affect the next FAILED
+8 tests completed, 7 failed
+> Task :app:testDebugUnitTest FAILED
+BUILD FAILED in 15s

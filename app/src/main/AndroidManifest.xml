@@ -2,13 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-sdk tools:overrideLibrary="co.yml.charts.components" />
-
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.CAMERA" />
-
-    <uses-feature android:name="android.hardware.camera.any" />
+    <!-- Runtime permission: without it Android 17+ blocks all LAN traffic when targeting SDK 37 -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application
         android:name=".PiHoleControlApplication"
@@ -30,7 +27,7 @@
         <activity
             android:name=".presentation.splash.SplashActivity"
             android:exported="true"
-            android:theme="@style/Theme.PiHoleControl">
+            android:theme="@style/Theme.PiHoleControl.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

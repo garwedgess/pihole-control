@@ -5,7 +5,6 @@ sealed interface SelectionMode<out T> {
 
     data class Active<T>(val selected: Set<T>) : SelectionMode<T> {
         val count: Int get() = selected.size
-        val hasSelection: Boolean get() = selected.isNotEmpty()
     }
 }
 
@@ -17,4 +16,11 @@ fun <T> SelectionMode<T>.isSelected(item: T): Boolean = when (this) {
 fun <T> SelectionMode<T>.selectedItems(): Set<T> = when (this) {
     is SelectionMode.Active -> selected
     SelectionMode.Inactive -> emptySet()
+}
+
+/** Selects [item], or takes it out again. The selection is over when nothing is left in it. */
+fun <T> SelectionMode<T>.toggle(item: T): SelectionMode<T> {
+    val before = selectedItems()
+    val after = if (item in before) before - item else before + item
+    return if (after.isEmpty()) SelectionMode.Inactive else SelectionMode.Active(after)
 }

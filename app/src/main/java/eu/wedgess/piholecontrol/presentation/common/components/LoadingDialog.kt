@@ -7,6 +7,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,7 +17,7 @@ import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
 
 @Composable
-fun LoadingDialog(message: String, onDismiss: () -> Unit) {
+fun LoadingDialog(message: String, onDismiss: () -> Unit, cancelText: String? = null) {
     Dialog(
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         onDismissRequest = onDismiss
@@ -35,6 +36,9 @@ fun LoadingDialog(message: String, onDismiss: () -> Unit) {
                     text = message,
                     style = MaterialTheme.typography.bodySmall
                 )
+                if (cancelText != null) {
+                    TextButton(onClick = onDismiss) { Text(cancelText) }
+                }
             }
         }
     }

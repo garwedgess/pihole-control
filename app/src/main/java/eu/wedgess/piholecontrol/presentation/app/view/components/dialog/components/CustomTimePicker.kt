@@ -12,18 +12,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+
+const val DISABLE_HOURS_TAG = "disable_hours"
+const val DISABLE_MINUTES_TAG = "disable_minutes"
 
 @Composable
 fun CustomTimePicker(
-    currentHours: TextFieldValue,
-    currentMinutes: TextFieldValue,
-    onHoursChange: (hours: TextFieldValue) -> Unit,
-    onMinutesChange: (minutes: TextFieldValue) -> Unit
+    currentHours: String,
+    currentMinutes: String,
+    onHoursChange: (hours: String) -> Unit,
+    onMinutesChange: (minutes: String) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -31,7 +36,7 @@ fun CustomTimePicker(
     ) {
         Text(
             modifier = Modifier.fillMaxWidth(),
-            text = "Enter Custom Time",
+            text = stringResource(R.string.status_custom_time_title),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
@@ -42,16 +47,14 @@ fun CustomTimePicker(
         ) {
             Column(modifier = Modifier.wrapContentHeight()) {
                 Text(
-                    text = "Hours",
+                    text = stringResource(R.string.status_custom_time_hours),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Normal
                 )
                 TimeTextField(
-                    type = TimePickerType.Hours,
                     value = currentHours,
-                    onValueChange = {
-                        onHoursChange(it)
-                    }
+                    onValueChange = onHoursChange,
+                    modifier = Modifier.testTag(DISABLE_HOURS_TAG)
                 )
             }
             Box(Modifier.width(24.dp)) {
@@ -63,16 +66,14 @@ fun CustomTimePicker(
             }
             Column {
                 Text(
-                    text = "Minutes",
+                    text = stringResource(R.string.status_custom_time_minutes),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Normal
                 )
                 TimeTextField(
-                    type = TimePickerType.Minutes,
                     value = currentMinutes,
-                    onValueChange = {
-                        onMinutesChange(it)
-                    }
+                    onValueChange = onMinutesChange,
+                    modifier = Modifier.testTag(DISABLE_MINUTES_TAG)
                 )
             }
         }

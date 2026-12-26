@@ -27,6 +27,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -38,6 +41,7 @@ import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.extensions.calculateGapAngle
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartState
@@ -48,11 +52,6 @@ import eu.wedgess.piholecontrol.utils.extensions.degreeToRadian
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-
-private data class DrawingAngles(val start: Float, val end: Float)
-
-private fun DrawingAngles.isInsideAngle(angle: Float) =
-    angle > this.start && angle < this.start + this.end
 
 @Composable
 fun DonutChart(
@@ -127,9 +126,11 @@ fun DonutChart(
             .padding(top = 24.dp),
         contentAlignment = Alignment.Center
     ) {
+        val description = stringResource(R.string.statistics_cd_chart)
         Canvas(
             modifier = Modifier
                 .size(chartSize)
+                .semantics { contentDescription = description }
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onTap = { tapOffset ->
@@ -245,34 +246,14 @@ private fun handleCanvasTap(
     onItemDeselected: (Int) -> Unit = {},
     onNoItemSelected: () -> Unit = {}
 ) {
-    val normalized = tapOffset.findNormalizedPointFromTouch(center)
-    val touchAngle =
-        calculateTouchAngleAccordingToCanvas(center, normalized)
-    val distance = findTouchDistanceFromCenter(center, normalized)
+    val selectedIndex = tappedSlice(center, tapOffset, anglesList, currentStrokeValues)
 
-    var selectedIndex = -1
-    var newDataTapped = false
-
-    anglesList.forEachIndexed { ind, angle ->
-        val stroke = currentStrokeValues[ind]
-        if (angle.isInsideAngle(touchAngle)) {
-            if (
-                distance > (center.x - stroke) &&
-                distance < (center.x)
-            ) {
-                // since it's a square center.x or center.y will be the same
-                selectedIndex = ind
-                newDataTapped = true
-            }
-        }
-    }
-
-    if (selectedIndex >= 0 && newDataTapped) {
+    if (selectedIndex >= 0) {
         onItemSelected(selectedIndex)
     }
     if (currentSelectedIndex >= 0) {
         onItemDeselected(currentSelectedIndex)
-        if (currentSelectedIndex == selectedIndex || !newDataTapped) {
+        if (currentSelectedIndex == selectedIndex || selectedIndex < 0) {
             onNoItemSelected()
         }
     }

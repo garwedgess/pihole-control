@@ -3,6 +3,10 @@ import java.util.UUID;
 import kotlin.Boolean;
 import kotlin.Int;
 
+-- Password, Sid, AuthPassword and AuthRealm are always empty. They held clear text, and stay because removing them
+-- would have to happen after the app has encrypted every row, which a schema migration cannot wait for.
+-- TrustAllCerts is 1 for a connection that used to accept any certificate and has not been checked since.
+-- CertificatePolicy is 0 for normal checking, 1 to also trust installed authorities, 2 for one approved certificate.
 CREATE TABLE Connection(
     Id TEXT AS UUID PRIMARY KEY NOT NULL,
     Name TEXT NOT NULL,
@@ -17,18 +21,25 @@ CREATE TABLE Connection(
     AuthRealm TEXT NOT NULL DEFAULT "",
     TrustAllCerts INTEGER AS Boolean NOT NULL DEFAULT 0,
     IsDeleted INTEGER AS Boolean NOT NULL DEFAULT 0,
-    Active INTEGER AS Boolean NOT NULL DEFAULT 0
+    Active INTEGER AS Boolean NOT NULL DEFAULT 0,
+    EncryptedPassword BLOB,
+    EncryptedAuthPassword BLOB,
+    EncryptedSid BLOB,
+    CertificatePolicy INTEGER NOT NULL DEFAULT 0,
+    CertificateFingerprint TEXT
+);
+
+-- A row while clear text may still be in free pages or journals of the database file.
+CREATE TABLE PendingCleanup(
+    Id INTEGER PRIMARY KEY
 );
 
 insert:
-INSERT OR FAIL INTO Connection (Id, Name, Protocol, Host, Port, Password, ApiPath, Sid, AuthUserName, AuthPassword, AuthRealm, TrustAllCerts, IsDeleted, Active)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
-
-selectAll:
-SELECT * FROM Connection;
-
-selectActive:
-SELECT * FROM Connection WHERE Active = 1;
+INSERT OR FAIL INTO Connection (Id, Name, Protocol, Host, Port, Password, ApiPath, AuthUserName, TrustAllCerts,
+    IsDeleted, Active, EncryptedPassword, EncryptedAuthPassword, EncryptedSid, CertificatePolicy,
+    CertificateFingerprint)
+VALUES (:id, :name, :protocol, :host, :port, '', :apiPath, :authUsername, :needsCertificateReview,
+    0, 1, :encryptedPassword, :encryptedAuthPassword, :encryptedSid, :certificatePolicy, :certificateFingerprint);
 
 selectById:
 SELECT * FROM Connection WHERE Id = :id;
@@ -41,6 +52,10 @@ SELECT COUNT(*) != 0 FROM Connection;
 
 delete:
 DELETE FROM Connection WHERE Id = :id;
+
+-- For a row that cannot be read, whose Id may not even be a UUID.
+deleteByStoredId:
+DELETE FROM Connection WHERE CAST(Id AS TEXT) = :id;
 
 markAsDeleted:
 UPDATE Connection
@@ -62,16 +77,78 @@ SET Name = :name,
 Protocol = :protocol,
 Host = :host,
 Port = :port,
-Password = :password,
+Password = '',
 ApiPath = :apiPath,
-Sid = :sid,
+Sid = '',
 AuthUserName = :authUsername,
-AuthPassword = :authPassword,
-TrustAllCerts = :trustAllCerts,
-AuthRealm = :realm
+AuthPassword = '',
+TrustAllCerts = :needsCertificateReview,
+CertificatePolicy = :certificatePolicy,
+CertificateFingerprint = :certificateFingerprint,
+EncryptedPassword = :encryptedPassword,
+EncryptedAuthPassword = :encryptedAuthPassword,
+EncryptedSid = :encryptedSid
+WHERE Id = :id;
+
+completeCertificateReview:
+UPDATE Connection
+SET TrustAllCerts = 0
+WHERE Id = :id;
+
+updateName:
+UPDATE Connection
+SET Name = :name
+WHERE Id = :id;
+
+updateSession:
+UPDATE Connection
+SET EncryptedSid = :encryptedSid
 WHERE Id = :id;
 
 updateAsActive:
 UPDATE Connection
 SET Active = 1
 WHERE Id = :id;
+
+replaceClearText:
+UPDATE Connection
+SET EncryptedPassword = :encryptedPassword,
+EncryptedAuthPassword = :encryptedAuthPassword,
+Password = '',
+AuthPassword = ''
+WHERE Id = :id;
+
+deleteClearText:
+UPDATE Connection
+SET Password = '',
+AuthPassword = ''
+WHERE Id = :id;
+
+-- Ids as plain text, so that listing them does not decode any row. Each row is then read by itself, and one that
+-- cannot be decoded does not stop the others.
+selectIds:
+SELECT CAST(Id AS TEXT) AS Id FROM Connection;
+
+selectActiveIds:
+SELECT CAST(Id AS TEXT) AS Id FROM Connection WHERE Active = 1;
+
+selectIdsWithClearText:
+SELECT CAST(Id AS TEXT) AS Id FROM Connection WHERE Password != '' OR AuthPassword != '';
+
+hasClearText:
+SELECT EXISTS(SELECT 1 FROM Connection WHERE Password != '' OR AuthPassword != '' OR Sid != '');
+
+-- Changes nothing, so that everything that watches the table reads it again.
+touch:
+UPDATE Connection
+SET Name = Name
+WHERE Id = :id;
+
+requireCleanup:
+INSERT OR IGNORE INTO PendingCleanup(Id) VALUES (1);
+
+isCleanupRequired:
+SELECT EXISTS(SELECT 1 FROM PendingCleanup);
+
+cleanupDone:
+DELETE FROM PendingCleanup;

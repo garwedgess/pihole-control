@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
@@ -52,14 +54,23 @@ fun LogsListStickyHeader(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // One control: the words and the box are read, and tapped, together.
+            Row(
+                modifier = Modifier.toggleable(
+                    value = liveLoggingEnabled,
+                    role = Role.Checkbox,
+                    onValueChange = onLiveLoggingChange
+                ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "Live Logging",
+                    text = stringResource(R.string.logs_live_logging),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Checkbox(
                     checked = liveLoggingEnabled,
-                    onCheckedChange = onLiveLoggingChange
+                    onCheckedChange = null,
+                    modifier = Modifier.padding(PiHoleControlTheme.dimens.padding.itemContent)
                 )
             }
         }

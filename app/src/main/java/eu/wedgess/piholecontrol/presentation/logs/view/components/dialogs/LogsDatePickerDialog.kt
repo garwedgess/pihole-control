@@ -11,11 +11,10 @@ import androidx.compose.ui.res.stringResource
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.compose.PastOrPresentSelectableDates
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
+import eu.wedgess.piholecontrol.presentation.compose.pickedDate
+import eu.wedgess.piholecontrol.presentation.compose.toPickerMillis
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import org.threeten.bp.Instant
 import org.threeten.bp.LocalDate
-import org.threeten.bp.ZoneId
-import org.threeten.bp.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,8 +25,7 @@ fun LogsDatePickerDialog(
 ) {
     val state = rememberDatePickerState(
         selectableDates = PastOrPresentSelectableDates,
-        initialSelectedDateMillis = selectedDate?.atStartOfDay()?.toInstant(ZoneOffset.UTC)
-            ?.toEpochMilli()
+        initialSelectedDateMillis = selectedDate?.toPickerMillis()
     )
 
     DatePickerDialog(
@@ -35,12 +33,7 @@ fun LogsDatePickerDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val date = state.selectedDateMillis?.run {
-                        Instant
-                            .ofEpochMilli(this@run)
-                            .atZone(ZoneId.systemDefault())
-                            .toLocalDate()
-                    } ?: LocalDate.now()
+                    val date = state.selectedDateMillis?.let(::pickedDate) ?: LocalDate.now()
                     onConfirm(date)
                 }
             ) {

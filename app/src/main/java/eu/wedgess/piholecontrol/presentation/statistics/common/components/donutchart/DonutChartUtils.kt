@@ -47,3 +47,19 @@ private fun calculateTouchAngleInDegrees(canvasCenter: Offset, normalizedPoint: 
  */
 private fun adjustAngleToCanvas(angle: Double) =
     (angle + DONUT_CHART_TOTAL_ANGLE) % DONUT_CHART_TOTAL_ANGLE
+
+/** One slice of the ring: where it starts and how far it goes, in degrees. */
+internal data class DrawingAngles(val start: Float, val end: Float)
+
+/** Which slice was tapped, or -1. A tap in the hole, outside the ring or between two slices is none. */
+internal fun tappedSlice(center: Offset, tap: Offset, slices: List<DrawingAngles>, strokes: List<Float>): Int {
+    val normalized = tap.findNormalizedPointFromTouch(center)
+    val angle = calculateTouchAngleAccordingToCanvas(center, normalized)
+    val distance = findTouchDistanceFromCenter(center, normalized)
+    // The chart is square, so center.x is also its radius.
+    return slices.indices.lastOrNull { index ->
+        val slice = slices[index]
+        angle > slice.start && angle < slice.start + slice.end &&
+            distance > center.x - strokes[index] && distance < center.x
+    } ?: -1
+}

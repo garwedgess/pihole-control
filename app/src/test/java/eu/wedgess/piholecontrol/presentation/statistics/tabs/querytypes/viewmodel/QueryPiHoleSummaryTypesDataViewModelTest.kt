@@ -4,18 +4,20 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.QueryTypeEntity
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchQueryTypesUseCase
+import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.onePiHoleSelected
+import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
-import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.QueryTypeChartData
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.querytypes.QueryTypesContract
 import eu.wedgess.piholecontrol.utils.UiText
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.impl.annotations.RelaxedMockK
-import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -58,10 +60,10 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
     fun `WHEN viewmodel is initialized THEN uiResult should emit Loading state initially`() =
         runTest {
             // Given
-            coEvery { fetchQueryTypesUseCase() } returns flowOf(Result.success(emptyList()))
+            coEvery { fetchQueryTypesUseCase() } returns flowOf(refreshed(emptyList()))
 
             // When
-            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
+            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -78,23 +80,19 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
         runTest {
             // Given
             val queryTypeChartDataList = listOf(
-                QueryTypeChartData(
-                    title = "Query Type 1",
+                QueryTypeEntity(
+                    type = "Query Type 1",
                     percentage = 59.643f
                 ),
-                QueryTypeChartData(
-                    title = "Query Type 2",
+                QueryTypeEntity(
+                    type = "Query Type 2",
                     percentage = 40.433f
                 )
             )
-            coEvery { fetchQueryTypesUseCase() } returns flowOf(
-                Result.success(
-                    queryTypeChartDataList
-                )
-            )
+            coEvery { fetchQueryTypesUseCase() } returns flowOf(refreshed(queryTypeChartDataList))
 
             // When
-            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
+            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -129,10 +127,10 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
         runTest {
             // Given
             val exception = Exception("Test Exception")
-            coEvery { fetchQueryTypesUseCase() } returns flowOf(Result.failure(exception))
+            coEvery { fetchQueryTypesUseCase() } returns flowOf(notRefreshed(exception))
 
             // When
-            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
+            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -144,7 +142,7 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).title)
                     .isEqualTo(UiText.StringResource(R.string.query_types_error))
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).subTitle)
-                    .isEqualTo(UiText.DynamicString(exception.message ?: "Unknown error"))
+                    .isEqualTo(UiText.StringResource(R.string.refresh_failure_unknown))
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -154,21 +152,11 @@ class QueryPiHoleSummaryTypesDataViewModelTest {
         runTest {
             // Given
             val queryTypeChartDataList = listOf(
-                mockk<QueryTypeChartData>(relaxed = true) {
-                    coEvery { title } returns "Query Type 1"
-                    coEvery { percentage } returns 60f
-                },
-                mockk<QueryTypeChartData>(relaxed = true) {
-                    coEvery { title } returns "Query Type 2"
-                    coEvery { percentage } returns 40f
-                }
+                QueryTypeEntity("Query Type 1", 60f),
+                QueryTypeEntity("Query Type 2", 40f)
             )
-            coEvery { fetchQueryTypesUseCase() } returns flowOf(
-                Result.success(
-                    queryTypeChartDataList
-                )
-            )
-            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase)
+            coEvery { fetchQueryTypesUseCase() } returns flowOf(refreshed(queryTypeChartDataList))
+            viewModel = QueryTypesViewModel(fetchQueryTypesUseCase, onePiHoleSelected())
 
             // When
             viewModel.onEvent(QueryTypesContract.Event.OnLegendItemSelected(1))

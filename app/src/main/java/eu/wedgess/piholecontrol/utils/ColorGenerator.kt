@@ -1,8 +1,6 @@
 package eu.wedgess.piholecontrol.utils
 
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import timber.log.Timber
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.round
@@ -27,16 +25,8 @@ class ColorGenerator(isLightTheme: Boolean = false) {
         }
     }
 
-    @Composable
-    fun generateColorComposable(str: String): Color {
-        val rgb = generateHex(str)
-        Timber.d("RGB: $rgb for Client: $str")
-        return Color(android.graphics.Color.parseColor(rgb))
-    }
-
     fun generateColor(str: String): Color {
         val rgb = generateHex(str)
-        Timber.d("RGB: $rgb for Client: $str")
         return Color(android.graphics.Color.parseColor(rgb))
     }
 

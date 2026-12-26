@@ -18,7 +18,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.app.model.AppBarState
-import eu.wedgess.piholecontrol.presentation.common.components.DoublePressToExitBackHandler
 import eu.wedgess.piholecontrol.presentation.common.components.SearchContent
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.compose.CollectSideEffect
@@ -81,7 +80,7 @@ fun NavGraphBuilder.filtersRoot(
                         title = UiText.StringResource(id = R.string.nav_title_filters),
                         searchContent = {
                             SearchContent(
-                                placeHolderText = context.getString(
+                                placeHolderText = stringResource(
                                     R.string.filter_search_placeholder
                                 ),
                                 searchQuery = uiState.searchQuery,
@@ -134,6 +133,8 @@ fun NavGraphBuilder.filtersRoot(
 
         CollectSideEffect(viewModel.sideEffect) { effect ->
             when (effect) {
+                FiltersContract.Effect.RefreshRules -> refreshTrigger.invoke()
+
                 is FiltersContract.Effect.Toast -> {
                     refreshTrigger.invoke()
                     Toast.makeText(
@@ -152,6 +153,5 @@ fun NavGraphBuilder.filtersRoot(
                 refreshTrigger = it
             }
         )
-        DoublePressToExitBackHandler()
     }
 }

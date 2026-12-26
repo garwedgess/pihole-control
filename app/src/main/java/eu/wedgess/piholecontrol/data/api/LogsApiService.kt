@@ -1,6 +1,5 @@
 package eu.wedgess.piholecontrol.data.api
 
-import eu.wedgess.piholecontrol.data.model.responses.PiHoleApiResult
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogSuggestionsResponseData
 import eu.wedgess.piholecontrol.data.model.responses.PiHoleLogsResponseData
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
@@ -16,9 +15,9 @@ interface LogsApiService {
         advancedStatus: String?,
         from: Long?,
         until: Long?
-    ): PiHoleApiResult<PiHoleLogsResponseData>
+    ): Result<PiHoleLogsResponseData>
 
     suspend fun fetchLogFilterSuggestions(
         connection: ConnectionEntity
-    ): PiHoleApiResult<PiHoleLogSuggestionsResponseData>
+    ): Result<PiHoleLogSuggestionsResponseData>
 }

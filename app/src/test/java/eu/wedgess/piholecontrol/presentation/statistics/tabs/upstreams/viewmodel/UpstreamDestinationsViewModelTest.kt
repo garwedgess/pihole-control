@@ -4,18 +4,20 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.UpstreamDestinationEntity
 import eu.wedgess.piholecontrol.domain.usecases.statistics.FetchUpstreamDestinationsUseCase
+import eu.wedgess.piholecontrol.fakes.notRefreshed
+import eu.wedgess.piholecontrol.fakes.onePiHoleSelected
+import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.presentation.common.model.LegendData
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.DonutChartDataCollection
-import eu.wedgess.piholecontrol.presentation.statistics.common.components.donutchart.model.UpstreamDestinationsChartData
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.upstreams.UpstreamDestinationsContract
 import eu.wedgess.piholecontrol.utils.UiText
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.impl.annotations.RelaxedMockK
-import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -59,12 +61,10 @@ class UpstreamDestinationsViewModelTest {
     fun `WHEN viewmodel is initialized THEN uiResult should emit Loading state initially`() =
         runTest {
             // Given
-            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(
-                Result.success(emptyList())
-            )
+            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(refreshed(emptyList()))
 
             // When
-            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
+            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -81,23 +81,19 @@ class UpstreamDestinationsViewModelTest {
         runTest {
             // Given
             val serversChartDataList = listOf(
-                UpstreamDestinationsChartData(
-                    title = "Server 1",
+                UpstreamDestinationEntity(
+                    destination = "Server 1",
                     percentage = 50f
                 ),
-                UpstreamDestinationsChartData(
-                    title = "Server 2",
+                UpstreamDestinationEntity(
+                    destination = "Server 2",
                     percentage = 30.233f
                 )
             )
-            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(
-                Result.success(
-                    serversChartDataList
-                )
-            )
+            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(refreshed(serversChartDataList))
 
             // When
-            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
+            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -122,10 +118,10 @@ class UpstreamDestinationsViewModelTest {
         runTest {
             // Given
             val exception = Exception("Test Exception")
-            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(Result.failure(exception))
+            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(notRefreshed(exception))
 
             // When
-            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
+            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase, onePiHoleSelected())
 
             // Then
             viewModel.uiResult.test {
@@ -137,7 +133,7 @@ class UpstreamDestinationsViewModelTest {
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).title)
                     .isEqualTo(UiText.StringResource(R.string.upstream_destinations_error))
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitleAndRetry).subTitle)
-                    .isEqualTo(UiText.DynamicString(exception.message ?: "Unknown error"))
+                    .isEqualTo(UiText.StringResource(R.string.refresh_failure_unknown))
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -147,21 +143,11 @@ class UpstreamDestinationsViewModelTest {
         runTest {
             // Given
             val serversChartDataList = listOf(
-                mockk<UpstreamDestinationsChartData>(relaxed = true) {
-                    coEvery { title } returns "Server 1"
-                    coEvery { percentage } returns 50f
-                },
-                mockk<UpstreamDestinationsChartData>(relaxed = true) {
-                    coEvery { title } returns "Server 2"
-                    coEvery { percentage } returns 30f
-                }
+                UpstreamDestinationEntity("Server 1", 50f),
+                UpstreamDestinationEntity("Server 2", 30f)
             )
-            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(
-                Result.success(
-                    serversChartDataList
-                )
-            )
-            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase)
+            coEvery { fetchForwardDestinationsUseCase() } returns flowOf(refreshed(serversChartDataList))
+            viewModel = UpstreamDestinationsViewModel(fetchForwardDestinationsUseCase, onePiHoleSelected())
             viewModel.uiResult.first { it is UIResult.Loaded }
 
             // When

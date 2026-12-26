@@ -1,7 +1,7 @@
 package eu.wedgess.piholecontrol.presentation.diagnosis.view.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,16 +25,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.DiagnosisMessageInfo
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.color
+import eu.wedgess.piholecontrol.presentation.diagnosis.model.formattedTimestamp
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.icon
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.label
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import java.text.DateFormat
-import java.util.Date
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -137,7 +138,7 @@ fun DiagnosisMessageItem(
                 IconButton(onClick = onDismissClick) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.diagnosis_cd_dismiss),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -147,10 +148,3 @@ fun DiagnosisMessageItem(
 }
 
 private const val SELECTED_ITEM_ALPHA = 0.08f
-
-private fun DiagnosisMessageInfo.formattedTimestamp(): String {
-    return DateFormat.getDateTimeInstance(
-        DateFormat.MEDIUM,
-        DateFormat.SHORT
-    ).format(Date(timestamp * 1_000))
-}

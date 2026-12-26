@@ -13,7 +13,7 @@ interface DiagnosisContract {
     data class UiState(
         val messagesResult: UIResult<List<DiagnosisMessageInfo>>,
         val isRefreshing: Boolean,
-        val selectionMode: SelectionMode<Int>,
+        val selectionMode: SelectionMode<DiagnosisMessageInfo>,
         val dialogType: DiagnosisDialogType
     ) {
         companion object {
@@ -28,11 +28,11 @@ interface DiagnosisContract {
 
     sealed interface Effect {
         sealed class Toast(val message: UiText) : Effect {
-            data object MessageDismissed :
-                Toast(UiText.StringResource(R.string.diagnosis_toast_message_dismissed))
+            data class MessageDismissed(val piHole: String) :
+                Toast(UiText.StringResourceWithArgs(R.string.diagnosis_toast_message_dismissed, piHole))
 
-            data object MessageDismissFailed :
-                Toast(UiText.StringResource(R.string.diagnosis_toast_message_dismiss_failed))
+            data class MessageDismissFailed(val piHole: String, val reason: UiText) :
+                Toast(UiText.StringResourceWithArgs(R.string.diagnosis_toast_message_dismiss_failed, piHole, reason))
 
             data object RefreshFailed :
                 Toast(UiText.StringResource(R.string.diagnosis_toast_refresh_failed))

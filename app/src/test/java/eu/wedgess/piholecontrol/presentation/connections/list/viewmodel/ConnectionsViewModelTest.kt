@@ -11,6 +11,7 @@ import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsU
 import eu.wedgess.piholecontrol.domain.usecases.connections.MarkConnectionForDeletionUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.SetConnectionAsActiveUseCase
 import eu.wedgess.piholecontrol.domain.usecases.connections.UnMarkConnectionForDeletionUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.UnreadableConnectionsUseCase
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.connections.list.ConnectionsContract
@@ -18,6 +19,8 @@ import eu.wedgess.piholecontrol.utils.UiText
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +30,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 import java.util.UUID
 
 @ExperimentalCoroutinesApi
@@ -53,6 +57,10 @@ class ConnectionsViewModelTest {
     @RelaxedMockK
     private lateinit var unMarkConnectionForDeletionUseCase: UnMarkConnectionForDeletionUseCase
 
+    private val unreadableConnections = mockk<UnreadableConnectionsUseCase> {
+        every { count() } returns flowOf(0)
+    }
+
     private lateinit var viewModel: ConnectionsViewModel
 
     @Before
@@ -69,7 +77,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // Then
@@ -94,7 +103,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
             advanceUntilIdle()
 
@@ -108,7 +118,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns success with empty list WHEN viewmodel is initialized THEN uiResult should emit Empty state`() =
+    fun `GIVEN usecase returns success with empty list WHEN created THEN uiResult should emit Empty state`() =
         runTest {
             // Given
             coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyList()))
@@ -119,7 +129,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
             advanceUntilIdle()
 
@@ -150,7 +161,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
             advanceUntilIdle()
 
@@ -163,7 +175,7 @@ class ConnectionsViewModelTest {
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitle).title)
                     .isEqualTo(UiText.StringResource(R.string.connections_error_title))
                 assertThat((result.errorType as ResultType.Error.WithTitleAndSubTitle).subTitle)
-                    .isEqualTo(UiText.DynamicString(exception.message ?: "Unknown error"))
+                    .isEqualTo(UiText.StringResource(R.string.all_error_msg_unknown))
                 cancelAndConsumeRemainingEvents()
             }
         }
@@ -178,7 +190,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -205,7 +218,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -227,7 +241,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -246,7 +261,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `WHEN CompleteDeleteConnection event is received THEN deleteConnectionMarkedForDeletionUseCase should be called`() =
+    fun `WHEN CompleteDeleteConnection THEN deleteConnectionMarkedForDeletionUseCase should be called`() =
         runTest {
             // Given
             val connectionName = "Test Connection"
@@ -257,7 +272,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -283,7 +299,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -300,7 +317,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN SetActive event is received THEN SetActiveConnectionFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN SetActive THEN SetActiveConnectionFailed side effect should be emitted`() =
         runTest {
             // Given
             val connectionId = UUID.randomUUID()
@@ -316,7 +333,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -339,7 +357,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN DeleteConnection event is received THEN DeleteConnectionFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN DeleteConnection THEN DeleteConnectionFailed is emitted`() =
         runTest {
             // Given
             val connectionId = UUID.randomUUID()
@@ -353,7 +371,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -379,7 +398,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns success WHEN DeleteConnection event is received THEN DeleteConnection side effect should be emitted`() =
+    fun `GIVEN usecase returns success WHEN DeleteConnection THEN the deletion can be undone`() =
         runTest {
             // Given
             val connectionId = UUID.randomUUID()
@@ -391,7 +410,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -404,19 +424,41 @@ class ConnectionsViewModelTest {
             advanceUntilIdle()
 
             // Then
-            viewModel.sideEffect.test {
-                val sideEffect = awaitItem()
-                assertThat(sideEffect).isInstanceOf(ConnectionsContract.Effect.Snackbar.DeleteConnection::class.java)
-                assertThat((sideEffect as ConnectionsContract.Effect.Snackbar.DeleteConnection).id).isEqualTo(
-                    connectionId
-                )
-                assertThat(sideEffect.name).isEqualTo(connectionName)
-                cancelAndConsumeRemainingEvents()
-            }
+            assertThat(viewModel.pendingDeletion.value)
+                .isEqualTo(ConnectionsContract.PendingDeletion(connectionId, connectionName))
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN CompleteDeleteConnection event is received THEN DeleteConnectionFailed side effect should be emitted`() =
+    fun `a second deletion finishes the first, so that only one can be undone`() = runTest {
+        val first = UUID.randomUUID()
+        val second = UUID.randomUUID()
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyList()))
+        coEvery { deleteConnectionMarkedForDeletionUseCase() } returns Result.success(Unit)
+        coEvery { markConnectionForDeletionUseCase(any()) } returns Result.success(Unit)
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+        viewModel.onEvent(ConnectionsContract.Event.DeleteConnection(first, "Home"))
+        advanceUntilIdle()
+
+        viewModel.onEvent(ConnectionsContract.Event.DeleteConnection(second, "Office"))
+        advanceUntilIdle()
+
+        coVerifyOrder {
+            markConnectionForDeletionUseCase(first)
+            deleteConnectionMarkedForDeletionUseCase()
+            markConnectionForDeletionUseCase(second)
+        }
+        assertThat(viewModel.pendingDeletion.value).isEqualTo(ConnectionsContract.PendingDeletion(second, "Office"))
+    }
+
+    @Test
+    fun `GIVEN usecase returns failure WHEN CompleteDeleteConnection THEN DeleteConnectionFailed is emitted`() =
         runTest {
             // Given
             val connectionName = "Test Connection"
@@ -431,7 +473,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -453,7 +496,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns failure WHEN UndoDeleteConnection event is received THEN RestoreConnectionFailed side effect should be emitted`() =
+    fun `GIVEN usecase returns failure WHEN UndoDeleteConnection THEN RestoreConnectionFailed is emitted`() =
         runTest {
             // Given
             val connectionId = UUID.randomUUID()
@@ -467,7 +510,8 @@ class ConnectionsViewModelTest {
                 setConnectionAsActiveUseCase,
                 deleteConnectionMarkedForDeletionUseCase,
                 markConnectionForDeletionUseCase,
-                unMarkConnectionForDeletionUseCase
+                unMarkConnectionForDeletionUseCase,
+                unreadableConnections
             )
 
             // When
@@ -492,4 +536,108 @@ class ConnectionsViewModelTest {
                 cancelAndConsumeRemainingEvents()
             }
         }
+
+    @Test
+    fun `trying an earlier Undo again keeps the offer for a later deletion`() = runTest {
+        val first = UUID.randomUUID()
+        val second = UUID.randomUUID()
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyList()))
+        coEvery { markConnectionForDeletionUseCase(any()) } returns Result.success(Unit)
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+        viewModel.onEvent(ConnectionsContract.Event.DeleteConnection(second, "Office"))
+        advanceUntilIdle()
+
+        viewModel.onEvent(ConnectionsContract.Event.UndoDeleteConnection(first, "Home"))
+        advanceUntilIdle()
+
+        assertThat(viewModel.pendingDeletion.value).isEqualTo(ConnectionsContract.PendingDeletion(second, "Office"))
+    }
+
+    @Test
+    fun `an unreadable list is reported without the words of the exception`() = runTest {
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.failure(IOException("/data/app.db is locked")))
+
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+
+        viewModel.uiResult.test {
+            var result = awaitItem()
+            if (result is UIResult.Loading) result = awaitItem()
+            val error = (result as UIResult.Error).errorType as ResultType.Error.WithTitleAndSubTitle
+            assertThat(error.subTitle).isEqualTo(UiText.StringResource(R.string.all_error_msg_unknown))
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `damaged connections are reported when there is no other connection to show`() = runTest {
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyList()))
+        every { unreadableConnections.count() } returns flowOf(2)
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+
+        viewModel.uiResult.test {
+            advanceUntilIdle()
+            val loaded = expectMostRecentItem()
+            assertThat((loaded as UIResult.Loaded).data.unreadable).isEqualTo(2)
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `removing damaged connections is passed on`() = runTest {
+        coEvery { unreadableConnections.remove() } returns Result.success(Unit)
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+
+        viewModel.onEvent(ConnectionsContract.Event.RemoveUnreadableConnections)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { unreadableConnections.remove() }
+    }
+
+    @Test
+    fun `damaged connections that cannot be removed are reported`() = runTest {
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyList()))
+        coEvery { unreadableConnections.remove() } returns Result.failure(IOException("locked"))
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+
+        viewModel.sideEffect.test {
+            viewModel.onEvent(ConnectionsContract.Event.RemoveUnreadableConnections)
+
+            assertThat(awaitItem()).isEqualTo(ConnectionsContract.Effect.Snackbar.RemoveUnreadableFailed())
+        }
+    }
 }

@@ -3,6 +3,8 @@ package eu.wedgess.piholecontrol.presentation.settings.view
 import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.FormatColorFill
@@ -31,7 +33,12 @@ fun SettingsScreen(
     uiState: SettingsContract.UiState,
     onEvent: (SettingsContract.Event) -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    // Scrolls, so that large text or a phone held sideways cannot put a row out of reach.
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
         PreferenceCategory(title = stringResource(R.string.settings_category_user_interface))
         DropDownPreference(
             title = stringResource(R.string.settings_theme_title),

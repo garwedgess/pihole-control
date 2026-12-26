@@ -30,7 +30,7 @@ fun EmptyContent(
         Icon(
             modifier = Modifier.size(56.dp),
             imageVector = Icons.Outlined.Clear,
-            contentDescription = "empty",
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.error
         )
 

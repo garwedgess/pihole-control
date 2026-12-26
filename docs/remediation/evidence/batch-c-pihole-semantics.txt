@@ -1,0 +1,103 @@
+How Pi-hole treats rules in a request path
+==========================================
+Measured on disposable Pi-holes (Core 6.6, Web 6.6.1, FTL 6.9). No app involved.
+
+###### Adding, changing and deleting
+POST new -> 201 {"domains": [{"domain": "^ad[0-9]+\\.x$", "unicode": "^ad[0-9]+\\.x$", "type": "deny", "kind": "regex", "comment": "c", "groups": [0], "enabled": true, "id": 90, "date_added": 1798044222, "date_modified": 1798044222}], "processed": {"errors": [], "success": [{"item": "^ad[0-9]+\\.x$"}]}}
+POST duplicate -> 400 {"error": {"key": "database_error", "message": "Could not add to gravity database", "hint": "The item is already present"}}
+POST invalid regex -> 400 {"error": {"key": "regex_error", "message": "Regex validation failed", "hint": "Missing ']'"}}
+POST invalid domain -> 400 {"error": {"key": "bad_request", "message": "Spaces and tabs are not allowed in domains and URLs", "hint": "not a domain!"}}
+POST empty -> 400 {"error": {"key": "bad_request", "message": "Invalid request: No valid \"domain\" in payload (must be either string or array)", "hint": null}}
+POST unknown group -> 400 {"error": {"key": "database_error", "message": "Could not add to gravity database", "hint": "FOREIGN KEY constraint failed"}}
+encoded as the app does today: %5Ead%5B0-9%5D+%5C.x$
+PUT app-style path, enabled=false -> 200 {"domains": [{"domain": "^ad[0-9] \\.x$", "unicode": "^ad[0-9] \\.x$", "type": "deny", "kind": "regex", "comment": "c", "groups": [0], "enabled": false, "id": 92, "date_added": 1798044222, "date_modified": 1798044222}], "processed": {"errors": [], "success": [{"item": "^ad[0-9] \\.x$"}]}}
+[('deny', 'exact', 'g.example', True, 'c', ()), ('deny', 'regex', '^ad[0-9] \\.x$', False, 'c', (0,)), ('deny', 'regex', '^ad[0-9]+\\.x$', True, 'c', (0,))]
+DELETE app-style path -> 204 null
+[('deny', 'exact', 'g.example', True, 'c', ()), ('deny', 'regex', '^ad[0-9]+\\.x$', True, 'c', (0,))]
+DELETE app-style again -> 404 {}
+PUT %2B, enabled=false -> 200 {"domains": [{"domain": "^ad[0-9]+\\.x$", "unicode": "^ad[0-9]+\\.x$", "type": "deny", "kind": "regex", "comment": "c", "groups": [0], "enabled": false, "id": 90, "date_added": 1798044222, "date_modified": 1798044222}], "processed": {"errors": [], "success": [{"item": "^ad[0-9]+\\.x$"}]}}
+[('deny', 'exact', 'g.example', True, 'c', ()), ('deny', 'regex', '^ad[0-9]+\\.x$', False, 'c', (0,))]
+PUT other domain in body -> 200 {"domains": [{"domain": "^ad[0-9]+\\.x$", "unicode": "^ad[0-9]+\\.x$", "type": "deny", "kind": "regex", "comment": "c", "groups": [0], "enabled": true, "id": 90, "date_added": 1798044222, "date_modified": 1798044222}], "processed": {"errors": [], "success": [{"item": "^ad[0-9]+\\.x$"}]}}
+[('deny', 'exact', 'g.example', True, 'c', ()), ('deny', 'regex', '^ad[0-9]+\\.x$', True, 'c', (0,))]
+PUT not existing rule -> 200 {"domains": [{"domain": "new.example", "unicode": "new.example", "type": "deny", "kind": "exact", "comment": "c", "groups": [0], "enabled": true, "id": 95, "date_added": 1798044222, "date_modified": 1798044222}], "processed": {"errors": [], "success": [{"item": "new.example"}]}}
+[('deny', 'exact', 'g.example', True, 'c', ()), ('deny', 'exact', 'new.example', True, 'c', (0,)), ('deny', 'regex', '^ad[0-9]+\\.x$', True, 'c', (0,))]
+PUT invalid regex -> 400 {"error": {"key": "regex_error", "message": "Regex validation failed", "hint": "Missing ']'"}}
+PUT unknown group -> 400 {"error": {"key": "database_error", "message": "Could not add to gravity database", "hint": "FOREIGN KEY constraint failed"}}
+[('deny', 'exact', 'g.example', True, 'c', ()), ('deny', 'exact', 'new.example', True, 'c', ()), ('deny', 'regex', '^ad[0-9]+\\.x$', True, 'c', (0,))]
+PUT type change in body -> 200 {"domains": [{"domain": "new.example", "unicode": "new.example", "type": "deny", "kind": "exact", "comment": "c", "groups": [0], "enabled": true, "id": 95, "date_added": 1798044222, "date_modified": 1798044222}], "processed": {"errors": [], "success": [{"item": "new.example"}]}}
+[('deny', 'exact', 'g.example', True, 'c', ()), ('deny', 'exact', 'new.example', True, 'c', (0,)), ('deny', 'regex', '^ad[0-9]+\\.x$', True, 'c', (0,))]
+DELETE missing -> 404 {}
+DELETE wrong kind -> 404 {}
+DELETE ok -> 204 null
+[('deny', 'exact', 'g.example', True, 'c', ()), ('deny', 'exact', 'new.example', True, 'c', (0,))]
+PATCH -> 405 {"error": {"key": "method_not_allowed", "message": "Method Not Allowed", "hint": "PATCH"}}
+
+###### Characters, encoded with %XX: PUT, GET, DELETE, and what was left
+'a+b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a%b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a/b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a?b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a#b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a&b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a=b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a\\.b'                                            PUT 200 ok GET 200 ok DELETE 204 left []
+'(a)b'                                             PUT 200 ok GET 200 ok DELETE 204 left []
+'[ab]c'                                            PUT 200 ok GET 200 ok DELETE 204 left []
+'{a}b'                                             add refused 400 Invalid contents of {}
+'a{2}b'                                            PUT 200 ok GET 200 ok DELETE 204 left []
+'a*b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a|b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'^ab$'                                             PUT 200 ok GET 200 ok DELETE 204 left []
+'a.b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'münchen'                                          PUT 200 ok GET 200 ok DELETE 204 left []
+'日本'                                               PUT 200 ok GET 200 ok DELETE 204 left []
+'a%2Bb'                                            PUT 200 ok GET 200 ok DELETE 204 left []
+'a%20b'                                            PUT 200 ok GET 200 ok DELETE 204 left []
+'a%41b'                                            PUT 200 ok GET 200 ok DELETE 204 left []
+'%25a'                                             PUT 200 ok GET 200 ok DELETE 204 left []
+'a;b'                                              add refused 400 Invalid regex option "b"
+"a'b"                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a"b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a,b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a:b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a@b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a!b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a~b'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'^(ads?|track+)[0-9]{1,3}\\.ex/am?ple#x&y=z%2B .*$' PUT 200 ok GET 200 ok DELETE 204 left []
+'a//b'                                             PUT 200 ok GET 200 ok DELETE 204 left []
+'../a'                                             PUT 200 ok GET 200 ok DELETE 204 left []
+'./a'                                              PUT 200 ok GET 200 ok DELETE 204 left []
+'a/'                                               PUT 200 ok GET 200 ok DELETE 204 left []
+'/a'                                               PUT 200 ok GET 200 ok DELETE 204 left []
+'..'                                               PUT 200 ok GET 200 ok DELETE 204 left []
+--- decoys, encoding as today
+delete ^ads+\.x$ 204 left ['^ads+\\.x$']
+delete a%41b 204 left ['a%41b']
+--- unknown group on existing rule
+(400, {'error': {'key': 'database_error', 'message': 'Could not add to gravity database', 'hint': 'FOREIGN KEY constraint failed'}, 'took': 0.015108585357666016}) [('deny', 'exact', 'g.example', False, 'new', ())]
+--- case, exact unicode
+ADS.Example (201, {'domains': [{'domain': 'ads.example', 'unicode': 'ads.example', 'type': 'deny', 'kind': 'exact', 'comment': 'c', 'groups': [0], 'enabled': True, 'id': 176, 'date_added': 1798044225, 'date_modified': 1798044225}], 'processed': {'errors': [], 'success': [{'item': 'ads.example'}]}, 'took': 0.023059844970703125})
+münchen.de (201, {'domains': [{'domain': 'xn--mnchen-3ya.de', 'unicode': 'münchen.de', 'type': 'deny', 'kind': 'exact', 'comment': 'c', 'groups': [0], 'enabled': True, 'id': 177, 'date_added': 1798044225, 'date_modified': 1798044225}], 'processed': {'errors': [], 'success': [{'item': 'xn--mnchen-3ya.de'}]}, 'took': 0.02687978744506836})
+a/b.de (400, {'error': {'key': 'bad_request', 'message': 'Invalid domain', 'hint': None}, 'took': 2.5272369384765625e-05})
+a+b.de (400, {'error': {'key': 'bad_request', 'message': 'Invalid domain', 'hint': None}, 'took': 3.147125244140625e-05})
+[('deny', 'exact', 'ads.example', True, 'c', (0,)), ('deny', 'exact', 'xn--mnchen-3ya.de', True, 'c', (0,))]
+(200, {'domains': [{'domain': 'xn--mnchen-3ya.de', 'unicode': 'münchen.de', 'type': 'deny', 'kind': 'exact', 'comment': 'c', 'groups': [0], 'enabled': False, 'id': 177, 'date_added': 1798044225, 'date_modified': 1798044225}], 'processed': {'errors': [], 'success': [{'item': 'xn--mnchen-3ya.de'}]}, 'took': 0.026408672332763672}) [('deny', 'exact', 'ads.example', True, 'c', (0,)), ('deny', 'exact', 'xn--mnchen-3ya.de', False, 'c', (0,))]
+
+###### An idle connection
+['HTTP/1.1 401 Unauthorized', 'Connection: keep-alive']
+server closed the idle connection after 5.0 s
+
+###### Paths without a rule, and Local DNS records
+rules before ['^ad[0-9] \\.x$', '^ad[0-9]+\\.x$', '^new+(a|b)?%2B$']
+DELETE /domains/deny/regex/ (404, {'took': 0.0011684894561767578}) rules ['^ad[0-9] \\.x$', '^ad[0-9]+\\.x$', '^new+(a|b)?%2B$']
+DELETE /domains/deny/regex/. (404, {'took': 0.0012331008911132812}) rules ['^ad[0-9] \\.x$', '^ad[0-9]+\\.x$', '^new+(a|b)?%2B$']
+DELETE /domains/deny/regex (404, {'took': 0.0010738372802734375}) rules ['^ad[0-9] \\.x$', '^ad[0-9]+\\.x$', '^new+(a|b)?%2B$']
+PUT /domains/deny/regex/ (400, {'error': {'key': 'uri_error', 'message': 'Invalid request: Specify item in URI', 'hint': None}, 'took': 1.52587890625e-05}) ['^ad[0-9] \\.x$', '^ad[0-9]+\\.x$', '^new+(a|b)?%2B$']
+hosts PUT 10.9.8.7%20plus.example 201 ['10.9.8.7 plus.example']
+hosts DELETE (204, None) []
+hosts PUT fd00%3A%3A1%20six.example 201 ['fd00::1 six.example']
+hosts DELETE (204, None) []
+cname PUT alias.example%2Ctarget.example%2C300 201 ['alias.example,target.example,300']
+cname DELETE (204, None) []
+hosts DELETE missing (404, {'took': 2.2649765014648438e-05})

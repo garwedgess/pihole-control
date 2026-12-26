@@ -14,7 +14,7 @@ import eu.wedgess.piholecontrol.presentation.diagnosis.model.DiagnosisMessageInf
 @Composable
 fun DiagnosisListContent(
     messages: List<DiagnosisMessageInfo>,
-    selectionMode: SelectionMode<Int>,
+    selectionMode: SelectionMode<DiagnosisMessageInfo>,
     onEvent: (DiagnosisContract.Event) -> Unit
 ) {
     LazyColumn(
@@ -25,7 +25,7 @@ fun DiagnosisListContent(
             DiagnosisMessageItem(
                 modifier = Modifier.animateItem(),
                 message = message,
-                isSelected = selectionMode.isSelected(message.id),
+                isSelected = selectionMode.isSelected(message),
                 showDismissAction = selectionMode !is SelectionMode.Active,
                 onItemClick = {
                     onEvent(DiagnosisContract.Event.OnDiagnosisMessageClick(message))

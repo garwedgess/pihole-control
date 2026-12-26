@@ -1,0 +1,139 @@
+package eu.wedgess.piholecontrol.domain
+
+import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.MainDispatcherRule
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
+import eu.wedgess.piholecontrol.domain.model.NetworkConnectionState
+import eu.wedgess.piholecontrol.domain.model.StatusEntity
+import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
+import eu.wedgess.piholecontrol.domain.repository.StatusRepository
+import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
+import eu.wedgess.piholecontrol.domain.usecases.PeriodicRefreshUseCase
+import eu.wedgess.piholecontrol.domain.usecases.app.FetchAppInfoUseCase
+import eu.wedgess.piholecontrol.domain.usecases.app.FetchStatusUseCase
+import eu.wedgess.piholecontrol.domain.usecases.app.ObserveNetworkConnectivityUseCase
+import eu.wedgess.piholecontrol.domain.usecases.connections.FetchAllConnectionsUseCase
+import eu.wedgess.piholecontrol.presentation.app.viewmodel.AppViewModel
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import java.io.IOException
+import java.util.UUID
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/** What PHC-007 and PHC-008 ask for, on the code before Batch E. Every test here fails. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class OriginalPollingProbe {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val home = ConnectionEntity.default.copy(id = UUID.randomUUID(), name = "Home", host = "home")
+    private val office = home.copy(id = UUID.randomUUID(), name = "Office", host = "office")
+    private val selected = MutableStateFlow(Result.success(home))
+    private val network = MutableStateFlow<NetworkConnectionState>(NetworkConnectionState.Available)
+    private var isUp = true
+    private val requests = mutableListOf<String>()
+    private val observeActiveUser = mockk<ObserveActiveUserUseCase> { every { this@mockk() } returns selected }
+    private val observeNetwork = mockk<ObserveNetworkConnectivityUseCase> { every { this@mockk() } returns network }
+    private val settings = mockk<SettingsRepository> { every { getRefreshInterval() } returns flowOf(5_000L) }
+    private val polling = PeriodicRefreshUseCase(observeActiveUser, observeNetwork, settings, mockk(relaxed = true))
+
+    private fun TestScope.startPolling() = backgroundScope.launch {
+        polling { connection ->
+            requests += connection.name
+            if (isUp) Result.success(1) else Result.failure(IOException())
+        }.collect {}
+    }
+
+    private fun TestScope.failOnce() {
+        startPolling()
+        runCurrent()
+        isUp = false
+        advanceTimeBy(6.seconds)
+        isUp = true
+        requests.clear()
+    }
+
+    @Test
+    fun `one failure does not end the polling`() = runTest {
+        failOnce()
+
+        advanceTimeBy(60.minutes)
+
+        assertThat(requests).isNotEmpty()
+    }
+
+    @Test
+    fun `polling goes on after a manual refresh that worked`() = runTest {
+        failOnce()
+
+        polling.triggerRefresh()
+        advanceTimeBy(60.minutes)
+
+        assertThat(requests.size).isGreaterThan(1)
+    }
+
+    @Test
+    fun `a failure of one Pi-hole does not end the polling of another one`() = runTest {
+        failOnce()
+
+        selected.value = Result.success(office)
+        advanceTimeBy(60.minutes)
+
+        assertThat(requests.size).isGreaterThan(1)
+    }
+
+    @Test
+    fun `a Pi-hole at home is asked although the phone reports no network`() = runTest {
+        startPolling()
+        runCurrent()
+        requests.clear()
+
+        network.value = NetworkConnectionState.Unavailable
+        advanceTimeBy(5.minutes)
+
+        assertThat(requests).isNotEmpty()
+    }
+
+    @Test
+    fun `a status that cannot be read does not look like blocking that is off`() = runTest {
+        assertThat(shieldFor(Result.failure(IOException()))).isNotEqualTo(shieldFor(Result.success(StatusEntity.DISABLED)))
+    }
+
+    @Test
+    fun `a status that is not known does not look like blocking that is off`() = runTest {
+        assertThat(shieldFor(Result.success(StatusEntity.UNKNOWN)))
+            .isNotEqualTo(shieldFor(Result.success(StatusEntity.DISABLED)))
+    }
+
+    private fun TestScope.shieldFor(answer: Result<StatusEntity>): Boolean {
+        val statusRepository = mockk<StatusRepository> { coEvery { fetchStatus(any()) } returns answer }
+        val fetchAll = mockk<FetchAllConnectionsUseCase> {
+            every { this@mockk() } returns flowOf(Result.success(listOf(home)))
+        }
+        val appInfo = FetchAppInfoUseCase(
+            fetchAll,
+            observeActiveUser,
+            FetchStatusUseCase(
+                statusRepository,
+                PeriodicRefreshUseCase(observeActiveUser, observeNetwork, settings, mockk(relaxed = true))
+            )
+        )
+        val viewModel = AppViewModel(appInfo, mockk(), mockk(), mockk(), observeNetwork)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        runCurrent()
+        return viewModel.uiState.value.appBarState.adBlockingEnabled
+    }
+}

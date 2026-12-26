@@ -8,6 +8,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -18,8 +19,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import eu.wedgess.piholecontrol.presentation.theme.totalQueriesBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,6 +33,7 @@ fun <T> DropdownTextField(
     onValueChange: (Set<T>) -> Unit,
     valueFormatter: (T) -> String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     multiSelect: Boolean = false
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -37,11 +41,12 @@ fun <T> DropdownTextField(
 
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { expanded = !expanded },
+        onExpandedChange = { if (enabled) expanded = !expanded },
         modifier = modifier
     ) {
         OutlinedTextField(
             readOnly = true,
+            enabled = enabled,
             value = selectedValues.joinToString(", ") { valueFormatter(it) },
             onValueChange = {},
             label = { Text(text = label) },
@@ -50,7 +55,7 @@ fun <T> DropdownTextField(
             },
             colors = OutlinedTextFieldDefaults.colors(),
             modifier = Modifier
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true)
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = enabled)
                 .fillMaxWidth()
         )
 
@@ -58,13 +63,14 @@ fun <T> DropdownTextField(
             options.forEach { option ->
                 val isSelected = selectedValues.contains(option)
                 DropdownMenuItem(
+                    modifier = Modifier.semantics { selected = isSelected },
                     text = { Text(valueFormatter(option)) },
                     leadingIcon = if (isSelected) {
                         {
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                tint = Color(0xFF119955)
+                                tint = MaterialTheme.colorScheme.totalQueriesBackground
                             )
                         }
                     } else {

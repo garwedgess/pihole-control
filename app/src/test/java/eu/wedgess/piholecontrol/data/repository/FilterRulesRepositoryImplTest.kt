@@ -4,6 +4,9 @@ import TestDispatcherProvider
 import com.google.common.truth.Truth.assertThat
 import eu.wedgess.piholecontrol.data.api.FilterRulesApiService
 import eu.wedgess.piholecontrol.data.mappers.toPiHoleFilterRuleTypeV6
+import eu.wedgess.piholecontrol.data.model.responses.PiHoleAddFilterRuleResponseData
+import eu.wedgess.piholecontrol.data.model.responses.PiHoleAddFilterRuleResponseData.PiHoleAddFilterRuleProcessedResponseData
+import eu.wedgess.piholecontrol.data.model.responses.PiHoleAddFilterRuleResponseData.PiHoleAddFilterRuleProcessedResponseData.PiHoleAddFilterRuleProcessedItemResponseData
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.repository.FilterRulesRepository
@@ -92,7 +95,16 @@ class FilterRulesRepositoryImplTest {
                 any(),
                 ruleType.toPiHoleFilterRuleTypeV6()
             )
-        } returns Result.success(mockk(relaxed = true))
+        } returns Result.success(
+            PiHoleAddFilterRuleResponseData(
+                domains = emptyList(),
+                processed = PiHoleAddFilterRuleProcessedResponseData(
+                    success = listOf(PiHoleAddFilterRuleProcessedItemResponseData(domain)),
+                    errors = emptyList()
+                ),
+                took = 0.0
+            )
+        )
 
         val result = target.addFilterRule(
             activeConnection = activeConnection,

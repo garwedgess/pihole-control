@@ -9,9 +9,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.jakewharton.threetenabp.AndroidThreeTen
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.OverTimeEntity
 import eu.wedgess.piholecontrol.presentation.common.components.SectionTitle
@@ -43,7 +41,6 @@ fun QueriesOverTimeSection(overTimeData: OverTimeLineChartInfo) {
 @ThemePreview
 @Composable
 private fun QueriesOverTimeSectionPreview() {
-    AndroidThreeTen.init(LocalContext.current)
     PiHoleControlTheme {
         Surface {
             QueriesOverTimeSection(

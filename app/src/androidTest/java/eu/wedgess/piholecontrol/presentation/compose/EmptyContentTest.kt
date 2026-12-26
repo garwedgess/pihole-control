@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
@@ -19,7 +18,7 @@ class EmptyContentTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun emptyContent_displays_icon_title_and_subtitle() {
+    fun emptyContent_displays_title_and_subtitle() {
         val title = "Test Title"
         val subTitle = "Test Subtitle"
         composeTestRule.setContent {
@@ -34,13 +33,12 @@ class EmptyContentTest {
             }
         }
         composeTestRule.onNodeWithTag("emptyContent").assertExists()
-        composeTestRule.onNodeWithContentDescription("empty").assertIsDisplayed()
         composeTestRule.onNodeWithText(title).assertIsDisplayed()
         composeTestRule.onNodeWithText(subTitle).assertIsDisplayed()
     }
 
     @Test
-    fun emptyContent_displays_icon_and_title_only() {
+    fun emptyContent_displays_title_only() {
         val title = "Test Title"
         composeTestRule.setContent {
             PiHoleControlTheme {
@@ -53,24 +51,7 @@ class EmptyContentTest {
             }
         }
         composeTestRule.onNodeWithTag("emptyContent").assertExists()
-        composeTestRule.onNodeWithContentDescription("empty").assertIsDisplayed()
         composeTestRule.onNodeWithText(title).assertIsDisplayed()
         composeTestRule.onNodeWithText("Test Subtitle").assertDoesNotExist()
-    }
-
-    @Test
-    fun emptyContent_displays_icon_with_error_color() {
-        val title = "Test Title"
-        composeTestRule.setContent {
-            PiHoleControlTheme {
-                Surface {
-                    EmptyContent(
-                        title = title,
-                        modifier = Modifier.testTag("emptyContent").fillMaxSize()
-                    )
-                }
-            }
-        }
-        composeTestRule.onNodeWithContentDescription("empty").assertExists()
     }
 }

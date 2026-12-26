@@ -1,0 +1,30 @@
+##### final-release
+install final-release amed Install
+Success
+wrong password -> ['Error', 'Failed to save connection: password incorrect', 'Ok']
+right password -> ['mCurrentFocus=Window{9f60fbb u0 eu.wedgess.piholecontrol/eu.wedgess.piholecontrol.presentation.splash.SplashActivity}'] ['<Total Queries>', 'Total Queries', '(Clients: 2)', '208', '<Blocked Queries>', 'Blocked Queries', '29', '<Percent Blocked>']
+queried names on screen: True
+local dns on screen: True
+deleted ['marker-a-rule4.example']
+stop Pi-hole A
+failure screen ['Loading', 'marker-name', '172.23.0.2', '<More options>', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+recovered ['<Total Queries>', 'Total Queries', '(Clients: 2)', '211', '<Blocked Queries>', 'Blocked Queries', '29', '<Percent Blocked>', 'Percent Blocked', '13.74%', '<Domains on Blocklist>', 'Domains on Blocklist', '91,975', 'Queries Over The Last 24hours']
+app process log lines 357
+markers in app process lines {'marker-pw-a': 0, 'marker-pw-b': 0, 'wrong-marker': 0, 'marker-query': 0, 'marker-q': 0, 'marker-a-rule': 0, 'marker-shared': 0, 'marker-a0.lan': 0, 'marker-a': 0, '"sid"': 0, 'sid=': 0, 'sid:': 0, '172.23.0.': 0, 'doubleclick': 0, 'example.com': 0}
+all buffers 12620 lines; password/sid markers {'marker-pw-a': 0, 'marker-pw-b': 0, 'wrong-marker': 0, 'marker-query': 0, 'marker-q': 0, 'marker-a-rule': 0, 'marker-shared': 0, 'marker-a0.lan': 0, 'marker-a': 0, '"sid"': 0, 'sid=': 4, 'sid:': 0, '172.23.0.': 0, 'doubleclick': 0, 'example.com': 0}
+crash: ''
+##### final-debug
+install final-debug amed Install
+Success
+wrong password -> ['Error', 'Failed to save connection: password incorrect', 'Ok']
+right password -> ['mCurrentFocus=Window{3fbd31f u0 eu.wedgess.piholecontrol/eu.wedgess.piholecontrol.presentation.splash.SplashActivity}'] ['<Total Queries>', 'Total Queries', '(Clients: 2)', '216', '<Blocked Queries>', 'Blocked Queries', '29', '<Percent Blocked>']
+queried names on screen: True
+local dns on screen: True
+deleted ['marker-a-rule3.example']
+stop Pi-hole A
+failure screen ['Loading', 'marker-name', '172.23.0.2', '<More options>', 'Home', 'Statistics', 'Filters', 'Logs', 'Tools']
+recovered ['<Total Queries>', 'Total Queries', '(Clients: 2)', '219', '<Blocked Queries>', 'Blocked Queries', '29', '<Percent Blocked>', 'Percent Blocked', '13.24%', '<Domains on Blocklist>', 'Domains on Blocklist', '91,975', 'Queries Over The Last 24hours']
+app process log lines 465
+markers in app process lines {'marker-pw-a': 0, 'marker-pw-b': 0, 'wrong-marker': 0, 'marker-query': 0, 'marker-q': 0, 'marker-a-rule': 0, 'marker-shared': 0, 'marker-a0.lan': 0, 'marker-a': 0, '"sid"': 0, 'sid=': 0, 'sid:': 0, '172.23.0.': 0, 'doubleclick': 0, 'example.com': 0}
+all buffers 12883 lines; password/sid markers {'marker-pw-a': 0, 'marker-pw-b': 0, 'wrong-marker': 0, 'marker-query': 0, 'marker-q': 0, 'marker-a-rule': 0, 'marker-shared': 0, 'marker-a0.lan': 0, 'marker-a': 0, '"sid"': 0, 'sid=': 6, 'sid:': 0, '172.23.0.': 0, 'doubleclick': 0, 'example.com': 0}
+crash: ''

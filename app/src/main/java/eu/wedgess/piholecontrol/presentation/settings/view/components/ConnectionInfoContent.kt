@@ -19,7 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
@@ -39,19 +41,20 @@ fun ConnectionInfoContent(
     ) {
         ConnectionInfoRow(
             icon = Icons.Default.Bolt,
-            title = "Status",
-            value = "Connected".takeIf { connection.isActive } ?: "Disconnected"
+            title = stringResource(R.string.connections_info_status),
+            value = stringResource(
+                if (connection.isActive) R.string.connection_status_active else R.string.connection_status_not_active
+            )
         )
         ConnectionInfoRow(
             icon = Icons.Default.Token,
-            title = "Password",
-            value = "Set".takeIf { connection.password.isNotBlank() } ?: "Not Set"
+            title = stringResource(R.string.connections_info_password),
+            value = connection.describe(isSet = connection.password.isNotBlank())
         )
         ConnectionInfoRow(
             icon = Icons.Default.Lock,
-            title = "Auth Credentials",
-            value = "Set".takeIf { connection.authUsername.isNotBlank() && connection.authPassword.isNotBlank() }
-                ?: "Not Set"
+            title = stringResource(R.string.connections_info_auth_credentials),
+            value = connection.describe(isSet = connection.hasAuthCredentials)
         )
 
         Row(
@@ -62,14 +65,14 @@ fun ConnectionInfoContent(
             )
         ) {
             OutlinedButton(onClick = { onEditClick() }) {
-                Text(text = "Edit")
+                Text(text = stringResource(R.string.all_btn_edit))
             }
             OutlinedButton(onClick = { onDeleteClick() }) {
-                Text(text = "Delete")
+                Text(text = stringResource(R.string.all_btn_delete))
             }
             AnimatedVisibility(visible = !connection.isActive) {
                 OutlinedButton(onClick = { onSetActiveClick() }) {
-                    Text(text = "Set Active")
+                    Text(text = stringResource(R.string.connection_btn_set_active))
                 }
             }
         }
@@ -117,4 +120,10 @@ private fun ConnectionInfoContentPreview() {
             )
         }
     }
+}
+
+private fun ConnectionEntity.describe(isSet: Boolean) = when {
+    credentialProblem != null -> "Cannot be used"
+    isSet -> "Set"
+    else -> "Not Set"
 }

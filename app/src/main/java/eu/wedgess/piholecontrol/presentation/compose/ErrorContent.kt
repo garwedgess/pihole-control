@@ -15,8 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import eu.wedgess.piholecontrol.R
 
 @Composable
 fun ErrorContent(
@@ -33,7 +35,7 @@ fun ErrorContent(
         Icon(
             modifier = Modifier.size(72.dp),
             imageVector = Icons.Outlined.Info,
-            contentDescription = "error",
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.error
         )
 
@@ -49,7 +51,7 @@ fun ErrorContent(
 
         onRetry?.run {
             Button(onClick = this@run) {
-                Text(text = "Retry")
+                Text(text = stringResource(R.string.all_btn_retry))
             }
         }
     }

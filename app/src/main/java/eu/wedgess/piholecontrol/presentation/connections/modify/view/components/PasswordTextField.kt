@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
@@ -17,17 +16,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.compose.ThemePreview
-import eu.wedgess.piholecontrol.presentation.connections.modify.model.ConnectionInputError
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import eu.wedgess.piholecontrol.utils.UiText
 
 @Composable
 fun PasswordTextField(
@@ -41,12 +43,14 @@ fun PasswordTextField(
         imeAction = ImeAction.Next
     ),
     leadingIcon: @Composable (() -> Unit)? = null,
-    error: ConnectionInputError? = null
+    error: String? = null
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
 
     OutlinedTextField(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentType = ContentType.Password },
         label = { Text(text = label) },
         leadingIcon = leadingIcon,
         value = value,
@@ -57,6 +61,7 @@ fun PasswordTextField(
             PasswordVisualTransformation()
         },
         singleLine = true,
+        isError = error != null,
         keyboardOptions = keyboardOptions,
         keyboardActions = KeyboardActions(
             onDone = { keyboardController?.hide() }
@@ -70,15 +75,17 @@ fun PasswordTextField(
             IconButton(onClick = { onVisibilityChanged(!inputVisible) }) {
                 Icon(
                     imageVector = image,
-                    contentDescription = if (inputVisible) "Hide" else "Show"
+                    contentDescription = stringResource(
+                        if (inputVisible) R.string.password_btn_hide else R.string.password_btn_show
+                    )
                 )
             }
         },
         supportingText = {
-            error?.run {
+            error?.let {
                 Text(
                     modifier = Modifier.fillMaxWidth(),
-                    text = this.error.asString(),
+                    text = it,
                     color = MaterialTheme.colorScheme.error
                 )
             }
@@ -110,7 +117,7 @@ private data class PasswordTextFieldParams(
     val label: String,
     val value: String,
     val visible: Boolean,
-    val error: ConnectionInputError?,
+    val error: String?,
     val leadingIcon: @Composable () -> Unit = {}
 )
 
@@ -121,37 +128,19 @@ private class PasswordTextFieldPreviewParams : PreviewParameterProvider<Password
                 label = "Api Key",
                 value = "12345678910111213141516",
                 visible = false,
-                error = null,
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.QrCode,
-                        contentDescription = "Scanner"
-                    )
-                }
+                error = null
             ),
             PasswordTextFieldParams(
                 label = "Api Key",
                 value = "12345678910111213141516",
                 visible = true,
-                error = null,
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.QrCode,
-                        contentDescription = "Scanner"
-                    )
-                }
+                error = null
             ),
             PasswordTextFieldParams(
                 label = "Api Key",
                 value = "",
                 visible = false,
-                error = ConnectionInputError.ApiKey(UiText.DynamicString("ApiKey cannot be blank")),
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.QrCode,
-                        contentDescription = "Scanner"
-                    )
-                }
+                error = "The Pi-hole refused this password"
             ),
             PasswordTextFieldParams(
                 label = "Password",
@@ -169,7 +158,7 @@ private class PasswordTextFieldPreviewParams : PreviewParameterProvider<Password
                 label = "Password",
                 value = "password",
                 visible = false,
-                error = ConnectionInputError.Password(UiText.DynamicString("Password cannot be blank"))
+                error = "The Pi-hole refused this password"
             )
         )
 }

@@ -4,7 +4,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import eu.wedgess.piholecontrol.presentation.app.model.AppBarState
-import eu.wedgess.piholecontrol.presentation.common.components.DoublePressToExitBackHandler
 import eu.wedgess.piholecontrol.presentation.common.tabs.AnimatedTabContainer
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
 import eu.wedgess.piholecontrol.presentation.navigation.tabs.StatisticsTab
@@ -13,21 +12,13 @@ import eu.wedgess.piholecontrol.presentation.statistics.tabs.topclients.navigati
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.topdomains.navigation.TopDomainsRoot
 import eu.wedgess.piholecontrol.presentation.statistics.tabs.upstreams.navigation.UpstreamDestinationsRoot
 
-fun NavGraphBuilder.statisticsRoot(
-    onComposing: (AppBarState) -> Unit,
-    onResetBottomAppBar: () -> Unit
-) {
+fun NavGraphBuilder.statisticsRoot(onComposing: (AppBarState) -> Unit) {
     composable<Screens.Statistics> {
         LaunchedEffect(Unit) {
             onComposing(AppBarState.Normal(showNavigateBackIcon = false))
         }
 
-        AnimatedTabContainer(
-            tabItems = StatisticsTab.all(),
-            onTabIndexChange = {
-                onResetBottomAppBar()
-            }
-        ) {
+        AnimatedTabContainer(tabItems = StatisticsTab.all()) {
             when (it) {
                 StatisticsTab.Queries -> QueryTypesRoot()
                 StatisticsTab.Servers -> UpstreamDestinationsRoot()
@@ -35,6 +26,5 @@ fun NavGraphBuilder.statisticsRoot(
                 StatisticsTab.Clients -> TopClientsScreenRoot()
             }
         }
-        DoublePressToExitBackHandler()
     }
 }
