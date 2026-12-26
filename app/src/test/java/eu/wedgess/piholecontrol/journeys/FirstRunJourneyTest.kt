@@ -10,6 +10,8 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -44,6 +46,9 @@ class FirstRunJourneyTest {
 
     @Inject
     lateinit var connections: ConnectionDao
+
+    @Inject
+    lateinit var driver: AndroidSqliteDriver
 
     private lateinit var piHole: ManagedPiHole
 
@@ -88,6 +93,32 @@ class FirstRunJourneyTest {
     }
 
     @Test
+    fun `a connection is asked for again once the last one is gone`() {
+        ActivityScenario.launch(SplashActivity::class.java).use {
+            val application = ApplicationProvider.getApplicationContext<android.app.Application>()
+            awaitForm(application)
+            shadowOf(application).nextStartedActivity
+
+            runBlocking { connections.insert(piHole.connection, sessionId = "session-id") }
+            compose.waitUntil("the dashboard is shown", TIMEOUT) {
+                compose.onAllNodesWithText("Statistics").fetchSemanticsNodes().isNotEmpty()
+            }
+            runBlocking {
+                connections.markAsDeleted(piHole.connection.id)
+                connections.deleteMarkedForDeletion()
+            }
+
+            awaitForm(application)
+        }
+    }
+
+    private fun awaitForm(application: android.app.Application) = compose.waitUntil("the form is opened", TIMEOUT) {
+        compose.waitForIdle()
+        shadowOf(application).peekNextStartedActivity()?.component?.className ==
+            InitialConnectionActivity::class.java.name
+    }
+
+    @Test
     fun `a connection that the Pi-hole accepts is saved`() {
         ActivityScenario.launch(InitialConnectionActivity::class.java).use {
             type("Name", "Home")
@@ -100,9 +131,28 @@ class FirstRunJourneyTest {
                 compose.waitForIdle()
                 runBlocking { connections.fetchEvery() }.isNotEmpty()
             }
-            assertThat(runBlocking { connections.fetchEvery() }.single().name).isEqualTo("Home")
+            val saved = runBlocking { connections.fetchEvery() }.single()
+            assertThat(saved.name).isEqualTo("Home")
+            assertThat(saved.host).isEqualTo(piHole.connection.host)
+            assertThat(saved.port).isEqualTo(piHole.connection.port)
+            assertThat(saved.password).isEqualTo(piHole.server.password)
+            assertThat(piHole.server.signIns.get()).isAtLeast(1)
+            // What lies in the database file is not the password.
+            val (clearText, encrypted) = storedSecrets()
+            assertThat(clearText).isEmpty()
+            assertThat(String(encrypted, Charsets.ISO_8859_1)).doesNotContain(piHole.server.password)
         }
     }
+
+    private fun storedSecrets(): Pair<String, ByteArray> = driver.executeQuery(
+        identifier = null,
+        sql = "SELECT Password, EncryptedPassword FROM Connection",
+        mapper = { cursor ->
+            cursor.next()
+            QueryResult.Value(checkNotNull(cursor.getString(0)) to checkNotNull(cursor.getBytes(1)))
+        },
+        parameters = 0
+    ).value
 
     @Test
     fun `a wrong password saves nothing, and the right one then does`() {

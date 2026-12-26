@@ -156,6 +156,40 @@ class FilterRuleOutcomeTest {
         assertThat(filterRules.domains(REGEX_DENY)).containsExactly(RENAMED, "^other+$")
     }
 
+    // "auth" is also the last part of the path that signs in.
+
+    @Test
+    fun `an unclear answer to changing a rule called auth leaves the outcome open`() = runTest {
+        filterRules.store(DENY, "auth")
+        answerChangesWith { json(502, "{}") }
+
+        val result = repository.removeFilterRule(connection, "auth", FilterRuleTypeEntity.DENY)
+
+        assertThat((result.exceptionOrNull() as UnexpectedAnswer).isAboutChange).isTrue()
+    }
+
+    @Test
+    fun `a rule called auth that is gone is reported as not found`() = runTest {
+        answerChangesWith { json(404, "{}") }
+
+        val result = repository.removeFilterRule(connection, "auth", FilterRuleTypeEntity.DENY)
+
+        assertThat(result.exceptionOrNull()).isInstanceOf(NotFound::class.java)
+    }
+
+    @Test
+    fun `a sign-in that fails is not a change with an open outcome`() = runTest {
+        piHole.expireSession()
+        piHole.answerInstead = { if (it.url.encodedPath == "/api/auth") json(502, "{}") else null }
+
+        val result = repository.removeFilterRule(connection, ORIGINAL, FilterRuleTypeEntity.REGEX_DENY)
+
+        assertThat(result.isFailure).isTrue()
+        assertThat((result.exceptionOrNull() as? UnexpectedAnswer)?.isAboutChange ?: false).isFalse()
+        assertThat(result.exceptionOrNull()).isNotInstanceOf(OutcomeUnknown::class.java)
+        assertThat(piHole.changes).isEmpty()
+    }
+
     // Rules that someone else removed or that the answer does not name
 
     @Test
@@ -408,7 +442,6 @@ class FilterRuleOutcomeTest {
         assertThat(piHole.requests).isEmpty()
     }
 
-    /** Reading still works, and changes are answered but not made. */
     /** A proxy can give up, or answer itself, after the Pi-hole has done what was asked. */
     @Test
     fun `an unexplained answer to a change leaves its outcome open`() = runTest {
@@ -425,6 +458,7 @@ class FilterRuleOutcomeTest {
         }
     }
 
+    /** Reading still works, and changes are answered but not made. */
     private fun answerChangesWith(answer: () -> MockResponse) {
         piHole.answerSignedIn = { if (it.method == "GET") filterRules.answer(it) else answer() }
     }

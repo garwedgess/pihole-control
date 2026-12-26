@@ -12,6 +12,7 @@
     <string name="all_cd_more_options">More options</string>
     <string name="all_btn_close">Close</string>
     <string name="all_selected_count">%d selected</string>
+    <string name="all_loading">Loading</string>
     <string name="all_cd_delete_selected">Delete selected</string>
     <string name="all_cd_dismiss_selected">Dismiss selected</string>
 

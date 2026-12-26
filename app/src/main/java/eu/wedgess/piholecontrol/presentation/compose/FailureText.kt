@@ -42,7 +42,7 @@ private fun PiHoleRequestException.partialChangeMessage(): Int? = when (this) {
         if (savedRule == null) R.string.failure_rule_groups_unconfirmed else R.string.failure_rule_groups_not_all_saved
 
     is PiHoleRequestException.OriginalNotRemoved ->
-        if (cause is PiHoleRequestException.OutcomeUnknown) {
+        if (leavesRemovalOpen()) {
             R.string.failure_original_removal_unconfirmed
         } else {
             R.string.failure_original_not_removed
@@ -50,6 +50,11 @@ private fun PiHoleRequestException.partialChangeMessage(): Int? = when (this) {
 
     else -> null
 }
+
+/** No answer, or one that does not say whether the old version was removed. */
+private fun PiHoleRequestException.OriginalNotRemoved.leavesRemovalOpen(): Boolean =
+    cause is PiHoleRequestException.OutcomeUnknown ||
+        (cause as? PiHoleRequestException.UnexpectedAnswer)?.isAboutChange == true
 
 @StringRes
 private fun Throwable.reasonMessage(): Int {

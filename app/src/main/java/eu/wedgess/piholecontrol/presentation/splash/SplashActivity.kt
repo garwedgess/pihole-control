@@ -54,10 +54,12 @@ class SplashActivity : ComponentActivity() {
                             )
                         }
                     }
-                    // Once: not with every recomposition, and not again by the screen that is made after a turn.
+                    // Once while there is none: not with every recomposition, nor by the screen made after a turn.
                     var hasAsked by rememberSaveable { mutableStateOf(false) }
                     LaunchedEffect(it.hasConnections) {
-                        if (!it.hasConnections && !hasAsked) {
+                        if (it.hasConnections) {
+                            hasAsked = false
+                        } else if (!hasAsked) {
                             hasAsked = true
                             startActivity(
                                 InitialConnectionActivity.getIntent(

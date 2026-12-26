@@ -38,6 +38,9 @@ class FailureTextTest {
             PiHoleRequestException.UnexpectedAnswer("", isAboutChange = true) to R.string.failure_outcome_unknown,
             PiHoleRequestException.OriginalNotRemoved(lost) to R.string.failure_original_removal_unconfirmed,
             PiHoleRequestException.OriginalNotRemoved(IOException()) to R.string.failure_original_not_removed,
+            PiHoleRequestException.OriginalNotRemoved(
+                PiHoleRequestException.UnexpectedAnswer("", isAboutChange = true)
+            ) to R.string.failure_original_removal_unconfirmed,
             PiHoleRequestException.GroupsNotSaved(null, IOException()) to R.string.failure_rule_groups_unconfirmed,
             PiHoleRequestException.DefaultGroupOff() to R.string.failure_default_group_off
         )

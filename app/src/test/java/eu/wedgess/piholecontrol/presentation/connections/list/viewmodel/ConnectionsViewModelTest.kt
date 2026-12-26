@@ -538,6 +538,29 @@ class ConnectionsViewModelTest {
         }
 
     @Test
+    fun `trying an earlier Undo again keeps the offer for a later deletion`() = runTest {
+        val first = UUID.randomUUID()
+        val second = UUID.randomUUID()
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyList()))
+        coEvery { markConnectionForDeletionUseCase(any()) } returns Result.success(Unit)
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+        viewModel.onEvent(ConnectionsContract.Event.DeleteConnection(second, "Office"))
+        advanceUntilIdle()
+
+        viewModel.onEvent(ConnectionsContract.Event.UndoDeleteConnection(first, "Home"))
+        advanceUntilIdle()
+
+        assertThat(viewModel.pendingDeletion.value).isEqualTo(ConnectionsContract.PendingDeletion(second, "Office"))
+    }
+
+    @Test
     fun `an unreadable list is reported without the words of the exception`() = runTest {
         coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.failure(IOException("/data/app.db is locked")))
 

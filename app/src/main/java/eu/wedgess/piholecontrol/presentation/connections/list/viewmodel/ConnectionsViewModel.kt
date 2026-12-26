@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.UUID
@@ -127,7 +128,8 @@ class ConnectionsViewModel @Inject constructor(
     }
 
     private fun undoDeleteConnection(id: UUID, name: String) {
-        _pendingDeletion.value = null
+        // Trying an earlier Undo again must not take away the offer for a later deletion.
+        _pendingDeletion.update { if (it?.id == id) null else it }
         viewModelScope.launch {
             unMarkConnectionForDeletionUseCase(id).onFailure {
                 Timber.e(it, "Failed to unmark connection for deletion")

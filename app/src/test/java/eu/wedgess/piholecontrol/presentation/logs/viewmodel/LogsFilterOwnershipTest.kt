@@ -81,6 +81,32 @@ class LogsFilterOwnershipTest {
         assertThat(restored.bottomSheetUiState.value.selectedClientIp).isEqualTo("ALL")
     }
 
+    @Test
+    fun `renaming the selected Pi-hole keeps its client filter`() = runTest {
+        val viewModel = logs()
+        show(viewModel)
+        viewModel.onEvent(LogsContract.Event.OnClientIpFilterChanged("10.0.0.5"))
+        runCurrent()
+
+        selected.value = Result.success(home.copy(name = "Attic"))
+        runCurrent()
+
+        assertThat(viewModel.bottomSheetUiState.value.selectedClientIp).isEqualTo("10.0.0.5")
+    }
+
+    @Test
+    fun `reaching the same Pi-hole in another way drops the client filter`() = runTest {
+        val viewModel = logs()
+        show(viewModel)
+        viewModel.onEvent(LogsContract.Event.OnClientIpFilterChanged("10.0.0.5"))
+        runCurrent()
+
+        selected.value = Result.success(home.copy(host = "other.invalid"))
+        runCurrent()
+
+        assertThat(viewModel.bottomSheetUiState.value.selectedClientIp).isEqualTo("ALL")
+    }
+
     private fun TestScope.logs(): LogsViewModel {
         val fetchLogs = mockk<FetchLogsUseCase> {
             val request = slot<LogsRequest>()

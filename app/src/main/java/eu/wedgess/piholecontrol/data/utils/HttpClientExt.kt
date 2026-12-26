@@ -88,10 +88,13 @@ internal suspend inline fun <reified T> HttpResponse.readBody(): T = try {
     )
 }
 
-/** Signing in is sent with POST too, but changes nothing that the user asked for. */
+/**
+ * Signing in is sent with POST too, but changes nothing that the user asked for. Only that POST is left out: a rule
+ * can be called "auth", and its path then ends the same way.
+ */
 @PublishedApi
 internal fun HttpRequest.changesThePiHole(): Boolean =
-    method != HttpMethod.Get && !url.encodedPath.endsWith("/auth")
+    method != HttpMethod.Get && !(method == HttpMethod.Post && url.encodedPath.endsWith("/auth"))
 
 /** The error in Pi-hole's own format, or null when this is not from a Pi-hole. */
 internal suspend fun HttpResponse.errorBodyOrNull(): PiHoleErrorResponseData? = try {
