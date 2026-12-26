@@ -17,16 +17,37 @@ Where these sit, and where the rest of PA-5 will go: [navigation](../development
 | Risk | What the app does |
 |---|---|
 | Another Pi-hole is selected while a dialog is open | The change goes to the Pi-hole the dialog was opened for, which it names |
-| Changing something that was removed, which a Pi-hole would create again | Read first; nothing is sent when it is gone |
-| Undoing someone else's edit | Read first; a change is refused when the item was edited since the user saw it |
+| Changing something that was removed, which a Pi-hole would create again | Read first; nothing is sent when it is gone by then |
+| Undoing someone else's edit | Read first; a change or deletion is refused when the item was edited since the user saw it |
+| Leaving a screen just after confirming a change | The change is still made; see below |
 | Two changes of one item at once | A row takes no other change until the first is done and the list was read again |
 | A list saved without all its groups | Said so, on adding and on changing |
 | Turning off the Default group | Asked first, from its switch and from its form. It cannot be deleted |
 | A form that fails | Stays open with the input and the reason |
 | A repeated write after a session expired or a connection broke | As before: reported as unknown, not repeated blindly |
 
-Between the read and the write there is a moment in which someone else's change can still be lost. The API offers no
-way to close it.
+**This is a check followed by a write, not a conflict-proof one.** The API has no conditional write, so what someone
+else does between the app's read and its write is not seen:
+
+- a list removed in that moment is created again by the `PUT`, and reported as saved;
+- a group removed or renamed in that moment may be created again on v6.7 (v6.0 creates nothing);
+- an edit made in that moment is overwritten, and one made before a deletion's write is deleted with the item.
+
+## A confirmed change and leaving the screen
+
+A change that was confirmed (a switch, a deletion, a saved form, a new rule or record, a bulk action) runs on the
+application's own scope, so ordinary navigation does not cancel it. It stays addressed to the Pi-hole it was confirmed
+for. The screen that shows that item next, takes no other change for it until this one has ended, and then reads again.
+
+| State | What the user is told |
+|---|---|
+| Ended while the screen is shown | As before |
+| Succeeded after the screen was left | Nothing; the next read shows it |
+| Failed or outcome unknown after the screen was left | A message over whatever is shown |
+
+Nothing is stored or repeated. **Not covered:** Android ending the process, which ends the change with it; whether it
+reached the Pi-hole is then seen from the list. Switching blocking on or off (with its own cancel) and changes to the
+saved connections keep the ownership they had.
 
 ## Independent review
 
@@ -43,9 +64,18 @@ of the first four got a test that failed before the correction.
 | An unreadable list after a database error was claimed as saved | Minor | Nothing is claimed |
 | An empty list could not be pulled to refresh | Minor | It scrolls |
 | The chosen groups in the menu were not announced by TalkBack | Minor | Marked as selected |
-| Leaving a screen at once after a change can drop it before it is sent | Minor | **Open**, see below |
+| Leaving a screen at once after a change can drop it before it is sent | Minor | Corrected, see above |
 
-The corrections have not been reviewed again by someone else.
+A second review of those corrections found no blocking defect and these:
+
+| Finding | Severity | Correction |
+|---|---|---|
+| A row unlocked before the list had been read again when another read replaced that one | Should fix | Waits for the read that finishes |
+| A list was claimed saved when only its groups were to change and nothing had | Should fix | Claimed only if what is stored changed |
+| Retrying a refused edit could not succeed, and the message did not say so | Minor | Says to close and check |
+| A group or list edited by someone else was deleted all the same | Should fix | Refused |
+| The text claimed more protection than a read before a write gives | Minor | Stated as above |
+| The delete warning left out what happens to whoever had no other group | Minor | Added |
 
 ## Verification
 
@@ -69,8 +99,8 @@ All on 26 December 2026.
 | Repositories and data | 91.6% | 91.5% | 91.0% / 91.9% |
 | Everything else | 87.2% | 73.3% | 84.7% / 70.7% |
 
-**Screen files.** The selection behind the baseline of 81.8% could not be reproduced, so it is not compared. Measured as
-the files under `view/` and `components/` in the raw report, before and now: 71.5% and 73.2% of lines.
+**Screen files**, measured apart with `scripts/screen_coverage.py` ([method](coverage.md#reproducing-the-screen-figure)):
+83.0% of lines (4,202 of 5,061), against 81.9% at the end of PA-2/3.
 
 The device journey adds, changes, switches and deletes groups and lists and reads each result back from the Pi-hole.
 
@@ -84,8 +114,7 @@ Screens, from the emulator against a disposable Pi-hole: [Tools](evidence/pa5-ba
 - No search or multiple selection in either screen.
 - A new list blocks nothing until the Pi-hole updates its lists (gravity). The app cannot start that yet.
 - An open form is not restored after Android ends the process, which the design standards ask for.
-- Leaving a screen immediately after flipping a switch or confirming a deletion can cancel the change before it is
-  sent. The list shows the truth on return.
+- A change still running when Android ends the process is not resumed, and nothing records that it was running.
 - Two-factor sign-in and ending sessions (roadmap F0) are not part of this batch.
 - A Pi-hole without one of these interfaces shows the ordinary "not found" error on that screen; no version of the two
   tested lacks one.

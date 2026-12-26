@@ -33,7 +33,8 @@ information, sessions and backup, exists on both. **v6.0 does not look dispropor
 | `POST /action/flush/network` | Not listed, not tried | Listed, not tried | Out of scope for now |
 
 `PUT` on a list that does not exist **creates it** on both. On a group, v6.7 creates it and v6.0 answers 200 and creates
-nothing. So the app reads before it changes, and reads a changed group back. (A later run of the probe, 85 calls on
+nothing. So the app reads before it changes, and reads a changed group back. Neither interface takes a condition with
+a write (no version or ETag to match), so this cannot prevent a change made between the read and the write. (A later run of the probe, 85 calls on
 both.)
 
 On **both**: deleting the group `Default` answers 204 and deletes nothing, so the app must not offer it.
