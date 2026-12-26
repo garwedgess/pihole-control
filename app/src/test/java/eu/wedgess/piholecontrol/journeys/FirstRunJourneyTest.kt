@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.cash.sqldelight.db.QueryResult
@@ -17,10 +18,14 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
+import eu.wedgess.piholecontrol.domain.model.AppThemeEntity
+import eu.wedgess.piholecontrol.domain.repository.SettingsRepository
 import eu.wedgess.piholecontrol.fakes.ManagedPiHole
 import eu.wedgess.piholecontrol.initThreeTen
+import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.connections.initial.InitialConnectionActivity
 import eu.wedgess.piholecontrol.presentation.splash.SplashActivity
+import eu.wedgess.piholecontrol.presentation.splash.viewmodel.SplashViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -49,6 +54,9 @@ class FirstRunJourneyTest {
 
     @Inject
     lateinit var driver: AndroidSqliteDriver
+
+    @Inject
+    lateinit var settings: SettingsRepository
 
     private lateinit var piHole: ManagedPiHole
 
@@ -92,6 +100,7 @@ class FirstRunJourneyTest {
         }
     }
 
+    /** Whether there is a connection is read again when a setting changes, as the theme here, which starts dark. */
     @Test
     fun `a connection is asked for again once the last one is gone`() {
         ActivityScenario.launch(SplashActivity::class.java).use {
@@ -99,17 +108,30 @@ class FirstRunJourneyTest {
             awaitForm(application)
             shadowOf(application).nextStartedActivity
 
-            runBlocking { connections.insert(piHole.connection, sessionId = "session-id") }
-            compose.waitUntil("the dashboard is shown", TIMEOUT) {
-                compose.onAllNodesWithText("Statistics").fetchSemanticsNodes().isNotEmpty()
+            runBlocking {
+                connections.insert(piHole.connection, sessionId = "session-id")
+                settings.updateSelectedTheme(AppThemeEntity.LIGHT)
             }
+            compose.waitUntil("the app has read that there is a connection", TIMEOUT) {
+                compose.waitForIdle()
+                var hasConnections = false
+                it.onActivity { activity -> hasConnections = activity.readsThatThereAreConnections() }
+                hasConnections
+            }
+            compose.waitForIdle()
             runBlocking {
                 connections.markAsDeleted(piHole.connection.id)
                 connections.deleteMarkedForDeletion()
+                settings.updateSelectedTheme(AppThemeEntity.DARK)
             }
 
             awaitForm(application)
         }
+    }
+
+    private fun SplashActivity.readsThatThereAreConnections(): Boolean {
+        val info = ViewModelProvider(this)[SplashViewModel::class.java].splashInfo.value
+        return (info as? UIResult.Loaded)?.data?.hasConnections == true
     }
 
     private fun awaitForm(application: android.app.Application) = compose.waitUntil("the form is opened", TIMEOUT) {
