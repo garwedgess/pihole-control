@@ -83,7 +83,7 @@ Every container of another project is a service unless all of this holds when th
 |---|---|
 | Declared | Labels `dev-workload.disposable=true` and `dev-workload.lease=<identifier>` |
 | Registered | A lease of that identifier lists its full container ID. The lease lies beside the shared lock, belongs to the account, nobody else can write it, it has not expired (a day at most) and the process that took it is alive |
-| Not built to stay | No restart policy, no port published beyond loopback, no host network, no named volume |
+| Not built to stay | No restart policy, no port published beyond loopback, only Docker bridge networks, no named volume and no writable folder of the machine |
 
 The one difference: it may **disappear** without stopping work, which is written to `watchdog.jsonl`. Restarting or
 turning unhealthy still stops work, and all limits on the machine apply unchanged. A launcher uses it with

@@ -457,7 +457,10 @@ def disposable_containers(services):
         declared = [each for each in declaring if each in services]
         if declared:
             lines = docker("inspect", "--format", disposable.INSPECT_FORMAT, *declared).splitlines()
-            covered = {facts["id"]: disposable.lease_covering(facts) for facts in map(json.loads, lines)}
+            bridges = docker("network", "ls", "--filter", "driver=bridge", "--format", "{{.Name}}").split()
+            covered = {
+                facts["id"]: disposable.lease_covering(facts, bridges=bridges) for facts in map(json.loads, lines)
+            }
             return {identifier: lease for identifier, lease in covered.items() if lease and identifier in services}
     return {}
 

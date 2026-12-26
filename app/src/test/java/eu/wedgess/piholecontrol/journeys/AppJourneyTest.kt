@@ -150,6 +150,9 @@ class AppJourneyTest {
 
         awaitThat("the record is gone from the Pi-hole") { home.hosts.toList() == listOf("192.0.2.6 printer.home") }
         assertThat(home.server.changes).hasSize(1)
+
+        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await("Diagnosis")
     }
 
     @Test
@@ -163,7 +166,9 @@ class AppJourneyTest {
         assertThat(home.server.changes).isEmpty()
         tap("Dismiss")
 
-        awaitThat("one message is gone from the Pi-hole") { home.messages.size == 1 }
+        awaitThat("that message is gone from the Pi-hole") {
+            home.messages.values.toList() == listOf("The disk is full")
+        }
         assertThat(home.server.changes).hasSize(1)
     }
 
@@ -235,6 +240,7 @@ class AppJourneyTest {
 
     @Test
     fun `the offer to undo a deletion is still there after the screen is made again`() {
+        val saved = runBlocking { connections.fetchEvery() }.single()
         tapNamed("More options")
         tap("Settings")
         tap("Connections")
@@ -247,7 +253,7 @@ class AppJourneyTest {
         await("Connection Home has been deleted")
         tap("Undo")
         await("Home")
-        assertThat(runBlocking { connections.fetchEvery() }.map { it.name }).containsExactly("Home")
+        awaitThat("the connection is as before") { runBlocking { connections.fetchEvery() } == listOf(saved) }
     }
 
     @Test

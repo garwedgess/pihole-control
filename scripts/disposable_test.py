@@ -3,6 +3,7 @@
 Nothing here starts a container or loads the machine. Leases are written to a temporary folder and containers are
 described by made-up values.
 """
+import json
 import os
 import pathlib
 import subprocess
@@ -25,6 +26,7 @@ def facts(lease, **changes):
         "publish_all": False,
         "port_bindings": {},
         "network_mode": "bridge",
+        "networks": ["bridge"],
         "mounts": [],
     }
     return {**normal, **changes}
@@ -55,7 +57,7 @@ class ProofTest(Leases):
         self.assertTrue(self.covered(facts(
             identifier,
             port_bindings={"5432/tcp": [{"HostIp": "127.0.0.1", "HostPort": "0"}]},
-            mounts=[{"Type": "volume", "Name": "a" * 64}, {"Type": "tmpfs"}],
+            mounts=[{"Type": "volume", "Name": "a" * 64}, {"Type": "tmpfs"}, {"Type": "bind", "RW": False}],
         )))
 
     def test_each_missing_label_makes_it_a_service(self):
@@ -104,6 +106,13 @@ class ProofTest(Leases):
         with mock.patch.object(disposable, "started_at", return_value=1):
             self.assertFalse(self.covered(facts(identifier)))
 
+    def test_a_lease_is_not_given_for_a_process_of_the_system_or_of_another_account(self):
+        with self.assertRaises(ValueError):
+            disposable.take(600, 1, self.folder)
+        with mock.patch.object(disposable.os, "getuid", return_value=os.getuid() + 1):
+            with self.assertRaises(ValueError):
+                disposable.take(600, os.getpid(), self.folder)
+
     def test_a_lease_or_folder_that_others_can_write_does_not_cover(self):
         identifier = self.lease()
         for path, private, open_ in (
@@ -137,6 +146,9 @@ class ProofTest(Leases):
             {"port_bindings": {"80/tcp": [{"HostIp": "0.0.0.0", "HostPort": "80"}]}},
             {"network_mode": "host"},
             {"mounts": [{"Type": "volume", "Name": "database-data"}]},
+            {"mounts": [{"Type": "bind", "Source": "/srv/database", "RW": True}]},
+            {"network_mode": "container:" + OTHER, "networks": []},
+            {"network_mode": "lan", "networks": ["lan"]},
         ):
             self.assertFalse(self.covered(facts(identifier, **change)), change)
 
@@ -166,6 +178,25 @@ class WatchdogTest(unittest.TestCase):
     def test_a_disposable_container_that_restarts_or_turns_unhealthy_still_stops_work(self):
         for status, expected in (("Up 3 seconds", "restarted"), ("Up 2 hours (unhealthy)", "unhealthy")):
             self.assertIn(expected, self.problem({CONTAINER: ("test-database", status)}, "lease"))
+
+    def test_a_proven_container_gets_its_lease_and_no_other_does(self):
+        listing = f"{CONTAINER}|test-database|Up 2 hours|\n{OTHER}|service|Up 2 days (healthy)|"
+        with tempfile.TemporaryDirectory() as directory:
+            folder = pathlib.Path(directory) / "leases"
+            identifier = disposable.take(600, os.getpid(), folder)
+            disposable.add(identifier, [CONTAINER], folder)
+
+            def docker(*arguments, **_):
+                if arguments[0] == "inspect":
+                    return json.dumps(facts(identifier)) + "\n"
+                if arguments[0] == "network":
+                    return "bridge\n"
+                return CONTAINER if "--filter" in arguments else listing
+
+            with mock.patch.object(limited, "docker", docker):
+                with mock.patch.object(disposable, "lease_folder", lambda: folder):
+                    services = limited.other_services()
+        self.assertEqual({key: each["lease"] for key, each in services.items()}, {CONTAINER: identifier, OTHER: None})
 
     def test_only_declared_containers_are_looked_into_and_a_failure_leaves_them_services(self):
         listing = f"{CONTAINER}|test-database|Up 2 hours|\n{OTHER}|service|Up 2 days (healthy)|"

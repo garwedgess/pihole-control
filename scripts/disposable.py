@@ -34,7 +34,8 @@ LOOPBACK = ("127.0.0.1", "::1")
 INSPECT_FORMAT = (
     '{"id":{{json .Id}},"labels":{{json .Config.Labels}},"restart_policy":{{json .HostConfig.RestartPolicy.Name}},'
     '"publish_all":{{json .HostConfig.PublishAllPorts}},"port_bindings":{{json .HostConfig.PortBindings}},'
-    '"network_mode":{{json .HostConfig.NetworkMode}},"mounts":{{json .Mounts}}}'
+    '"network_mode":{{json .HostConfig.NetworkMode}},"mounts":{{json .Mounts}},'
+    '"networks":[{{range $name, $_ := .NetworkSettings.Networks}}"{{$name}}",{{end}}""]}'
 )
 
 
@@ -46,6 +47,8 @@ def take(seconds, process, folder=None):
     """A new lease for the process with this number. Returns its identifier."""
     if not 0 < seconds <= MAXIMUM_SECONDS:
         raise ValueError(f"A lease lasts at most {MAXIMUM_SECONDS} seconds.")
+    if process <= 1 or os.stat(f"/proc/{int(process)}").st_uid != os.getuid():
+        raise ValueError("A lease is for a process of this account.")
     folder = folder or lease_folder()
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     identifier = secrets.token_hex(8)
@@ -67,11 +70,11 @@ def end(identifier, folder=None):
     ((folder or lease_folder()) / f"{_checked(identifier)}.json").unlink(missing_ok=True)
 
 
-def lease_covering(facts, folder=None):
+def lease_covering(facts, folder=None, bridges=("bridge",)):
     """The lease that proves this container disposable, or None. Whatever cannot be read or checked gives None."""
     try:
         labels = facts["labels"]
-        if labels[LABEL_DISPOSABLE] != "true" or _built_to_stay(facts):
+        if labels[LABEL_DISPOSABLE] != "true" or _built_to_stay(facts, bridges):
             return None
         folder = folder or lease_folder()
         identifier = _checked(labels[LABEL_LEASE])
@@ -94,17 +97,24 @@ def started_at(process):
     return int(fields[19])
 
 
-def _built_to_stay(facts):
+def _built_to_stay(facts, bridges):
+    """Restarts by itself, can be reached from outside this machine, or keeps what it writes."""
     published = (binding for bindings in (facts["port_bindings"] or {}).values() for binding in bindings or ())
-    named_volume = any(
-        mount["Type"] == "volume" and not re.fullmatch("[0-9a-f]{64}", mount["Name"]) for mount in facts["mounts"]
+    keeps_data = any(
+        (mount["Type"] == "volume" and not re.fullmatch("[0-9a-f]{64}", mount["Name"]))
+        or (mount["Type"] == "bind" and mount["RW"])
+        for mount in facts["mounts"]
     )
+    # Only networks of Docker's own bridge: not the host's, another container's or one on the local network.
+    mode = facts["network_mode"]
+    reachable = mode != "none" and any(name not in bridges for name in [*filter(None, facts["networks"]), mode]
+                                       if name != "default")
     return (
         facts["restart_policy"] not in ("", "no")
         or facts["publish_all"]
-        or facts["network_mode"] == "host"
+        or reachable
         or any(binding["HostIp"] not in LOOPBACK for binding in published)
-        or named_volume
+        or keeps_data
     )
 
 
