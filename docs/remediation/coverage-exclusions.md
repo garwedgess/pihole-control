@@ -49,15 +49,14 @@ There were no comments or history explaining them, so "why" is read from the cla
 
 Only the functions of a drawing file are left out. Classes in the same folders count. `DonutChartUtils`, `DonutChartCollectionExt` and `PiHoleControlApp` sit in drawing folders but calculate or hold state, so they are named as exceptions and count.
 
-## Logic that is still hidden
+## Logic that was hidden
 
-The acceptance review found small pieces of logic among the drawing functions (PHC-066):
+The acceptance review found small pieces of logic among the drawing functions (PHC-066). In PA-2/3 AT-3 they were
+brought into the measured code:
 
-- `DonutChart`: which slice was tapped (`handleCanvasTap`, `isInsideAngle`);
-- `DiagnosisMessageItem`: the text of a time (`formattedTimestamp`);
-- the `*Root` functions of the statistics tabs. They are in a `navigation` folder, but also under `tabs`, so the table above is wrong about them.
-
-They stay excluded for now, so the eligible figure is slightly too good. Move them out of the drawing files, or add them to the exceptions, when those screens are changed.
+- which slice of a ring chart was tapped is now `tappedSlice` in `DonutChartUtils`, with its own test;
+- the text of a diagnosis time is now beside `DiagnosisMessageInfo`;
+- the `*Root` functions of the statistics tabs now count: a `navigation` folder counts also under `tabs`.
 
 ## Adding an exclusion
 

@@ -261,3 +261,28 @@ The eligible report has 1,348 classes, against 1,345 before. The minimum stays a
 Every application class with code that the debug build compiled (1,814) is in the raw report. The comparison has to be
 made against the current compiler output: a build directory that has been used before also holds classes of deleted
 code.
+
+## After PA-2/3 AT-3
+
+1,120 unit tests, all passing. No exclusion was added. One was
+narrowed (see `coverage-exclusions.md`), and the minimums were raised to just below what is measured here.
+
+| Scope | Line | Branch |
+|---|---|---|
+| **Eligible** | **91.9%** (6,123 of 6,664) | **84.7%** (2,312 of 2,729) |
+| Domain | 98.8% (932 of 943) | 92.7% (418 of 451) |
+| ViewModels | 96.8% (1,373 of 1,418) | 85.3% (696 of 816) |
+| Networking and sessions | 97.3% (602 of 619) | 92.9% (262 of 282) |
+| Repositories and data | 91.0% (1,210 of 1,330) | 91.9% (433 of 471) |
+| Everything else | 85.2% (2,006 of 2,354) | 70.9% (503 of 709) |
+
+The long-term targets (85% line, 80% branch) are met.
+
+**What the jump is made of.** Most of it comes from twelve journeys that start the real app in Robolectric against a
+Pi-hole on a local socket (`app/src/test/.../journeys`). They run a lot of code and assert on a few outcomes, so the
+figure says that code was executed, not that each line is checked. Without them, eligible coverage was about 80% line.
+
+**Screens.** Drawing functions are not part of the figures above. In the raw report, the lines of the screen and
+component files that the tests run went from 58% without the journeys to 81% with them (3,844 of 4,771). The lowest
+are statistics (62%), logs (71%) and local DNS (72%). There is no measurement of this from before PA-2/3.
+

@@ -18,6 +18,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.model.enums.PiHoleFilterRuleType
+import eu.wedgess.piholecontrol.fakes.FakePiHole
 import eu.wedgess.piholecontrol.fakes.ManagedPiHole
 import eu.wedgess.piholecontrol.initThreeTen
 import eu.wedgess.piholecontrol.presentation.splash.SplashActivity
@@ -195,6 +196,21 @@ class AppJourneyTest {
             ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
             home.server.targets.any { it.startsWith("/api/queries?") && "gstatic" in it }
         }
+    }
+
+    @Test
+    fun `a Pi-hole that cannot be reached is said so, and Retry brings the log`() {
+        val normal = home.server.answerInstead
+        home.server.answerInstead = { request ->
+            if (request.url.encodedPath.startsWith("/api/queries")) FakePiHole.lostConnection() else normal(request)
+        }
+        tap("Logs")
+        await("The query log could not be loaded")
+
+        home.server.answerInstead = normal
+        tap("Retry")
+
+        await("www.gstatic.com")
     }
 
     private fun await(text: String) = compose.waitUntil("\"$text\" is shown", TIMEOUT) {

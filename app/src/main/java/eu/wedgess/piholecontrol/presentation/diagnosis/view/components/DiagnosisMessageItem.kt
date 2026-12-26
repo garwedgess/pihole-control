@@ -32,11 +32,10 @@ import androidx.compose.ui.unit.dp
 import eu.wedgess.piholecontrol.R
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.DiagnosisMessageInfo
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.color
+import eu.wedgess.piholecontrol.presentation.diagnosis.model.formattedTimestamp
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.icon
 import eu.wedgess.piholecontrol.presentation.diagnosis.model.label
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
-import java.text.DateFormat
-import java.util.Date
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -149,11 +148,3 @@ fun DiagnosisMessageItem(
 }
 
 private const val SELECTED_ITEM_ALPHA = 0.08f
-private const val MILLIS_PER_SECOND = 1_000
-
-private fun DiagnosisMessageInfo.formattedTimestamp(): String {
-    return DateFormat.getDateTimeInstance(
-        DateFormat.MEDIUM,
-        DateFormat.SHORT
-    ).format(Date(timestamp * MILLIS_PER_SECOND))
-}

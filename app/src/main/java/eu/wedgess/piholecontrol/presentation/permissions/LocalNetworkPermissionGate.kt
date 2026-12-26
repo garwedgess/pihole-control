@@ -47,16 +47,19 @@ import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
  * the internet or a VPN does not need the permission.
  */
 @Composable
-fun LocalNetworkPermissionGate(content: @Composable () -> Unit) {
+fun LocalNetworkPermissionGate(
+    canAccess: (Context) -> Boolean = Context::canAccessLocalNetwork,
+    content: @Composable () -> Unit
+) {
     val context = LocalContext.current
     val activity = LocalActivity.current
-    var isGranted by remember { mutableStateOf(context.canAccessLocalNetwork()) }
+    var isGranted by remember { mutableStateOf(canAccess(context)) }
     var isSkipped by rememberSaveable { mutableStateOf(false) }
     var isPermanentlyDenied by rememberSaveable { mutableStateOf(false) }
 
     // The permission may have been changed in the system settings
     LifecycleResumeEffect(context) {
-        isGranted = context.canAccessLocalNetwork()
+        isGranted = canAccess(context)
         onPauseOrDispose { }
     }
 

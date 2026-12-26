@@ -65,6 +65,11 @@ import kotlin.time.Duration.Companion.seconds
 @ExperimentalCoroutinesApi
 class LogsViewModelTest {
 
+    private companion object {
+        /** Only so that a hang ends the test. A loaded build machine needed more than the default three seconds. */
+        val HANG_GUARD = 30.seconds
+    }
+
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
@@ -118,7 +123,7 @@ class LogsViewModelTest {
             )
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val result = awaitItem()
                 assertThat(result).isInstanceOf(UIResult.Loading::class.java)
                 assertThat((result as UIResult.Loading).loadingType)
@@ -163,7 +168,7 @@ class LogsViewModelTest {
             )
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat((loadedResult as UIResult.Loaded).data.logs)
@@ -189,7 +194,7 @@ class LogsViewModelTest {
             )
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val errorResult = awaitItem()
                 assertThat(errorResult).isInstanceOf(UIResult.Error::class.java)
                 assertThat((errorResult as UIResult.Error).errorType)
@@ -218,7 +223,7 @@ class LogsViewModelTest {
             )
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val emptyResult = awaitItem()
                 assertThat(emptyResult).isInstanceOf(UIResult.Empty::class.java)
                 assertThat((emptyResult as UIResult.Empty).emptyType)
@@ -302,7 +307,7 @@ class LogsViewModelTest {
 
             // Then
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat((loadedResult as UIResult.Loaded).data.dialogType)
@@ -336,7 +341,7 @@ class LogsViewModelTest {
             advanceUntilIdle()
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat((loadedResult as UIResult.Loaded).data.dialogType).isEqualTo(
@@ -373,7 +378,7 @@ class LogsViewModelTest {
             advanceUntilIdle()
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat((loadedResult as UIResult.Loaded).data.dialogType).isEqualTo(
@@ -410,7 +415,7 @@ class LogsViewModelTest {
             advanceUntilIdle()
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat((loadedResult as UIResult.Loaded).data.dialogType)
@@ -448,7 +453,7 @@ class LogsViewModelTest {
             advanceUntilIdle()
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat((loadedResult as UIResult.Loaded).data.sorting).isEqualTo(sorting)
@@ -660,7 +665,7 @@ class LogsViewModelTest {
             advanceUntilIdle()
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat(viewModel.searchUiState.value.showSearchView).isTrue()
@@ -724,7 +729,7 @@ class LogsViewModelTest {
             advanceUntilIdle()
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat((loadedResult as UIResult.Loaded).data.liveLogging).isEqualTo(isLive)
@@ -760,7 +765,7 @@ class LogsViewModelTest {
             advanceUntilIdle()
 
             // Then
-            viewModel.uiResult.test {
+            viewModel.uiResult.test(timeout = HANG_GUARD) {
                 val loadedResult = awaitItem()
                 assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
                 assertThat((loadedResult as UIResult.Loaded).data.liveLogging).isEqualTo(isLive)
@@ -1161,7 +1166,7 @@ class LogsViewModelTest {
         advanceUntilIdle()
 
         // Then
-        viewModel.uiResult.test {
+        viewModel.uiResult.test(timeout = HANG_GUARD) {
             val loadedResult = awaitItem()
             assertThat(loadedResult).isInstanceOf(UIResult.Loaded::class.java)
             assertThat((loadedResult as UIResult.Loaded).data.dialogType)

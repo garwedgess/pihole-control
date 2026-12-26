@@ -52,7 +52,9 @@ internal object CoverageScope {
         val className = classFilePath.removeSuffix(".class")
         val fileName = className.substringAfterLast('/').substringBefore('$')
         val isGenerated = generatedClasses.any { it.matches(className) }
-        val isDrawing = drawingClasses.any { it.matches(className) } && fileName !in filesWithBehaviour
+        // A navigation folder connects state to the screen, also where it lies under one that only draws.
+        val isDrawing = drawingClasses.any { it.matches(className) } &&
+            fileName !in filesWithBehaviour && !("/navigation/" in className && "/tabs/" in className)
         return !isGenerated && !isDrawing
     }
 }
