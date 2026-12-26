@@ -4,8 +4,13 @@ Nothing here needs your signing key to leave you.
 
 ## Before you update
 
+- **Do not install the APKs made during verification over your app.** They are signed with a throwaway key. Android
+  refuses the update, and the only way to install them would be to remove your app first. **Removing it deletes every
+  saved connection, password, approved certificate and setting**, and they cannot be restored.
 - An update installs only over an app signed with **the same key**. Build the APK yourself with your key, or take it from
-  your own CI. A test build with another key would need the app to be removed first, which deletes its data.
+  your own CI. To compare before installing, `apksigner verify --print-certs <file.apk>` shows the signer of an APK; do
+  the same with the installed one (`adb shell pm path eu.wedgess.piholecontrol`, then `adb pull` that path). The two
+  SHA-256 digests must be equal.
 - **The update cannot be undone.** An older version cannot open the new database; going back means removing the app.
 - Write down, for each connection: name, address, port, path, and which settings it uses. Keep the Pi-hole passwords at
   hand. The app is excluded from Android's backup.
@@ -31,6 +36,8 @@ Nothing here needs your signing key to leave you.
 | 14 | Rotate; put the app in the background for an hour; return | No sign-in loop, no crash. Forms may forget what was typed (PHC-020) |
 | 15 | TalkBack on: walk through the connection form and the certificate dialog | Every control is read and can be used |
 | 16 | Restart the phone | Passwords still usable (hardware key store) |
+| 17 | Start filtering the log by a client, switch to another Pi-hole, return to the log | No client filter from the first one |
+| 18 | Delete a connection, rotate the phone, press Undo | The connection is back |
 
 On Android 7.0, step 4 is expected to fail with a Pi-hole's own certificate (PHC-114).
 

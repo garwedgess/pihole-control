@@ -9,7 +9,7 @@ The audit in [docs/audit](../audit/13-findings-register.md) does not change. Thi
 | Work branch | `feature/audit-remediation` |
 | Release verdict | **HOLD** |
 
-For tools: [register.json](register.json). [Owner decisions](owner-decisions.md). Reviews: [Batch A](acceptance-review.md), [Batch B](batch-b-acceptance.md), [Batch C](batch-c-acceptance.md), [Batch D](batch-d-acceptance.md), [Batch E](batch-e-acceptance.md). [Batch F1](batch-f1-acceptance.md), [Batch F2a](batch-f2a-acceptance.md). Latest report: [PA-1 acceptance and consolidation](pa-1-acceptance.md). Current work: [PA-2/3 report](pa-2-3-report.md), with its [reassessment](pa-2-3-reassessment.md).
+For tools: [register.json](register.json). [Owner decisions](owner-decisions.md). Reviews: [Batch A](acceptance-review.md), [Batch B](batch-b-acceptance.md), [Batch C](batch-c-acceptance.md), [Batch D](batch-d-acceptance.md), [Batch E](batch-e-acceptance.md). [Batch F1](batch-f1-acceptance.md), [Batch F2a](batch-f2a-acceptance.md). Latest report: [PA-1 acceptance and consolidation](pa-1-acceptance.md). PA-2/3 is accepted by the owner, with documented limitations: [report](pa-2-3-report.md), [final acceptance](pa-2-3-acceptance.md). Current work: PA-5, [roadmap](pa-5-roadmap.md) and [Pi-hole compatibility](pi-hole-compatibility.md).
 
 Statuses: **Open** → **Partially resolved** (part of the finding remains) → **Implemented** (code and tests are in) → **Verified** (also seen in the running app or build) → **Accepted** (by the owner). **Deferred** means postponed on purpose.
 

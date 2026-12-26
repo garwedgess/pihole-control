@@ -6,8 +6,9 @@ A proposal. Nothing here is implemented, and nothing starts without the owner's 
 
 - The API description served by a disposable Pi-hole, **Core 6.6, Web 6.6.1, FTL 6.9**, and calls made against it on
   26 December 2026. "Tried" below means called; "described" means only read in the description.
-- No other version was looked at. Which older v6 releases have each endpoint is **not known**; see F0.
-- Pi-hole v5 is out of scope.
+- Pi-hole **v6.0** is the oldest supported (owner decision). It and v6.7 were compared call by call:
+  [compatibility](pi-hole-compatibility.md). Pi-hole v5 is out of scope.
+- The owner authorised the first feature batch on 26 December 2026, with a review gate after it.
 
 ### What the calls showed
 
@@ -264,6 +265,6 @@ Not offered by the API and so not planned: updating or restarting the Pi-hole ma
 
 ## Before F1
 
-- Record fixtures from the oldest Pi-hole version that is to be supported, and decide which that is (**owner decision**).
+- Record fixtures from Pi-hole v6.0 and the latest release.
 - Test devices: the findings that need a physical phone stay open ([checklist](physical-device-checklist.md)).
 - PA-4 (design) is not required first: new screens follow the standards.
