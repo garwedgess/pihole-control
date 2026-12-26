@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import eu.wedgess.piholecontrol.presentation.theme.totalQueriesBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,6 +63,7 @@ fun <T> DropdownTextField(
             options.forEach { option ->
                 val isSelected = selectedValues.contains(option)
                 DropdownMenuItem(
+                    modifier = Modifier.semantics { selected = isSelected },
                     text = { Text(valueFormatter(option)) },
                     leadingIcon = if (isSelected) {
                         {

@@ -12,6 +12,8 @@ import eu.wedgess.piholecontrol.utils.UiText
 
 fun NavGraphBuilder.toolsRoot(
     onComposing: (AppBarState) -> Unit,
+    onNavigateToGroups: () -> Unit,
+    onNavigateToLists: () -> Unit,
     onNavigateToLocalDns: () -> Unit,
     onNavigateToDiagnosis: () -> Unit
 ) {
@@ -27,6 +29,8 @@ fun NavGraphBuilder.toolsRoot(
         }
 
         ToolsScreen(
+            onGroupsClick = onNavigateToGroups,
+            onListsClick = onNavigateToLists,
             onLocalDnsClick = onNavigateToLocalDns,
             onDiagnosisClick = onNavigateToDiagnosis
         )

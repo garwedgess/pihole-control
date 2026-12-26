@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.jakewharton.threetenabp.AndroidThreeTen
+import eu.wedgess.piholecontrol.data.api.AdlistApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.AuthApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.DashboardApiServiceImpl
 import eu.wedgess.piholecontrol.data.api.DiagnosisApiServiceImpl
@@ -18,6 +19,7 @@ import eu.wedgess.piholecontrol.data.api.StatusApiServiceImpl
 import eu.wedgess.piholecontrol.data.db.ConnectionDao
 import eu.wedgess.piholecontrol.data.network.ConnectionSessions
 import eu.wedgess.piholecontrol.data.network.PiHoleRequestExecutor
+import eu.wedgess.piholecontrol.data.repository.AdlistRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.AuthRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.ConnectionRepositoryImpl
 import eu.wedgess.piholecontrol.data.repository.DashboardRepositoryImpl
@@ -46,13 +48,24 @@ import eu.wedgess.piholecontrol.domain.usecases.filters.AddFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.AddRuleForQueryUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.RemoveFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.UpdateFilterRuleUseCase
+import eu.wedgess.piholecontrol.domain.usecases.groups.AddGroupUseCase
+import eu.wedgess.piholecontrol.domain.usecases.groups.DeleteGroupUseCase
 import eu.wedgess.piholecontrol.domain.usecases.groups.FetchAllGroupsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.groups.FetchManagedGroupsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.groups.UpdateGroupUseCase
+import eu.wedgess.piholecontrol.domain.usecases.lists.AddListUseCase
+import eu.wedgess.piholecontrol.domain.usecases.lists.DeleteListUseCase
+import eu.wedgess.piholecontrol.domain.usecases.lists.FetchListsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.lists.ListChangeUseCases
+import eu.wedgess.piholecontrol.domain.usecases.lists.UpdateListUseCase
 import eu.wedgess.piholecontrol.domain.usecases.localdns.AddLocalDnsRecordUseCase
 import eu.wedgess.piholecontrol.domain.usecases.localdns.DeleteLocalDnsRecordUseCase
 import eu.wedgess.piholecontrol.domain.usecases.localdns.FetchLocalDnsRecordsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.localdns.UpdateLocalDnsRecordUseCase
 import eu.wedgess.piholecontrol.presentation.diagnosis.viewmodel.DiagnosisViewModel
 import eu.wedgess.piholecontrol.presentation.filters.viewmodel.FiltersViewModel
+import eu.wedgess.piholecontrol.presentation.groups.viewmodel.GroupsViewModel
+import eu.wedgess.piholecontrol.presentation.lists.viewmodel.ListsViewModel
 import eu.wedgess.piholecontrol.presentation.localdns.viewmodel.LocalDnsViewModel
 import eu.wedgess.piholecontrol.presentation.logs.viewmodel.LogsViewModel
 import io.mockk.every
@@ -111,6 +124,7 @@ class TwoPiHoles : ExternalResource() {
     private val rules by lazy { FilterRulesRepositoryImpl(FilterRulesApiServiceImpl(executor), dispatchers) }
     private val groups by lazy { GroupRepositoryImpl(GroupApiServiceImpl(executor), dispatchers) }
     private val hosts by lazy { LocalDnsRepositoryImpl(LocalDnsApiServiceImpl(executor), dispatchers) }
+    private val adlists by lazy { AdlistRepositoryImpl(AdlistApiServiceImpl(executor), dispatchers) }
     val logs by lazy { LogsRepositoryImpl(LogsApiServiceImpl(executor), dispatchers) }
     val dashboard by lazy { DashboardRepositoryImpl(DashboardApiServiceImpl(executor), dispatchers) }
     val statistics by lazy { StatisticsRepositoryImpl(StatisticsApiServiceImpl(executor), dispatchers) }
@@ -228,6 +242,27 @@ class TwoPiHoles : ExternalResource() {
         DiagnosisViewModel(
             FetchDiagnosisMessagesUseCase(messages, authentication, signals),
             DismissDiagnosisMessagesUseCase(messages),
+            timeSource,
+            ObserveActiveUserUseCase(connections)
+        )
+    )
+
+    fun groupsViewModel() = endedAfterwards(
+        GroupsViewModel(
+            FetchManagedGroupsUseCase(groups, authentication, signals),
+            AddGroupUseCase(groups),
+            UpdateGroupUseCase(groups),
+            DeleteGroupUseCase(groups),
+            timeSource,
+            ObserveActiveUserUseCase(connections)
+        )
+    )
+
+    fun listsViewModel() = endedAfterwards(
+        ListsViewModel(
+            FetchListsUseCase(adlists, authentication, signals),
+            ListChangeUseCases(AddListUseCase(adlists), UpdateListUseCase(adlists), DeleteListUseCase(adlists)),
+            FetchAllGroupsUseCase(groups),
             timeSource,
             ObserveActiveUserUseCase(connections)
         )

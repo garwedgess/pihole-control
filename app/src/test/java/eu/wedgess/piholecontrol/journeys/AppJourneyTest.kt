@@ -155,6 +155,43 @@ class AppJourneyTest {
         await("Diagnosis")
     }
 
+    /** The form of a group has labelled text fields, which this kind of test cannot render in a dialog. */
+    @Test
+    fun `groups are switched off from Tools, the Default group only after a confirmation`() {
+        home.addGroup(1, "Guests")
+        tap("Tools")
+        tap("Groups")
+
+        tapNamed("Group Default")
+        tap("Cancel")
+        assertThat(home.server.changes).isEmpty()
+
+        tapNamed("Group Guests")
+        awaitThat("the group is off on the Pi-hole") { home.groups.named("Guests")?.enabled == false }
+
+        tapNamed("Group Default")
+        tap("Turn off")
+        awaitThat("the Default group is off on the Pi-hole") { home.groups.named("Default")?.enabled == false }
+    }
+
+    @Test
+    fun `a list is switched off from Tools and an empty tab says so`() {
+        home.lists.add("https://lists.example/hosts")
+        tap("Tools")
+        tap("Lists")
+        await("https://lists.example/hosts")
+
+        tapNamed("List https://lists.example/hosts")
+        awaitThat("the list is off on the Pi-hole") {
+            home.lists.find("https://lists.example/hosts")?.enabled == false
+        }
+        tap("Allow lists")
+        await("No allow lists")
+
+        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await("Diagnosis")
+    }
+
     @Test
     fun `a diagnosis message is dismissed only after it is confirmed, and the others stay`() {
         home.messages[2] = "The disk is full"
