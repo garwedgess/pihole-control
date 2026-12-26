@@ -35,6 +35,10 @@ jobs:
       - name: Build debug APK
         if: matrix.variant == 'debug'
         run: ./gradlew :app:assembleDebug
+      # They need a device to run, but must not stop compiling unnoticed.
+      - name: Compile the instrumented tests
+        if: matrix.variant == 'debug'
+        run: ./gradlew :app:assembleDebugAndroidTest
       # Pull requests can carry untrusted code, so they never see the signing key.
       - name: Build unsigned release APK
         if: matrix.variant == 'release' && github.event_name == 'pull_request'
