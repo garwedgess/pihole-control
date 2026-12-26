@@ -9,13 +9,13 @@ import eu.wedgess.piholecontrol.domain.model.DataFreshness
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException.OriginalNotRemoved
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.RefreshTiming
-import eu.wedgess.piholecontrol.domain.usecases.localdns.AddLocalDnsRecordUseCase
-import eu.wedgess.piholecontrol.domain.usecases.localdns.DeleteLocalDnsRecordUseCase
 import eu.wedgess.piholecontrol.domain.usecases.localdns.FetchLocalDnsRecordsUseCase
-import eu.wedgess.piholecontrol.domain.usecases.localdns.UpdateLocalDnsRecordUseCase
+import eu.wedgess.piholecontrol.domain.usecases.localdns.LocalDnsChangeUseCases
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
+import eu.wedgess.piholecontrol.presentation.changes.failureNotice
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.model.selectedItems
 import eu.wedgess.piholecontrol.presentation.common.model.toggle
@@ -49,9 +49,8 @@ import kotlin.time.TimeSource
 @HiltViewModel
 class LocalDnsViewModel @Inject constructor(
     private val fetchLocalDnsRecordsUseCase: FetchLocalDnsRecordsUseCase,
-    private val addLocalDnsRecordUseCase: AddLocalDnsRecordUseCase,
-    private val updateLocalDnsRecordUseCase: UpdateLocalDnsRecordUseCase,
-    private val deleteLocalDnsRecordUseCase: DeleteLocalDnsRecordUseCase,
+    private val changes: LocalDnsChangeUseCases,
+    private val confirmedChanges: ConfirmedChanges,
     private val timeSource: TimeSource.WithComparableMarks,
     observeActiveUserUseCase: ObserveActiveUserUseCase
 ) : ViewModel(),
@@ -206,7 +205,9 @@ class LocalDnsViewModel @Inject constructor(
         updateUiState { copy(dialogType = savingForm) }
         val piHole = form.connection.name
         viewModelScope.launch {
-            save(form)
+            confirmedChanges.carryOut<Result<*>>(
+                { it.failureNotice { error -> savingForm.toFailureToast(error.toFailureText()).message } }
+            ) { save(form) }
                 .onSuccess {
                     replaceIfOpen(savingForm, LocalDnsDialogType.None)
                     emitSideEffect(
@@ -226,9 +227,9 @@ class LocalDnsViewModel @Inject constructor(
     }
 
     private suspend fun save(form: LocalDnsDialogType.RecordForm) = if (form.original == null) {
-        addLocalDnsRecordUseCase(form.connection, ipAddress = form.draft.ipAddress, domain = form.draft.domain)
+        changes.add(form.connection, ipAddress = form.draft.ipAddress, domain = form.draft.domain)
     } else {
-        updateLocalDnsRecordUseCase(form.connection, form.draft.toUpdateEntity(form.original.rawValue))
+        changes.update(form.connection, form.draft.toUpdateEntity(form.original.rawValue))
     }
 
     private fun showProblem(savingForm: LocalDnsDialogType.RecordForm, error: Throwable) {
@@ -240,16 +241,13 @@ class LocalDnsViewModel @Inject constructor(
         } else {
             replaceIfOpen(savingForm, savingForm.copy(isSaving = false, problem = reason))
         }
-        if (!isFormOpen) {
-            val piHole = savingForm.connection.name
-            viewModelScope.emitSideEffect(
-                if (savingForm.original == null) {
-                    LocalDnsContract.Effect.Toast.RecordAddFailed(piHole, reason)
-                } else {
-                    LocalDnsContract.Effect.Toast.RecordUpdateFailed(piHole, reason)
-                }
-            )
-        }
+        if (!isFormOpen) viewModelScope.emitSideEffect(savingForm.toFailureToast(reason))
+    }
+
+    private fun LocalDnsDialogType.RecordForm.toFailureToast(reason: UiText) = if (original == null) {
+        LocalDnsContract.Effect.Toast.RecordAddFailed(connection.name, reason)
+    } else {
+        LocalDnsContract.Effect.Toast.RecordUpdateFailed(connection.name, reason)
     }
 
     /** Leaves the dialogs alone if the user closed this form while it was being saved. */
@@ -266,12 +264,15 @@ class LocalDnsViewModel @Inject constructor(
         updateUiState { copy(dialogType = LocalDnsDialogType.None) }
         val record = confirmation.record
         val piHole = record.connection.name
+        fun failed(error: Throwable) = LocalDnsContract.Effect.Toast.RecordDeleteFailed(piHole, error.toFailureText())
         viewModelScope.launch {
-            deleteLocalDnsRecordUseCase(record.connection, record.rawValue)
+            confirmedChanges.carryOut<Result<*>>({ it.failureNotice { error -> failed(error).message } }) {
+                changes.delete(record.connection, record.rawValue)
+            }
                 .onSuccess { emitSideEffect(LocalDnsContract.Effect.Toast.RecordDeleted(piHole)) }
                 .onFailure {
                     Timber.e(it, "Failed to delete local DNS record")
-                    emitSideEffect(LocalDnsContract.Effect.Toast.RecordDeleteFailed(piHole, it.toFailureText()))
+                    emitSideEffect(failed(it))
                 }
             refreshRecordsOf(record.connection)
         }
@@ -283,21 +284,23 @@ class LocalDnsViewModel @Inject constructor(
         updateUiState { copy(dialogType = LocalDnsDialogType.None, selectionMode = SelectionMode.Inactive) }
         val records = confirmation.records
         val connection = records.first().connection
+        fun partly(failed: Int) =
+            LocalDnsContract.Effect.Toast.SelectedRecordsDeleteFailed(connection.name, failed, records.size)
         viewModelScope.launch {
-            val failed = records.filter { record ->
-                deleteLocalDnsRecordUseCase(record.connection, record.rawValue)
-                    .onFailure { Timber.e(it, "Failed to delete a selected local DNS record") }
-                    .isFailure
+            val failed = confirmedChanges.carryOut<List<LocalDnsRecordInfo>>(
+                { notDeleted -> partly(notDeleted.size).message.takeIf { notDeleted.isNotEmpty() } }
+            ) {
+                records.filter { record ->
+                    changes.delete(record.connection, record.rawValue)
+                        .onFailure { Timber.e(it, "Failed to delete a selected local DNS record") }
+                        .isFailure
+                }
             }
             emitSideEffect(
                 if (failed.isEmpty()) {
                     LocalDnsContract.Effect.Toast.SelectedRecordsDeleted(connection.name)
                 } else {
-                    LocalDnsContract.Effect.Toast.SelectedRecordsDeleteFailed(
-                        connection.name,
-                        failed.size,
-                        records.size
-                    )
+                    partly(failed.size)
                 }
             )
             nameNotDeleted(connection, failed)

@@ -8,13 +8,14 @@ import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.GroupEntity
 import eu.wedgess.piholecontrol.domain.model.GroupInput
 import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
-import eu.wedgess.piholecontrol.domain.usecases.groups.AddGroupUseCase
-import eu.wedgess.piholecontrol.domain.usecases.groups.DeleteGroupUseCase
 import eu.wedgess.piholecontrol.domain.usecases.groups.FetchManagedGroupsUseCase
-import eu.wedgess.piholecontrol.domain.usecases.groups.UpdateGroupUseCase
+import eu.wedgess.piholecontrol.domain.usecases.groups.GroupChangeUseCases
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
+import eu.wedgess.piholecontrol.presentation.changes.ItemChanges
+import eu.wedgess.piholecontrol.presentation.changes.ItemKind
 import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
 import eu.wedgess.piholecontrol.presentation.compose.toFailureText
 import eu.wedgess.piholecontrol.presentation.groups.GroupsContract
@@ -34,9 +35,8 @@ import kotlin.time.TimeSource
 @HiltViewModel
 class GroupsViewModel @Inject constructor(
     fetchGroupsUseCase: FetchManagedGroupsUseCase,
-    private val addGroupUseCase: AddGroupUseCase,
-    private val updateGroupUseCase: UpdateGroupUseCase,
-    private val deleteGroupUseCase: DeleteGroupUseCase,
+    private val changes: GroupChangeUseCases,
+    confirmedChanges: ConfirmedChanges,
     timeSource: TimeSource.WithComparableMarks,
     observeActiveUserUseCase: ObserveActiveUserUseCase
 ) : ViewModel(),
@@ -49,7 +49,8 @@ class GroupsViewModel @Inject constructor(
         timeSource = timeSource,
         errorTitle = R.string.groups_fetch_error_title,
         fetch = { connection, isRetry -> fetchGroupsUseCase(connection, isRetry) },
-        onRefreshFailed = { viewModelScope.emitSideEffect(Toast.RefreshFailed) }
+        onRefreshFailed = { viewModelScope.emitSideEffect(Toast.RefreshFailed) },
+        changes = ItemChanges(confirmedChanges, ItemKind.GROUP)
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -107,14 +108,21 @@ class GroupsViewModel @Inject constructor(
         }
     }
 
-    private fun setEnabled(connection: ConnectionEntity, group: GroupEntity, enabled: Boolean) =
-        listing.change(connection, group.id) {
-            val input = GroupInput(group.name, group.comment.orEmpty(), enabled)
-            updateGroupUseCase(connection, group, input).onFailure {
+    private fun setEnabled(connection: ConnectionEntity, group: GroupEntity, enabled: Boolean) {
+        fun failed(error: Throwable) = Toast.ChangeFailed(group.name, connection.name, error.toFailureText())
+        val input = GroupInput(group.name, group.comment.orEmpty(), enabled)
+        listing.change(
+            connection = connection,
+            id = group.id,
+            noticeIfLeft = { failed(it).message },
+            send = { changes.update(connection, group, input) }
+        ) { result ->
+            result.onFailure {
                 Timber.e(it, "Failed to switch a group")
-                emitSideEffect(Toast.ChangeFailed(group.name, connection.name, it.toFailureText()))
+                emitSideEffect(failed(it))
             }
         }
+    }
 
     private fun save() {
         val form = (dialogs.current as? Dialog.Form)?.takeIf { it.canConfirm } ?: return
@@ -129,20 +137,27 @@ class GroupsViewModel @Inject constructor(
     private fun send(form: Dialog.Form) {
         val saving = form.copy(isSaving = true, problem = null)
         dialogs.show(saving)
-        listing.change(form.connection, form.original?.id) {
-            val input = GroupInput(form.nameToSave, form.comment, form.enabled)
-            val result = if (form.original == null) {
-                addGroupUseCase(form.connection, input)
-            } else {
-                updateGroupUseCase(form.connection, form.original, input)
+        fun failed(error: Throwable) = Toast.SaveFailed(form.connection.name, error.toFailureText())
+        val input = GroupInput(form.nameToSave, form.comment, form.enabled)
+        listing.change(
+            connection = form.connection,
+            id = form.original?.id,
+            noticeIfLeft = { failed(it).message },
+            send = {
+                if (form.original == null) {
+                    changes.add(form.connection, input)
+                } else {
+                    changes.update(form.connection, form.original, input)
+                }
             }
+        ) { result ->
             result
                 .onSuccess { dialogs.replaceIfOpen(saving, Dialog.None) }
                 .onFailure {
                     Timber.e(it, "Failed to save a group")
                     val reason = it.toFailureText()
                     if (!dialogs.replaceIfOpen(saving, saving.copy(isSaving = false, problem = reason))) {
-                        emitSideEffect(Toast.SaveFailed(form.connection.name, reason))
+                        emitSideEffect(failed(it))
                     }
                 }
         }
@@ -158,10 +173,16 @@ class GroupsViewModel @Inject constructor(
         val confirmation = dialogs.current as? Dialog.ConfirmDelete ?: return
         dialogs.show(Dialog.None)
         val (connection, group) = confirmation
-        listing.change(connection, group.id) {
-            deleteGroupUseCase(connection, group).onFailure {
+        fun failed(error: Throwable) = Toast.DeleteFailed(group.name, connection.name, error.toFailureText())
+        listing.change(
+            connection = connection,
+            id = group.id,
+            noticeIfLeft = { failed(it).message },
+            send = { changes.delete(connection, group) }
+        ) { result ->
+            result.onFailure {
                 Timber.e(it, "Failed to delete a group")
-                emitSideEffect(Toast.DeleteFailed(group.name, connection.name, it.toFailureText()))
+                emitSideEffect(failed(it))
             }
         }
     }

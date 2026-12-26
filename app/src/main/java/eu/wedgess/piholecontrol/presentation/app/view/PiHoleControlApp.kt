@@ -36,12 +36,16 @@ import eu.wedgess.piholecontrol.presentation.navigation.bottom.BottomNavigationB
 import eu.wedgess.piholecontrol.presentation.navigation.graphs.MainNavigationGraph
 import eu.wedgess.piholecontrol.presentation.navigation.switchTab
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+import eu.wedgess.piholecontrol.utils.UiText
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 @Composable
 fun PiHoleControlApp(
     isDarkTheme: Boolean,
     useDynamicColors: Boolean,
-    viewModel: AppViewModel = hiltViewModel()
+    viewModel: AppViewModel = hiltViewModel(),
+    unseenFailures: Flow<UiText> = emptyFlow()
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val navHostController = rememberNavController()
@@ -58,6 +62,12 @@ fun PiHoleControlApp(
             false
         }
     })
+
+    // Failures of changes whose screen was left before the Pi-hole answered.
+    CollectSideEffect(unseenFailures) { notice ->
+        snackbarHostState.showSnackbar(notice.asString(localContext))
+        dismissSnackbarState.reset()
+    }
 
     CollectSideEffect(viewModel.sideEffect) { effect ->
         when (effect) {

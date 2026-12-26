@@ -52,6 +52,7 @@ import eu.wedgess.piholecontrol.domain.usecases.groups.AddGroupUseCase
 import eu.wedgess.piholecontrol.domain.usecases.groups.DeleteGroupUseCase
 import eu.wedgess.piholecontrol.domain.usecases.groups.FetchAllGroupsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.groups.FetchManagedGroupsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.groups.GroupChangeUseCases
 import eu.wedgess.piholecontrol.domain.usecases.groups.UpdateGroupUseCase
 import eu.wedgess.piholecontrol.domain.usecases.lists.AddListUseCase
 import eu.wedgess.piholecontrol.domain.usecases.lists.DeleteListUseCase
@@ -61,7 +62,9 @@ import eu.wedgess.piholecontrol.domain.usecases.lists.UpdateListUseCase
 import eu.wedgess.piholecontrol.domain.usecases.localdns.AddLocalDnsRecordUseCase
 import eu.wedgess.piholecontrol.domain.usecases.localdns.DeleteLocalDnsRecordUseCase
 import eu.wedgess.piholecontrol.domain.usecases.localdns.FetchLocalDnsRecordsUseCase
+import eu.wedgess.piholecontrol.domain.usecases.localdns.LocalDnsChangeUseCases
 import eu.wedgess.piholecontrol.domain.usecases.localdns.UpdateLocalDnsRecordUseCase
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
 import eu.wedgess.piholecontrol.presentation.diagnosis.viewmodel.DiagnosisViewModel
 import eu.wedgess.piholecontrol.presentation.filters.viewmodel.FiltersViewModel
 import eu.wedgess.piholecontrol.presentation.groups.viewmodel.GroupsViewModel
@@ -190,12 +193,15 @@ class TwoPiHoles : ExternalResource() {
 
     fun remove(connection: ConnectionEntity) = connectionDao.markAsDeleted(connection.id)
 
+    val confirmedChanges by lazy { ConfirmedChanges() }
+
     fun filtersViewModel() = endedAfterwards(
         FiltersViewModel(
             AddFilterRuleUseCase(rules),
             RemoveFilterRuleUseCase(rules),
             UpdateFilterRuleUseCase(rules),
             FetchAllGroupsUseCase(groups),
+            confirmedChanges,
             ObserveActiveUserUseCase(connections)
         )
     )
@@ -222,6 +228,7 @@ class TwoPiHoles : ExternalResource() {
             mockk(relaxed = true),
             mockk(relaxed = true),
             AddRuleForQueryUseCase(groups, rules),
+            confirmedChanges,
             ObserveActiveUserUseCase(connections),
             SavedStateHandle()
         )
@@ -230,9 +237,12 @@ class TwoPiHoles : ExternalResource() {
     fun localDnsViewModel() = endedAfterwards(
         LocalDnsViewModel(
             FetchLocalDnsRecordsUseCase(hosts, authentication, signals),
-            AddLocalDnsRecordUseCase(hosts),
-            UpdateLocalDnsRecordUseCase(hosts),
-            DeleteLocalDnsRecordUseCase(hosts),
+            LocalDnsChangeUseCases(
+                AddLocalDnsRecordUseCase(hosts),
+                UpdateLocalDnsRecordUseCase(hosts),
+                DeleteLocalDnsRecordUseCase(hosts)
+            ),
+            confirmedChanges,
             timeSource,
             ObserveActiveUserUseCase(connections)
         )
@@ -242,6 +252,7 @@ class TwoPiHoles : ExternalResource() {
         DiagnosisViewModel(
             FetchDiagnosisMessagesUseCase(messages, authentication, signals),
             DismissDiagnosisMessagesUseCase(messages),
+            confirmedChanges,
             timeSource,
             ObserveActiveUserUseCase(connections)
         )
@@ -250,9 +261,8 @@ class TwoPiHoles : ExternalResource() {
     fun groupsViewModel() = endedAfterwards(
         GroupsViewModel(
             FetchManagedGroupsUseCase(groups, authentication, signals),
-            AddGroupUseCase(groups),
-            UpdateGroupUseCase(groups),
-            DeleteGroupUseCase(groups),
+            GroupChangeUseCases(AddGroupUseCase(groups), UpdateGroupUseCase(groups), DeleteGroupUseCase(groups)),
+            confirmedChanges,
             timeSource,
             ObserveActiveUserUseCase(connections)
         )
@@ -262,6 +272,7 @@ class TwoPiHoles : ExternalResource() {
         ListsViewModel(
             FetchListsUseCase(adlists, authentication, signals),
             ListChangeUseCases(AddListUseCase(adlists), UpdateListUseCase(adlists), DeleteListUseCase(adlists)),
+            confirmedChanges,
             FetchAllGroupsUseCase(groups),
             timeSource,
             ObserveActiveUserUseCase(connections)

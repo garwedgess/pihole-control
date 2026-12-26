@@ -16,6 +16,9 @@ import eu.wedgess.piholecontrol.domain.usecases.lists.ListChangeUseCases
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
+import eu.wedgess.piholecontrol.presentation.changes.ItemChanges
+import eu.wedgess.piholecontrol.presentation.changes.ItemKind
 import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
 import eu.wedgess.piholecontrol.presentation.compose.toFailureText
 import eu.wedgess.piholecontrol.presentation.filters.model.RuleGroups
@@ -41,6 +44,7 @@ import kotlin.time.TimeSource
 class ListsViewModel @Inject constructor(
     fetchListsUseCase: FetchListsUseCase,
     private val changes: ListChangeUseCases,
+    confirmedChanges: ConfirmedChanges,
     private val fetchGroupsUseCase: FetchAllGroupsUseCase,
     timeSource: TimeSource.WithComparableMarks,
     observeActiveUserUseCase: ObserveActiveUserUseCase
@@ -55,7 +59,8 @@ class ListsViewModel @Inject constructor(
         timeSource = timeSource,
         errorTitle = R.string.lists_fetch_error_title,
         fetch = { connection, isRetry -> fetchListsUseCase(connection, isRetry) },
-        onRefreshFailed = { viewModelScope.emitSideEffect(Toast.RefreshFailed) }
+        onRefreshFailed = { viewModelScope.emitSideEffect(Toast.RefreshFailed) },
+        changes = ItemChanges(confirmedChanges, ItemKind.LIST)
     )
     private var loadingGroups: Job? = null
 
@@ -114,10 +119,16 @@ class ListsViewModel @Inject constructor(
 
     private fun setEnabled(list: AdlistEntity, enabled: Boolean) {
         val connection = listing.connection ?: return
-        listing.change(connection, list.id) {
-            changes.update(connection, list, AdlistInput(list.comment, enabled, groups = null)).onFailure {
+        fun failed(error: Throwable) = Toast.ChangeFailed(connection.name, error.toFailureText())
+        listing.change(
+            connection = connection,
+            id = list.id,
+            noticeIfLeft = { failed(it).message },
+            send = { changes.update(connection, list, AdlistInput(list.comment, enabled, groups = null)) }
+        ) { result ->
+            result.onFailure {
                 Timber.e(it, "Failed to switch a list")
-                emitSideEffect(Toast.ChangeFailed(connection.name, it.toFailureText()))
+                emitSideEffect(failed(it))
             }
         }
     }
@@ -127,13 +138,19 @@ class ListsViewModel @Inject constructor(
         val form = (dialogs.current as? Dialog.Form)?.takeIf { it.canConfirm } ?: return
         val saving = form.copy(isSaving = true, problem = null)
         dialogs.show(saving)
-        listing.change(form.connection, form.original?.id) {
-            val input = AdlistInput(form.comment, form.enabled, form.groupsToSave)
-            val result = if (form.original == null) {
-                changes.add(form.connection, form.type, form.address.trim(), input)
-            } else {
-                changes.update(form.connection, form.original, input)
+        val input = AdlistInput(form.comment, form.enabled, form.groupsToSave)
+        listing.change(
+            connection = form.connection,
+            id = form.original?.id,
+            noticeIfLeft = { Toast.SaveFailed(form.connection.name, it.toFailureText()).message },
+            send = {
+                if (form.original == null) {
+                    changes.add(form.connection, form.type, form.address.trim(), input)
+                } else {
+                    changes.update(form.connection, form.original, input)
+                }
             }
+        ) { result ->
             result
                 .onSuccess { dialogs.replaceIfOpen(saving, Dialog.None) }
                 .onFailure { showProblem(saving, it) }
@@ -162,10 +179,16 @@ class ListsViewModel @Inject constructor(
         val confirmation = dialogs.current as? Dialog.ConfirmDelete ?: return
         dialogs.show(Dialog.None)
         val (connection, list) = confirmation
-        listing.change(connection, list.id) {
-            changes.delete(connection, list).onFailure {
+        fun failed(error: Throwable) = Toast.DeleteFailed(connection.name, error.toFailureText())
+        listing.change(
+            connection = connection,
+            id = list.id,
+            noticeIfLeft = { failed(it).message },
+            send = { changes.delete(connection, list) }
+        ) { result ->
+            result.onFailure {
                 Timber.e(it, "Failed to delete a list")
-                emitSideEffect(Toast.DeleteFailed(connection.name, it.toFailureText()))
+                emitSideEffect(failed(it))
             }
         }
     }

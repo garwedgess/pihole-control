@@ -21,6 +21,7 @@ import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.RemoveFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.groups.FetchAllGroupsUseCase
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toInfo
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterDialogType
 import eu.wedgess.piholecontrol.presentation.filters.view.components.FilterDialogs
@@ -75,6 +76,7 @@ class FilterRuleDeletionTest {
             removeFilterRuleUseCase = RemoveFilterRuleUseCase(filterRulesRepository),
             updateFilterRuleUseCase = mockk(),
             fetchAllGroupsUseCase = fetchAllGroupsUseCase,
+            confirmedChanges = ConfirmedChanges(),
             observeActiveUserUseCase = ObserveActiveUserUseCase(connectionRepository)
         )
         composeRule.setContent {

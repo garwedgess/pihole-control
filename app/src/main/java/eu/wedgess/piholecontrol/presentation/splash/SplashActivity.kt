@@ -15,6 +15,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import eu.wedgess.piholecontrol.presentation.app.view.PiHoleControlApp
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
 import eu.wedgess.piholecontrol.presentation.compose.Compose
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.connections.initial.InitialConnectionActivity
@@ -22,11 +23,15 @@ import eu.wedgess.piholecontrol.presentation.permissions.LocalNetworkPermissionG
 import eu.wedgess.piholecontrol.presentation.settings.model.AppThemePres
 import eu.wedgess.piholecontrol.presentation.splash.viewmodel.SplashViewModel
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class SplashActivity : ComponentActivity() {
 
     private val viewModel: SplashViewModel by viewModels()
+
+    @Inject
+    lateinit var confirmedChanges: ConfirmedChanges
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Has to come before the activity is created, so that the system's splash screen is taken over.
@@ -50,7 +55,8 @@ class SplashActivity : ComponentActivity() {
                         LocalNetworkPermissionGate {
                             PiHoleControlApp(
                                 isDarkTheme = isDarkTheme,
-                                useDynamicColors = it.useDynamicColors
+                                useDynamicColors = it.useDynamicColors,
+                                unseenFailures = confirmedChanges.unseenFailures
                             )
                         }
                     }

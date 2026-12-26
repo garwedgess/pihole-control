@@ -12,6 +12,7 @@ import eu.wedgess.piholecontrol.domain.usecases.ObserveActiveUserUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogFilterSuggestionsUseCase
 import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogsUseCase
 import eu.wedgess.piholecontrol.initThreeTen
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
 import io.mockk.coEvery
 import io.mockk.every
@@ -125,6 +126,7 @@ class LogsFilterOwnershipTest {
             fetchLogs,
             FetchLogFilterSuggestionsUseCase(repository, observeActiveUser),
             mockk(),
+            ConfirmedChanges(),
             observeActiveUser,
             saved
         ).also { runCurrent() }

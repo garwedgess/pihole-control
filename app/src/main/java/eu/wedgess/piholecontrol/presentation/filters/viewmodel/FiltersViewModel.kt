@@ -21,6 +21,8 @@ import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
 import eu.wedgess.piholecontrol.presentation.base.UiStateViewModel
 import eu.wedgess.piholecontrol.presentation.base.UiStateViewModelImpl
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
+import eu.wedgess.piholecontrol.presentation.changes.failureNotice
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.model.selectedItems
 import eu.wedgess.piholecontrol.presentation.common.model.toggle
@@ -51,6 +53,7 @@ class FiltersViewModel @Inject constructor(
     private val removeFilterRuleUseCase: RemoveFilterRuleUseCase,
     private val updateFilterRuleUseCase: UpdateFilterRuleUseCase,
     private val fetchAllGroupsUseCase: FetchAllGroupsUseCase,
+    private val confirmedChanges: ConfirmedChanges,
     observeActiveUserUseCase: ObserveActiveUserUseCase
 ) : ViewModel(),
     EventDrivenViewModel<FiltersContract.Event>,
@@ -302,11 +305,14 @@ class FiltersViewModel @Inject constructor(
         updateUiState { copy(dialogType = FilterDialogType.None) }
         val rule = confirmation.filterRule
         val piHole = rule.connection.name
+        fun failed(error: Throwable) = FiltersContract.Effect.Toast.RuleRemovalFailed(piHole, error.toFailureText())
         viewModelScope.launch {
-            removeFilterRuleUseCase(rule.connection, rule.domain, rule.type)
+            confirmedChanges.carryOut<Result<Unit>>({ it.failureNotice { error -> failed(error).message } }) {
+                removeFilterRuleUseCase(rule.connection, rule.domain, rule.type)
+            }
                 .onFailure {
                     Timber.e(it, "Failed to remove filter rule")
-                    emitSideEffect(FiltersContract.Effect.Toast.RuleRemovalFailed(piHole, it.toFailureText()))
+                    emitSideEffect(failed(it))
                 }
                 .onSuccess { emitSideEffect(FiltersContract.Effect.Toast.RuleRemoved(piHole)) }
         }
@@ -318,17 +324,23 @@ class FiltersViewModel @Inject constructor(
         updateUiState { copy(dialogType = FilterDialogType.None, selectionMode = SelectionMode.Inactive) }
         val rules = confirmation.rules
         val piHole = rules.first().connection.name
+        fun partly(failed: Int) =
+            FiltersContract.Effect.Toast.SelectedRulesRemovalFailed(piHole, failed, rules.size)
         viewModelScope.launch {
-            val failed = rules.filter { rule ->
-                removeFilterRuleUseCase(rule.connection, rule.domain, rule.type)
-                    .onFailure { Timber.e(it, "Failed to remove a selected filter rule") }
-                    .isFailure
+            val failed = confirmedChanges.carryOut<List<FilterRuleIdentity>>(
+                { notDeleted -> partly(notDeleted.size).message.takeIf { notDeleted.isNotEmpty() } }
+            ) {
+                rules.filter { rule ->
+                    removeFilterRuleUseCase(rule.connection, rule.domain, rule.type)
+                        .onFailure { Timber.e(it, "Failed to remove a selected filter rule") }
+                        .isFailure
+                }
             }
             emitSideEffect(
                 if (failed.isEmpty()) {
                     FiltersContract.Effect.Toast.SelectedRulesRemoved(piHole)
                 } else {
-                    FiltersContract.Effect.Toast.SelectedRulesRemovalFailed(piHole, failed.size, rules.size)
+                    partly(failed.size)
                 }
             )
             nameNotDeleted(rules.first().connection, failed)
@@ -351,7 +363,9 @@ class FiltersViewModel @Inject constructor(
         updateUiState { copy(dialogType = savingForm) }
         val piHole = form.connection.name
         viewModelScope.launch {
-            save(form)
+            confirmedChanges.carryOut<Result<Unit>>(
+                { it.failureNotice { error -> savingForm.toFailureToast(error).message } }
+            ) { save(form) }
                 .onSuccess {
                     replaceIfOpen(savingForm, FilterDialogType.None)
                     emitSideEffect(

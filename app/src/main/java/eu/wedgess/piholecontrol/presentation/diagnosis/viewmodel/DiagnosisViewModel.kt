@@ -13,6 +13,8 @@ import eu.wedgess.piholecontrol.domain.usecases.diagnosis.FetchDiagnosisMessages
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
+import eu.wedgess.piholecontrol.presentation.changes.failureNotice
 import eu.wedgess.piholecontrol.presentation.common.model.SelectionMode
 import eu.wedgess.piholecontrol.presentation.common.model.selectedItems
 import eu.wedgess.piholecontrol.presentation.common.model.toggle
@@ -44,6 +46,7 @@ import kotlin.time.TimeSource
 class DiagnosisViewModel @Inject constructor(
     private val fetchDiagnosisMessagesUseCase: FetchDiagnosisMessagesUseCase,
     private val dismissDiagnosisMessagesUseCase: DismissDiagnosisMessagesUseCase,
+    private val confirmedChanges: ConfirmedChanges,
     private val timeSource: TimeSource.WithComparableMarks,
     observeActiveUserUseCase: ObserveActiveUserUseCase
 ) : ViewModel(),
@@ -175,14 +178,16 @@ class DiagnosisViewModel @Inject constructor(
         }
         updateUiState { copy(dialogType = DiagnosisDialogType.None, selectionMode = SelectionMode.Inactive) }
         val connection = messages.first().connection
+        fun failed(error: Throwable) =
+            DiagnosisContract.Effect.Toast.MessageDismissFailed(connection.name, error.toFailureText())
         viewModelScope.launch {
-            dismissDiagnosisMessagesUseCase(connection, messages.associate { it.id to it.plain })
+            confirmedChanges.carryOut<Result<Unit>>({ it.failureNotice { error -> failed(error).message } }) {
+                dismissDiagnosisMessagesUseCase(connection, messages.associate { it.id to it.plain })
+            }
                 .onSuccess { emitSideEffect(DiagnosisContract.Effect.Toast.MessageDismissed(connection.name)) }
                 .onFailure {
                     Timber.e(it, "Failed to dismiss diagnosis messages")
-                    emitSideEffect(
-                        DiagnosisContract.Effect.Toast.MessageDismissFailed(connection.name, it.toFailureText())
-                    )
+                    emitSideEffect(failed(it))
                 }
             if (selectedConnection?.hasSameAccessAs(connection) == true) refreshDiagnosisMessages()
         }

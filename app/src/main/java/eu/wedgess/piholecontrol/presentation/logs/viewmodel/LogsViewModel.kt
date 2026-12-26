@@ -18,6 +18,8 @@ import eu.wedgess.piholecontrol.domain.usecases.logs.FetchLogsUseCase
 import eu.wedgess.piholecontrol.presentation.base.EventDrivenViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModel
 import eu.wedgess.piholecontrol.presentation.base.SideEffectViewModelImpl
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
+import eu.wedgess.piholecontrol.presentation.changes.failureNotice
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.compose.stateOfSelectedPiHole
@@ -56,6 +58,7 @@ class LogsViewModel @Inject constructor(
     private val fetchLogsUseCase: FetchLogsUseCase,
     private val fetchLogsFilterSuggestionsUseCase: FetchLogFilterSuggestionsUseCase,
     private val addRuleForQueryUseCase: AddRuleForQueryUseCase,
+    private val confirmedChanges: ConfirmedChanges,
     observeActiveUserUseCase: ObserveActiveUserUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel(),
@@ -322,11 +325,13 @@ class LogsViewModel @Inject constructor(
         log: LogEntryInfo,
         type: FilterRuleTypeEntity,
         added: LogsContract.Effect,
-        failed: (reason: UiText) -> LogsContract.Effect
+        failed: (reason: UiText) -> LogsContract.Effect.Snackbar
     ) {
         _uiState.update { it.copy(dialogType = LogsDialogType.None) }
         viewModelScope.launch {
-            addRuleForQueryUseCase(log.connection, log.domain, type)
+            confirmedChanges.carryOut<Result<Unit>>(
+                { it.failureNotice { error -> failed(error.toFailureText()).message } }
+            ) { addRuleForQueryUseCase(log.connection, log.domain, type) }
                 .onSuccess { emitSideEffect(added) }
                 .onFailure {
                     Timber.e(it, "Failed to add a rule for a logged domain")

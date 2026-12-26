@@ -4,6 +4,9 @@ import androidx.annotation.StringRes
 import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.DataFreshness
 import eu.wedgess.piholecontrol.domain.usecases.RefreshTiming
+import eu.wedgess.piholecontrol.presentation.changes.BusyItem
+import eu.wedgess.piholecontrol.presentation.changes.ItemChanges
+import eu.wedgess.piholecontrol.presentation.changes.failureNotice
 import eu.wedgess.piholecontrol.presentation.compose.RefreshStatus
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
@@ -12,9 +15,13 @@ import eu.wedgess.piholecontrol.presentation.compose.withFailedRefresh
 import eu.wedgess.piholecontrol.utils.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -36,7 +43,8 @@ class PiHoleListing<T>(
     private val timeSource: TimeSource.WithComparableMarks,
     @StringRes private val errorTitle: Int,
     private val fetch: suspend (connection: ConnectionEntity, isRetry: Boolean) -> Result<List<T>>,
-    private val onRefreshFailed: () -> Unit
+    private val onRefreshFailed: () -> Unit,
+    private val changes: ItemChanges
 ) {
     private val _result = MutableStateFlow<UIResult<Listing<T>>>(loading())
     val result: StateFlow<UIResult<Listing<T>>> = _result.asStateFlow()
@@ -44,12 +52,42 @@ class PiHoleListing<T>(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
-    private val _changing = MutableStateFlow(emptySet<ItemKey>())
-    val changing: StateFlow<Set<ItemKey>> = _changing.asStateFlow()
+    private val ownChanges = MutableStateFlow(emptySet<ItemKey>())
+
+    /** The items that take no other change for now. */
+    val changing: Flow<Set<ItemKey>> = combine(ownChanges, changes.confirmed.busy) { own, busy ->
+        own + busy.filter { it.kind == changes.kind }.mapNotNull { item ->
+            item.id?.let {
+                ItemKey(
+                    item.connectionId,
+                    it
+                )
+            }
+        }
+    }
 
     var connection: ConnectionEntity? = null
         private set
     private var job: Job? = null
+    private val isReading = MutableStateFlow(false)
+
+    init {
+        // A change that an earlier screen started can end only now. Then what is shown here is out of date.
+        scope.launch {
+            var before = emptySet<BusyItem>()
+            changes.confirmed.busy.collect { busy ->
+                val ended = before - busy
+                before = busy
+                if (ended.any { it.isOfAnotherScreen() }) refresh()
+            }
+        }
+    }
+
+    /** Whether this list shows the item, and another instance of it started the change. */
+    private fun BusyItem.isOfAnotherScreen(): Boolean {
+        val isOwn = id != null && ItemKey(connectionId, id) in ownChanges.value
+        return kind == changes.kind && connectionId == connection?.id && !isOwn
+    }
 
     fun onConnectionSelected(selected: ConnectionEntity?) {
         val isStillTheSame = selected != null && isShowing(selected)
@@ -58,9 +96,9 @@ class PiHoleListing<T>(
     }
 
     /** Shows that it is loading. For a list that there is nothing to keep of. */
-    fun load(isRetry: Boolean = false): Job? {
+    fun load(isRetry: Boolean = false) {
         _result.update { loading() }
-        return read(isRetry) { error ->
+        read(isRetry) { error ->
             _result.update {
                 UIResult.Error(
                     ResultType.Error.WithTitleAndSubTitleAndRetry(
@@ -74,46 +112,64 @@ class PiHoleListing<T>(
     }
 
     /** Keeps what is shown until the Pi-hole answers. */
-    fun refresh(isRetry: Boolean = false): Job? {
+    fun refresh(isRetry: Boolean = false) {
         if (_result.value !is UIResult.Loaded) return load(isRetry)
         _isRefreshing.value = true
-        return read(isRetry) {
+        read(isRetry) {
             _result.update { it.withFailedRefresh() }
             onRefreshFailed()
         }
     }
 
-    fun isChanging(connection: ConnectionEntity, id: Int): Boolean = ItemKey(connection.id, id) in _changing.value
+    fun isChanging(connection: ConnectionEntity, id: Int): Boolean = ItemKey(connection.id, id) in ownChanges.value ||
+        BusyItem(changes.kind, connection.id, id) in changes.confirmed.busy.value
 
     /**
      * Carries out a change and reads the list again, unless another Pi-hole was selected in the meantime. Until then
      * the item [id] takes no other change: the two could undo each other. A new item has no [id] yet.
+     *
+     * The change is made also when the screen is left; a failure is then told as [noticeIfLeft].
      */
-    fun change(connection: ConnectionEntity, id: Int?, action: suspend CoroutineScope.() -> Unit) {
+    fun <T> change(
+        connection: ConnectionEntity,
+        id: Int?,
+        noticeIfLeft: (Throwable) -> UiText,
+        send: suspend () -> Result<T>,
+        report: CoroutineScope.(Result<T>) -> Unit
+    ) {
+        if (id != null && isChanging(connection, id)) return
         val key = id?.let { ItemKey(connection.id, it) }
-        if (key in _changing.value) return
-        key?.let { _changing.update { keys -> keys + it } }
+        key?.let { ownChanges.update { keys -> keys + it } }
         scope.launch {
-            action()
-            if (isShowing(connection)) refresh()?.join()
-            key?.let { _changing.update { keys -> keys - it } }
+            val item = BusyItem(changes.kind, connection.id, id)
+            report(changes.confirmed.carryOut({ it.failureNotice(noticeIfLeft) }, item, send))
+            if (isShowing(connection)) {
+                refresh()
+                // A read that a newer one replaces is not the end of it.
+                isReading.first { !it }
+            }
+            key?.let { ownChanges.update { keys -> keys - it } }
         }
     }
 
     private fun isShowing(other: ConnectionEntity): Boolean = connection?.hasSameAccessAs(other) == true
 
-    private fun read(isRetry: Boolean, onFailure: (Throwable) -> Unit): Job? {
+    private fun read(isRetry: Boolean, onFailure: (Throwable) -> Unit) {
         job?.cancel()
-        val connection = connection ?: return null
-        return scope.launch {
-            fetch(connection, isRetry)
+        isReading.value = connection != null
+        val connection = connection ?: return
+        job = scope.launch {
+            val result = fetch(connection, isRetry)
+            ensureActive()
+            result
                 .onSuccess { items -> _result.value = loaded(connection, items) }
                 .onFailure { error ->
                     Timber.e(error, "Failed to read a list from the Pi-hole")
                     onFailure(error)
                 }
             _isRefreshing.value = false
-        }.also { job = it }
+            isReading.value = false
+        }
     }
 
     private fun loading() = UIResult.Loading(ResultType.Loading.WithTitle())

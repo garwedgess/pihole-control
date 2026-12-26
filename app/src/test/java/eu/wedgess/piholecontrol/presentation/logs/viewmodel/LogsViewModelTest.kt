@@ -24,6 +24,7 @@ import eu.wedgess.piholecontrol.fakes.notRefreshed
 import eu.wedgess.piholecontrol.fakes.onePiHoleSelected
 import eu.wedgess.piholecontrol.fakes.refreshed
 import eu.wedgess.piholecontrol.initThreeTen
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
 import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.logs.LogsContract
@@ -118,6 +119,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -163,6 +165,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -189,6 +192,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -218,6 +222,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -247,6 +252,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -271,6 +277,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -297,6 +304,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -332,6 +340,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -369,6 +378,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -406,6 +416,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -444,6 +455,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -475,6 +487,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -510,6 +523,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -545,6 +559,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -582,6 +597,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -619,6 +635,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -656,6 +673,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -687,6 +705,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -718,6 +737,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -754,6 +774,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -790,6 +811,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -821,6 +843,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -853,6 +876,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -885,6 +909,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -922,6 +947,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -959,6 +985,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -992,6 +1019,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -1025,6 +1053,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -1058,6 +1087,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -1091,6 +1121,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -1124,6 +1155,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -1154,6 +1186,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -1189,6 +1222,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -1222,6 +1256,7 @@ class LogsViewModelTest {
                 fetchLogsUseCase,
                 fetchLogFilterSuggestionsUseCase,
                 addRuleForQueryUseCase,
+                ConfirmedChanges(),
                 onePiHoleSelected(),
                 SavedStateHandle()
             )
@@ -1252,6 +1287,7 @@ class LogsViewModelTest {
             fetchLogsUseCase,
             fetchLogFilterSuggestionsUseCase,
             addRuleForQueryUseCase,
+            ConfirmedChanges(),
             selection,
             SavedStateHandle()
         )
@@ -1299,6 +1335,7 @@ class LogsViewModelTest {
             fetchLogsUseCase,
             fetchLogFilterSuggestionsUseCase,
             addRuleForQueryUseCase,
+            ConfirmedChanges(),
             onePiHoleSelected(),
             SavedStateHandle()
         )
@@ -1322,6 +1359,7 @@ class LogsViewModelTest {
             fetchLogsUseCase,
             fetchLogFilterSuggestionsUseCase,
             addRuleForQueryUseCase,
+            ConfirmedChanges(),
             onePiHoleSelected(),
             SavedStateHandle()
         )
@@ -1349,6 +1387,7 @@ class LogsViewModelTest {
             fetchLogsUseCase,
             fetchLogFilterSuggestionsUseCase,
             addRuleForQueryUseCase,
+            ConfirmedChanges(),
             onePiHoleSelected(),
             SavedStateHandle()
         )
@@ -1373,6 +1412,7 @@ class LogsViewModelTest {
             fetchLogsUseCase,
             fetchLogFilterSuggestionsUseCase,
             addRuleForQueryUseCase,
+            ConfirmedChanges(),
             onePiHoleSelected(),
             SavedStateHandle()
         )
@@ -1398,6 +1438,7 @@ class LogsViewModelTest {
             fetchLogsUseCase,
             fetchLogFilterSuggestionsUseCase,
             addRuleForQueryUseCase,
+            ConfirmedChanges(),
             onePiHoleSelected(),
             SavedStateHandle()
         )
@@ -1427,6 +1468,7 @@ class LogsViewModelTest {
             fetchLogsUseCase,
             fetchLogFilterSuggestionsUseCase,
             addRuleForQueryUseCase,
+            ConfirmedChanges(),
             onePiHoleSelected(),
             SavedStateHandle()
         )
@@ -1455,6 +1497,7 @@ class LogsViewModelTest {
             fetchLogsUseCase,
             fetchLogFilterSuggestionsUseCase,
             addRuleForQueryUseCase,
+            ConfirmedChanges(),
             selection,
             handle
         ).also { runCurrent() }

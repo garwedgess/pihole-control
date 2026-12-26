@@ -15,6 +15,7 @@ import eu.wedgess.piholecontrol.domain.usecases.filters.RemoveFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.filters.UpdateFilterRuleUseCase
 import eu.wedgess.piholecontrol.domain.usecases.groups.FetchAllGroupsUseCase
 import eu.wedgess.piholecontrol.fakes.FakeConnectionRepository
+import eu.wedgess.piholecontrol.presentation.changes.ConfirmedChanges
 import eu.wedgess.piholecontrol.presentation.filters.FiltersContract
 import eu.wedgess.piholecontrol.presentation.filters.extensions.toInfo
 import eu.wedgess.piholecontrol.presentation.filters.model.FilterByOption
@@ -82,6 +83,7 @@ class FiltersViewModelTest {
         removeFilterRuleUseCase,
         updateFilterRuleUseCase,
         fetchAllGroupsUseCase,
+        ConfirmedChanges(),
         ObserveActiveUserUseCase(FakeConnectionRepository(connection))
     )
 
