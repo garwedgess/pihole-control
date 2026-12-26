@@ -301,3 +301,18 @@ AT-3.
 | Everything else | 84.7% (2,006 of 2,367) | 70.7% (507 of 717) |
 
 Screen and component files, measured apart: 81.8% of lines (3,901 of 4,771).
+
+## Reproducing the screen figure
+
+```
+scripts/limited.py gradle clean rawCoverageReport coverageVerification --no-build-cache
+scripts/screen_coverage.py
+```
+
+The selection was not written down with the figures above, and was reconstructed on 26 December 2026: the classes of the
+raw report that the eligible report leaves out, in a `view`, `components`, `compose` or `tabs` folder under
+`presentation`, without preview and `ComposableSingletons` classes. All unit tests contribute, the journeys included. The
+exclusions are those of `CoverageScope.kt`. On the report of the last PA-2/3 run (`ee274e7`) it gives 81.9% (3,907 of
+4,773), the figure recorded for that revision. The count of lines differs by two from the one recorded for `a44dad8`.
+The figure is measured apart and has no minimum.
+
