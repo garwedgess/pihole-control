@@ -409,6 +409,22 @@ class FilterRuleOutcomeTest {
     }
 
     /** Reading still works, and changes are answered but not made. */
+    /** A proxy can give up, or answer itself, after the Pi-hole has done what was asked. */
+    @Test
+    fun `an unexplained answer to a change leaves its outcome open`() = runTest {
+        filterRules.store(REGEX_DENY, "^x$")
+        listOf(MockResponse(code = 502), MockResponse(code = 504), MockResponse(code = 200, body = "<html>")).forEach {
+            answerChangesWith { it }
+
+            val added = repository.addFilterRule(connection, "new", listOf(0), "", FilterRuleTypeEntity.REGEX_DENY)
+            val changed = repository.updateFilterRule(connection, update(comment = "new"))
+
+            listOf(added, changed).forEach { result ->
+                assertThat((result.exceptionOrNull() as UnexpectedAnswer).isAboutChange).isTrue()
+            }
+        }
+    }
+
     private fun answerChangesWith(answer: () -> MockResponse) {
         piHole.answerSignedIn = { if (it.method == "GET") filterRules.answer(it) else answer() }
     }

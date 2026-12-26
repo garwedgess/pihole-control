@@ -18,9 +18,12 @@ import eu.wedgess.piholecontrol.presentation.compose.ResultType
 import eu.wedgess.piholecontrol.presentation.compose.UIResult
 import eu.wedgess.piholecontrol.presentation.connections.list.ConnectionsContract
 import eu.wedgess.piholecontrol.utils.UiText
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -38,6 +41,11 @@ class ConnectionsViewModel @Inject constructor(
 ) : ViewModel(),
     EventDrivenViewModel<ConnectionsContract.Event>,
     SideEffectViewModel<ConnectionsContract.Effect> by SideEffectViewModelImpl() {
+
+    private val _pendingDeletion = MutableStateFlow<ConnectionsContract.PendingDeletion?>(null)
+
+    /** Kept here, so that the offer to undo is made again when the screen is. */
+    val pendingDeletion = _pendingDeletion.asStateFlow()
 
     init {
         // What an earlier visit marked and could not finish, because its Undo was cut off.
@@ -86,7 +94,10 @@ class ConnectionsViewModel @Inject constructor(
     private fun removeUnreadableConnections() {
         viewModelScope.launch {
             unreadableConnectionsUseCase.remove()
-                .onFailure { Timber.e(it, "Failed to remove damaged connections") }
+                .onFailure {
+                    Timber.e(it, "Failed to remove damaged connections")
+                    emitSideEffect(ConnectionsContract.Effect.Snackbar.RemoveUnreadableFailed())
+                }
         }
     }
 
@@ -116,6 +127,7 @@ class ConnectionsViewModel @Inject constructor(
     }
 
     private fun undoDeleteConnection(id: UUID, name: String) {
+        _pendingDeletion.value = null
         viewModelScope.launch {
             unMarkConnectionForDeletionUseCase(id).onFailure {
                 Timber.e(it, "Failed to unmark connection for deletion")
@@ -130,34 +142,27 @@ class ConnectionsViewModel @Inject constructor(
     }
 
     private fun onDeleteConnectionConfirmed(name: String) {
-        viewModelScope.launch {
-            deleteConnectionMarkedForDeletionUseCase().onFailure {
-                Timber.e(it, "Failed to delete connection")
-                emitSideEffect(
-                    ConnectionsContract.Effect.Snackbar.DeleteConnectionFailed(
-                        name = name
-                    )
-                )
-            }
+        _pendingDeletion.value = null
+        viewModelScope.launch { finishDeletion(name) }
+    }
+
+    private suspend fun finishDeletion(name: String) {
+        deleteConnectionMarkedForDeletionUseCase().onFailure {
+            Timber.e(it, "Failed to delete connection")
+            viewModelScope.emitSideEffect(ConnectionsContract.Effect.Snackbar.DeleteConnectionFailed(name = name))
         }
     }
 
     private fun deleteConnection(id: UUID, name: String) {
         viewModelScope.launch {
+            // Only one can be undone at a time.
+            _pendingDeletion.getAndUpdate { null }?.let { finishDeletion(it.name) }
             markConnectionForDeletionUseCase(id)
                 .onFailure {
                     Timber.e(it, "Failed to mark connection for deletion")
-                    emitSideEffect(
-                        ConnectionsContract.Effect.Snackbar.DeleteConnectionFailed(name = name)
-                    )
-                }.onSuccess {
-                    emitSideEffect(
-                        ConnectionsContract.Effect.Snackbar.DeleteConnection(
-                            id = id,
-                            name = name
-                        )
-                    )
+                    emitSideEffect(ConnectionsContract.Effect.Snackbar.DeleteConnectionFailed(name = name))
                 }
+                .onSuccess { _pendingDeletion.value = ConnectionsContract.PendingDeletion(id, name) }
         }
     }
 

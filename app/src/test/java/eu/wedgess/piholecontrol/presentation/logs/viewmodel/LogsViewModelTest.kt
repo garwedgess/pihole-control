@@ -1243,14 +1243,16 @@ class LogsViewModelTest {
 
     @Test
     fun `selecting another Pi-hole forgets the clients of the previous one but keeps the other filters`() = runTest {
-        val suggestions = MutableSharedFlow<Result<LogFilterSuggestionsEntity>?>()
+        val suggestions = MutableSharedFlow<Result<LogFilterSuggestionsEntity>>()
         coEvery { fetchLogFilterSuggestionsUseCase() } returns suggestions
+        val selected = MutableStateFlow(Result.success(ConnectionEntity.default.copy(id = UUID.randomUUID())))
+        val selection = mockk<ObserveActiveUserUseCase> { every { this@mockk() } returns selected }
         coEvery { fetchLogsUseCase(any(), any()) } returns flowOf(Refreshed())
         viewModel = LogsViewModel(
             fetchLogsUseCase,
             fetchLogFilterSuggestionsUseCase,
             addRuleForQueryUseCase,
-            onePiHoleSelected(),
+            selection,
             SavedStateHandle()
         )
         backgroundScope.launch { viewModel.uiResult.collect {} }
@@ -1273,7 +1275,7 @@ class LogsViewModelTest {
         viewModel.onEvent(LogsContract.Event.OnClientNameFilterChanged("laptop"))
         viewModel.onEvent(LogsContract.Event.OnLogLimitChanged(500))
 
-        suggestions.emit(null)
+        selected.value = Result.success(ConnectionEntity.default.copy(id = UUID.randomUUID()))
         runCurrent()
 
         with(viewModel.bottomSheetUiState.value) {
@@ -1388,7 +1390,7 @@ class LogsViewModelTest {
 
     @Test
     fun `nothing is left running when nobody looks at the log any more`() = runTest {
-        val suggestions = MutableSharedFlow<Result<LogFilterSuggestionsEntity>?>()
+        val suggestions = MutableSharedFlow<Result<LogFilterSuggestionsEntity>>()
         coEvery { fetchLogFilterSuggestionsUseCase() } returns suggestions
         val entries = MutableStateFlow(refreshed(QueryLog(emptyList())))
         coEvery { fetchLogsUseCase(any(), any()) } returns entries
@@ -1477,7 +1479,8 @@ class LogsViewModelTest {
             every { this@mockk() } returns flowOf(Result.success(ConnectionEntity.default.copy(id = UUID.randomUUID())))
         }
         logs(elsewhere).run {
-            assertThat(bottomSheetUiState.value).isEqualTo(LogsContract.BottomSheetUiState.initial())
+            assertThat(bottomSheetUiState.value.copy(piHole = null))
+                .isEqualTo(LogsContract.BottomSheetUiState.initial())
             assertThat(searchUiState.value).isEqualTo(LogsContract.SearchUiState.initial())
         }
     }

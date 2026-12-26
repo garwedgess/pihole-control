@@ -15,6 +15,7 @@ import eu.wedgess.piholecontrol.presentation.app.model.AppBarState
 import eu.wedgess.piholecontrol.presentation.compose.CollectSideEffect
 import eu.wedgess.piholecontrol.presentation.connections.list.ConnectionsContract
 import eu.wedgess.piholecontrol.presentation.connections.list.extensions.handle
+import eu.wedgess.piholecontrol.presentation.connections.list.extensions.offerUndo
 import eu.wedgess.piholecontrol.presentation.connections.list.view.ConnectionsScreen
 import eu.wedgess.piholecontrol.presentation.connections.list.viewmodel.ConnectionsViewModel
 import eu.wedgess.piholecontrol.presentation.navigation.Screens
@@ -43,7 +44,11 @@ fun NavGraphBuilder.connectionsRoot(
             )
         }
 
-        // Not in the collector, which stops with the screen: a deletion whose Undo is cut off would stay half done.
+        val pendingDeletion by viewModel.pendingDeletion.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingDeletion) {
+            pendingDeletion?.offerUndo(snackbarHostState, context, viewModel::onEvent)
+        }
+
         val snackbarScope = rememberCoroutineScope()
         CollectSideEffect(viewModel.sideEffect) { effect ->
             when (effect) {
@@ -51,6 +56,7 @@ fun NavGraphBuilder.connectionsRoot(
                     navigateToModifyConnection(effect.id)
 
                 is ConnectionsContract.Effect.Navigation.Add -> navigateToCreateConnection()
+                // Not waited for, or the next effect would be held up until the message has gone.
                 is ConnectionsContract.Effect.Snackbar -> snackbarScope.launch {
                     effect.handle(
                         snackbarHostState = snackbarHostState,

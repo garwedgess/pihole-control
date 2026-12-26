@@ -85,6 +85,7 @@ class AppJourneyTest {
         tap("Domains")
         await("chat.avatar.ext.hp.com")
         tap("Clients")
+        await("Top Clients (all)")
     }
 
     @Test
@@ -171,6 +172,23 @@ class AppJourneyTest {
         await("Connection Home has been deleted")
         tap("Undo")
 
+        await("Home")
+        assertThat(runBlocking { connections.fetchEvery() }.map { it.name }).containsExactly("Home")
+    }
+
+    @Test
+    fun `the offer to undo a deletion is still there after the screen is made again`() {
+        tapNamed("More options")
+        tap("Settings")
+        tap("Connections")
+        await("Home")
+        compose.onNodeWithText("Home").performTouchInput { swipeLeft(startX = right, endX = right - width * 8) }
+        await("Connection Home has been deleted")
+
+        app.recreate()
+
+        await("Connection Home has been deleted")
+        tap("Undo")
         await("Home")
         assertThat(runBlocking { connections.fetchEvery() }.map { it.name }).containsExactly("Home")
     }

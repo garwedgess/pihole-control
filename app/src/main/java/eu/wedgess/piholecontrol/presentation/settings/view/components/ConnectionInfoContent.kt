@@ -41,19 +41,19 @@ fun ConnectionInfoContent(
     ) {
         ConnectionInfoRow(
             icon = Icons.Default.Bolt,
-            title = "Status",
+            title = stringResource(R.string.connections_info_status),
             value = stringResource(
                 if (connection.isActive) R.string.connection_status_active else R.string.connection_status_not_active
             )
         )
         ConnectionInfoRow(
             icon = Icons.Default.Token,
-            title = "Password",
+            title = stringResource(R.string.connections_info_password),
             value = connection.describe(isSet = connection.password.isNotBlank())
         )
         ConnectionInfoRow(
             icon = Icons.Default.Lock,
-            title = "Auth Credentials",
+            title = stringResource(R.string.connections_info_auth_credentials),
             value = connection.describe(isSet = connection.hasAuthCredentials)
         )
 

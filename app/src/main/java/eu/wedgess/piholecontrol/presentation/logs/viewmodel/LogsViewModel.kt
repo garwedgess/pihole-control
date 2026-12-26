@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.FilterRuleTypeEntity
 import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import eu.wedgess.piholecontrol.domain.model.LogsRequest
@@ -33,6 +34,7 @@ import eu.wedgess.piholecontrol.utils.extensions.toEpochSeconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -73,7 +75,21 @@ class LogsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             LogViewMemory(savedStateHandle)
-                .keep(observeActiveUserUseCase(), _bottomSheetUiState, _searchUiState, _uiState)
+                .keep(followSelection(observeActiveUserUseCase()), _bottomSheetUiState, _searchUiState, _uiState)
+        }
+    }
+
+    /**
+     * Gives the filters to the selected Pi-hole, also while the log is not on screen. The clients go when that is
+     * another one, or the same one reached in another way.
+     */
+    private fun followSelection(selection: Flow<Result<ConnectionEntity>>) = selection.onEach { selected ->
+        val piHole = selected.getOrNull()
+        _bottomSheetUiState.update { current ->
+            val previous = current.piHole
+            val isSame = previous == null || piHole != null && previous.hasSameAccessAs(piHole)
+            val kept = if (isSame) current else current.withoutClients()
+            kept.copy(piHole = piHole ?: previous)
         }
     }
 
@@ -132,8 +148,7 @@ class LogsViewModel @Inject constructor(
         loadingFilterSuggestions?.cancel()
         loadingFilterSuggestions = fetchLogsFilterSuggestionsUseCase()
             .onEach { suggestionsResult ->
-                if (suggestionsResult == null) forgetClients()
-                suggestionsResult?.onSuccess { suggestions ->
+                suggestionsResult.onSuccess { suggestions ->
                     _bottomSheetUiState.update { current ->
                         current.copy(
                             availableClientNames = suggestions.clientNames,
@@ -145,17 +160,6 @@ class LogsViewModel @Inject constructor(
                 }
             }
             .launchIn(viewModelScope)
-    }
-
-    /** The clients of one Pi-hole mean nothing on another, and filtering by one would hide everything there. */
-    private fun forgetClients() = _bottomSheetUiState.update {
-        val initial = LogsContract.BottomSheetUiState.initial()
-        it.copy(
-            availableClientNames = initial.availableClientNames,
-            selectedClientName = initial.selectedClientName,
-            availableClientIps = initial.availableClientIps,
-            selectedClientIp = initial.selectedClientIp
-        )
     }
 
     private fun QueryLog.toEmptyType(): ResultType.Empty {

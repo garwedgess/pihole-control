@@ -15,6 +15,9 @@ interface ConnectionsContract {
         }
     }
 
+    /** A connection that is marked for deletion and can still be brought back. */
+    data class PendingDeletion(val id: UUID, val name: String)
+
     sealed interface Effect {
         sealed interface Snackbar : Effect {
             data class SetActiveConnectionFailed(
@@ -41,13 +44,8 @@ interface ConnectionsContract {
                 )
             ) : Snackbar
 
-            data class DeleteConnection(
-                val id: UUID,
-                val name: String,
-                val message: UiText = UiText.StringResourceWithArgs(
-                    id = R.string.snackbar_msg_connection_deleted,
-                    name
-                )
+            data class RemoveUnreadableFailed(
+                val message: UiText = UiText.StringResource(R.string.snackbar_msg_failed_to_remove_unreadable)
             ) : Snackbar
         }
 

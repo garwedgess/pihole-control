@@ -521,4 +521,11 @@
     <string name="all_btn_edit">Edit</string>
     <string name="all_btn_delete">Delete</string>
     <string name="connection_btn_set_active">Set Active</string>
+    <string name="snackbar_msg_failed_to_remove_unreadable">The damaged connections could not be removed</string>
+    <string name="connections_info_status">Status</string>
+    <string name="connections_info_password">Password</string>
+    <string name="connections_info_auth_credentials">Auth Credentials</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
 </resources>

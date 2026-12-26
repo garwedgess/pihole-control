@@ -1,6 +1,7 @@
 package eu.wedgess.piholecontrol.presentation.logs
 
 import eu.wedgess.piholecontrol.R
+import eu.wedgess.piholecontrol.domain.model.ConnectionEntity
 import eu.wedgess.piholecontrol.domain.model.LogEntryStatus
 import eu.wedgess.piholecontrol.presentation.logs.model.LogEntryInfo
 import eu.wedgess.piholecontrol.presentation.logs.model.LogSorting
@@ -13,6 +14,8 @@ import org.threeten.bp.LocalDateTime
 interface LogsContract {
 
     data class BottomSheetUiState(
+        /** The Pi-hole the client filters were chosen on. */
+        val piHole: ConnectionEntity? = null,
         val showFilterBottomSheet: Boolean,
         val logsLimit: Int,
         val selectedLogEntryStatus: LogEntryStatus,
@@ -36,6 +39,17 @@ interface LogsContract {
                     .any { it != "ALL" } ||
                 filterFromTime != null ||
                 filterToTime != null
+
+        /** The clients of one Pi-hole mean nothing on another, and filtering by one would hide everything there. */
+        fun withoutClients(): BottomSheetUiState {
+            val initial = initial()
+            return copy(
+                availableClientNames = initial.availableClientNames,
+                selectedClientName = initial.selectedClientName,
+                availableClientIps = initial.availableClientIps,
+                selectedClientIp = initial.selectedClientIp
+            )
+        }
 
         companion object {
             internal val availableLogLimits = listOf(100, 500, 1000, 2500)

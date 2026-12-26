@@ -27,22 +27,23 @@ class LogViewMemory(private val state: SavedStateHandle) {
         search: MutableStateFlow<LogsContract.SearchUiState>,
         view: MutableStateFlow<LogsContract.UiState>
     ) {
-        val piHole = selection.mapNotNull { it.getOrNull()?.id?.toString() }
-        if (isAbout(piHole.first())) {
+        val first = selection.mapNotNull { it.getOrNull()?.id?.toString() }.first()
+        if (isAbout(first)) {
             filters.update(::filtersOnto)
             search.value = search()
             view.update { it.copy(sorting = sorting()) }
         }
-        combine(piHole, filters, search, view, ::save).collect()
+        // The selection is followed for as long as this runs, and the filters say which Pi-hole they belong to.
+        combine(selection, filters, search, view) { _, chosen, searched, seen -> save(chosen, searched, seen) }
+            .collect()
     }
 
     private fun save(
-        piHole: String,
         filters: LogsContract.BottomSheetUiState,
         search: LogsContract.SearchUiState,
         view: LogsContract.UiState
     ) {
-        state[PI_HOLE] = piHole
+        state[PI_HOLE] = filters.piHole?.id?.toString()
         state[LIMIT] = filters.logsLimit
         state[STATUS] = filters.selectedLogEntryStatus.name
         state[ADVANCED_STATUS] = filters.selectedAdvancedStatus

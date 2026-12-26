@@ -69,6 +69,24 @@ class FirstRunJourneyTest {
         }
     }
 
+    /** As after the phone was turned while the form was open. */
+    @Test
+    fun `a connection is asked for only once`() {
+        ActivityScenario.launch(SplashActivity::class.java).use {
+            val application = ApplicationProvider.getApplicationContext<android.app.Application>()
+            compose.waitUntil("the form is opened", TIMEOUT) {
+                compose.waitForIdle()
+                shadowOf(application).peekNextStartedActivity() != null
+            }
+            shadowOf(application).nextStartedActivity
+
+            it.recreate()
+            compose.waitForIdle()
+
+            assertThat(shadowOf(application).peekNextStartedActivity()).isNull()
+        }
+    }
+
     @Test
     fun `a connection that the Pi-hole accepts is saved`() {
         ActivityScenario.launch(InitialConnectionActivity::class.java).use {

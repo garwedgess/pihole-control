@@ -19,6 +19,7 @@ import eu.wedgess.piholecontrol.utils.UiText
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.mockk
@@ -397,7 +398,7 @@ class ConnectionsViewModelTest {
         }
 
     @Test
-    fun `GIVEN usecase returns success WHEN DeleteConnection THEN DeleteConnection side effect should be emitted`() =
+    fun `GIVEN usecase returns success WHEN DeleteConnection THEN the deletion can be undone`() =
         runTest {
             // Given
             val connectionId = UUID.randomUUID()
@@ -423,16 +424,38 @@ class ConnectionsViewModelTest {
             advanceUntilIdle()
 
             // Then
-            viewModel.sideEffect.test {
-                val sideEffect = awaitItem()
-                assertThat(sideEffect).isInstanceOf(ConnectionsContract.Effect.Snackbar.DeleteConnection::class.java)
-                assertThat((sideEffect as ConnectionsContract.Effect.Snackbar.DeleteConnection).id).isEqualTo(
-                    connectionId
-                )
-                assertThat(sideEffect.name).isEqualTo(connectionName)
-                cancelAndConsumeRemainingEvents()
-            }
+            assertThat(viewModel.pendingDeletion.value)
+                .isEqualTo(ConnectionsContract.PendingDeletion(connectionId, connectionName))
         }
+
+    @Test
+    fun `a second deletion finishes the first, so that only one can be undone`() = runTest {
+        val first = UUID.randomUUID()
+        val second = UUID.randomUUID()
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyList()))
+        coEvery { deleteConnectionMarkedForDeletionUseCase() } returns Result.success(Unit)
+        coEvery { markConnectionForDeletionUseCase(any()) } returns Result.success(Unit)
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+        viewModel.onEvent(ConnectionsContract.Event.DeleteConnection(first, "Home"))
+        advanceUntilIdle()
+
+        viewModel.onEvent(ConnectionsContract.Event.DeleteConnection(second, "Office"))
+        advanceUntilIdle()
+
+        coVerifyOrder {
+            markConnectionForDeletionUseCase(first)
+            deleteConnectionMarkedForDeletionUseCase()
+            markConnectionForDeletionUseCase(second)
+        }
+        assertThat(viewModel.pendingDeletion.value).isEqualTo(ConnectionsContract.PendingDeletion(second, "Office"))
+    }
 
     @Test
     fun `GIVEN usecase returns failure WHEN CompleteDeleteConnection THEN DeleteConnectionFailed is emitted`() =
@@ -573,5 +596,25 @@ class ConnectionsViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { unreadableConnections.remove() }
+    }
+
+    @Test
+    fun `damaged connections that cannot be removed are reported`() = runTest {
+        coEvery { fetchAllConnectionsUseCase() } returns flowOf(Result.success(emptyList()))
+        coEvery { unreadableConnections.remove() } returns Result.failure(IOException("locked"))
+        viewModel = ConnectionsViewModel(
+            fetchAllConnectionsUseCase,
+            setConnectionAsActiveUseCase,
+            deleteConnectionMarkedForDeletionUseCase,
+            markConnectionForDeletionUseCase,
+            unMarkConnectionForDeletionUseCase,
+            unreadableConnections
+        )
+
+        viewModel.sideEffect.test {
+            viewModel.onEvent(ConnectionsContract.Event.RemoveUnreadableConnections)
+
+            assertThat(awaitItem()).isEqualTo(ConnectionsContract.Effect.Snackbar.RemoveUnreadableFailed())
+        }
     }
 }

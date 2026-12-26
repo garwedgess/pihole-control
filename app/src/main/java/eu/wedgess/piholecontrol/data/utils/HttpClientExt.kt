@@ -7,6 +7,7 @@ import eu.wedgess.piholecontrol.data.network.RedirectRefused
 import eu.wedgess.piholecontrol.domain.model.PiHoleRequestException
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.request.HttpRequest
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.request
 import io.ktor.http.HttpHeaders
@@ -38,7 +39,7 @@ internal suspend fun Exception.toShowableException(): Throwable = when (this) {
 private suspend fun ResponseException.toApiError(): Throwable {
     val explanation = response.errorBodyOrNull()?.takeIf { it.error != null || it.session != null }
     val retryAfter = response.retryAfter()
-    val isChange = response.request.method != HttpMethod.Get
+    val isChange = response.request.changesThePiHole()
     return when {
         explanation != null -> ApiErrorThrowable(ApiErrorResponse(explanation), response.status.value, retryAfter)
         isChange && response.status == HttpStatusCode.NotFound -> PiHoleRequestException.NotFound(this)
@@ -46,7 +47,9 @@ private suspend fun ResponseException.toApiError(): Throwable {
             message = "The server answered with HTTP ${response.status.value}.",
             cause = this,
             httpStatus = response.status.value,
-            retryAfter = retryAfter
+            retryAfter = retryAfter,
+            // A refusal is certain. A failure on the way back says nothing about what was done.
+            isAboutChange = isChange && response.status.value >= HttpStatusCode.InternalServerError.value
         )
     }
 }
@@ -66,10 +69,29 @@ internal suspend inline fun <reified T> HttpResponse.handleResponse(): T = when 
                 isAboutChange = true
             )
         }
-        body()
+        readBody()
     }
     else -> throw ResponseException(this, cachedResponseText = "")
 }
+
+@PublishedApi
+internal suspend inline fun <reified T> HttpResponse.readBody(): T = try {
+    body()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    if (!request.changesThePiHole()) throw e
+    throw PiHoleRequestException.UnexpectedAnswer(
+        "The Pi-hole sent an answer the app cannot read.",
+        e,
+        isAboutChange = true
+    )
+}
+
+/** Signing in is sent with POST too, but changes nothing that the user asked for. */
+@PublishedApi
+internal fun HttpRequest.changesThePiHole(): Boolean =
+    method != HttpMethod.Get && !url.encodedPath.endsWith("/auth")
 
 /** The error in Pi-hole's own format, or null when this is not from a Pi-hole. */
 internal suspend fun HttpResponse.errorBodyOrNull(): PiHoleErrorResponseData? = try {

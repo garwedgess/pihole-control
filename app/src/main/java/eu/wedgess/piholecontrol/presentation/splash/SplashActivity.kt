@@ -8,6 +8,9 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -51,9 +54,11 @@ class SplashActivity : ComponentActivity() {
                             )
                         }
                     }
-                    // Once, and not with every recomposition.
+                    // Once: not with every recomposition, and not again by the screen that is made after a turn.
+                    var hasAsked by rememberSaveable { mutableStateOf(false) }
                     LaunchedEffect(it.hasConnections) {
-                        if (!it.hasConnections) {
+                        if (!it.hasConnections && !hasAsked) {
+                            hasAsked = true
                             startActivity(
                                 InitialConnectionActivity.getIntent(
                                     isDarkTheme = isDarkTheme,
