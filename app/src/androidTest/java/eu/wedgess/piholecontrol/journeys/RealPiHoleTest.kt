@@ -79,6 +79,61 @@ class RealPiHoleTest {
         }
     }
 
+    /** The way to the Pi-hole is slowed, so that the screen is gone long before the change has been sent. */
+    @Test
+    fun aConfirmedChangeIsMadeAfterTheScreenIsLeft() {
+        val host = arguments.getString("piholeHost")
+        assumeTrue("no disposable Pi-hole was given", host != null)
+        val port = arguments.getString("piholePort", "80")
+        val password = arguments.getString("piholePassword", "")
+
+        SlowRoute(host!!, port.toInt()).use { route ->
+            DisposablePiHole("http://$host:$port/api", password).use { piHole ->
+                connect(SlowRoute.ADDRESS, route.localPort.toString(), password)
+                ActivityScenario.launch(SplashActivity::class.java).use {
+                    await(hasText("Total Queries"))
+                    tap(hasText("Tools"))
+                    tap(hasText("Groups"))
+                    tap(hasContentDescription("Add group"))
+                    type("Name", LEFT_GROUP)
+                    tap(hasText("Save"))
+                    awaitGone(isDialog())
+                    await(hasContentDescription("Group $LEFT_GROUP") and isEnabled())
+
+                    route.delayMillis = DELAY
+                    tap(hasContentDescription("Group $LEFT_GROUP"))
+                    leaveTheScreen()
+                    check(piHole.group(LEFT_GROUP)?.enabled == true) { "the change was sent before the screen closed" }
+                    awaitOnPiHole("the group is off") { piHole.group(LEFT_GROUP)?.enabled == false }
+
+                    route.delayMillis = 0
+                    tap(hasText("Groups"))
+                    await(hasContentDescription("Group $LEFT_GROUP") and isOff() and isEnabled())
+                    tap(hasText(LEFT_GROUP))
+                    tap(hasText("Delete group") and hasClickAction())
+                    await(hasText("This cannot be undone", substring = true))
+                    route.delayMillis = DELAY
+                    tap(hasText("Delete group") and hasClickAction())
+                    leaveTheScreen()
+                    check(piHole.group(LEFT_GROUP) != null) { "the deletion was sent before the screen closed" }
+                    awaitOnPiHole("the group is deleted") { piHole.group(LEFT_GROUP) == null }
+
+                    route.delayMillis = 0
+                    deleteTheConnection()
+                }
+            }
+        }
+    }
+
+    /** Goes back, and lets the transition end: only then is the screen's ViewModel gone. */
+    private fun leaveTheScreen() {
+        tap(hasContentDescription("Back"))
+        await(hasText("Local DNS"))
+        compose.mainClock.advanceTimeBy(TRANSITION)
+        awaitGone(hasContentDescription("Add group"))
+        compose.waitForIdle()
+    }
+
     private fun addRenameAndSwitchAGroup(piHole: DisposablePiHole) {
         tap(hasText("Groups"))
         tap(hasContentDescription("Add group"))
@@ -266,6 +321,9 @@ class RealPiHoleTest {
     private companion object {
         const val CONNECTION = "Contract"
         const val TIMEOUT = 30_000L
+        const val DELAY = 3_000L
+        const val TRANSITION = 1_000L
+        const val LEFT_GROUP = "Left behind"
         const val FIRST_NAME = "Visitors"
         const val GROUP = "Visitors /?#+"
         const val LIST = "http://lists.invalid/hosts.txt?token=a+b"
