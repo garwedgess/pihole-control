@@ -35,7 +35,7 @@ fun ErrorContent(
         Icon(
             modifier = Modifier.size(72.dp),
             imageVector = Icons.Outlined.Info,
-            contentDescription = "error",
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.error
         )
 

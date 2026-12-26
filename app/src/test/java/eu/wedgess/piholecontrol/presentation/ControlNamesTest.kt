@@ -1,11 +1,20 @@
 package eu.wedgess.piholecontrol.presentation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.google.common.truth.Truth.assertThat
+import eu.wedgess.piholecontrol.presentation.common.components.SectionTitle
+import eu.wedgess.piholecontrol.presentation.compose.EmptyContent
+import eu.wedgess.piholecontrol.presentation.compose.ErrorContent
 import eu.wedgess.piholecontrol.presentation.filters.view.components.actions.FilterTopBarActions
 import eu.wedgess.piholecontrol.presentation.logs.view.components.LogsListStickyHeader
 import eu.wedgess.piholecontrol.presentation.theme.PiHoleControlTheme
@@ -45,5 +54,20 @@ class ControlNamesTest {
 
         compose.onNodeWithContentDescription("Search rules").assertExists()
         compose.onNodeWithContentDescription("Choose what to search by").assertExists()
+    }
+
+    @Test
+    fun `pictures beside words are not read out`() {
+        compose.setContent {
+            PiHoleControlTheme {
+                Column {
+                    EmptyContent(title = "No rules")
+                    ErrorContent(title = "Not loaded")
+                    SectionTitle(title = "Top clients", icon = Icons.Outlined.Info)
+                }
+            }
+        }
+
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).assertCountEquals(0)
     }
 }
