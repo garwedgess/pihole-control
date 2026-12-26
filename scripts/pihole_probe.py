@@ -154,6 +154,17 @@ def probe(pihole):
     ask("lists batch delete", "POST", "/lists:batchDelete", [{"item": LIST, "type": "block"}])
     ask("lists after batch delete", "GET", "/lists?type=block", keep=names("lists", "address"))
 
+    # What a change of something that is not there does, and deleting it.
+    ask("group change, missing", "PUT", "/groups/probe%20missing", {"name": "probe missing", "enabled": True})
+    ask("groups after it", "GET", "/groups", keep=names("groups", "name"))
+    ask("group delete, missing", "DELETE", "/groups/probe%20nothing")
+    ask("list change, missing", "PUT", f"/lists/{q(LIST + '?missing')}?type=block", {"enabled": True})
+    ask("lists after it", "GET", "/lists?type=block", keep=names("lists", "address"))
+    ask("list delete, missing", "DELETE", f"/lists/{q(LIST + '?nothing')}?type=block")
+    ask("all lists", "GET", "/lists", keep=names("lists", "type"))
+    ask("list delete, again", "DELETE", f"/lists/{q(LIST + '?missing')}?type=block")
+    ask("group delete, again", "DELETE", "/groups/probe%20missing")
+
     # Domains, clients, local records.
     ask("rule add", "POST", "/domains/deny/exact", {"domain": DOMAIN, "groups": [0, group_id]})
     ask("rule read", "GET", "/domains/deny/exact", keep=names("domains", "domain"))

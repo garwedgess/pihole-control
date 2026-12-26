@@ -1,12 +1,16 @@
 package eu.wedgess.piholecontrol.journeys
 
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -52,6 +56,128 @@ class RealPiHoleTest {
             addAndDeleteLocalRecord("contract.home", "192.0.2.10")
             deleteTheConnection()
         }
+    }
+
+    /** Each change is checked by asking the Pi-hole itself, not by what the app shows afterwards. */
+    @Test
+    fun groupsAndListsAreManagedOnThePiHole() {
+        val host = arguments.getString("piholeHost")
+        assumeTrue("no disposable Pi-hole was given", host != null)
+        val port = arguments.getString("piholePort", "80")
+        val password = arguments.getString("piholePassword", "")
+        connect(host!!, port, password)
+
+        DisposablePiHole("http://$host:$port/api", password).use { piHole ->
+            ActivityScenario.launch(SplashActivity::class.java).use {
+                await(hasText("Total Queries"))
+                tap(hasText("Tools"))
+                addRenameAndSwitchAGroup(piHole)
+                addSwitchAndDeleteLists(piHole)
+                deleteTheGroup(piHole)
+                deleteTheConnection()
+            }
+        }
+    }
+
+    private fun addRenameAndSwitchAGroup(piHole: DisposablePiHole) {
+        tap(hasText("Groups"))
+        tap(hasContentDescription("Add group"))
+        type("Name", FIRST_NAME)
+        tap(hasText("Save"))
+        awaitGone(isDialog())
+        awaitOnPiHole("the group is added") { piHole.group(FIRST_NAME)?.enabled == true }
+
+        // A name that is taken is refused by Pi-hole 6.0 in another way than by later versions.
+        tap(hasContentDescription("Add group"))
+        type("Name", FIRST_NAME)
+        tap(hasText("Save"))
+        await(hasText("already has this one", substring = true))
+        tap(hasText("Cancel"))
+
+        tap(hasText(FIRST_NAME))
+        type("Name", GROUP)
+        type("Comment", "renamed")
+        tap(hasText("Save"))
+        awaitGone(isDialog())
+        awaitOnPiHole("the group is renamed") {
+            piHole.group(GROUP)?.comment == "renamed" && piHole.group(FIRST_NAME) == null
+        }
+
+        tap(hasContentDescription("Group $GROUP"))
+        awaitOnPiHole("the group is off") { piHole.group(GROUP)?.enabled == false }
+        await(hasContentDescription("Group $GROUP") and isOff() and isEnabled())
+        tap(hasContentDescription("Group $GROUP"))
+        awaitOnPiHole("the group is on") { piHole.group(GROUP)?.enabled == true }
+
+        tap(hasContentDescription("Group Default"))
+        tap(hasText("Turn off"))
+        awaitOnPiHole("the Default group is off") { piHole.group("Default")?.enabled == false }
+        await(hasContentDescription("Group Default") and isOff() and isEnabled())
+        tap(hasContentDescription("Group Default"))
+        awaitOnPiHole("the Default group is on") { piHole.group("Default")?.enabled == true }
+        tap(hasContentDescription("Back"))
+    }
+
+    private fun addSwitchAndDeleteLists(piHole: DisposablePiHole) {
+        tap(hasText("Lists"))
+        addSwitchAndDeleteList(piHole, "block")
+        tap(hasText("Allow lists"))
+        addSwitchAndDeleteList(piHole, "allow")
+        tap(hasContentDescription("Back"))
+    }
+
+    private fun addSwitchAndDeleteList(piHole: DisposablePiHole, type: String) {
+        val groupId = checkNotNull(piHole.group(GROUP)).id
+        tap(hasContentDescription("Add $type list"))
+        type("Address", LIST)
+        // Both the Default group and the new one.
+        tap(hasText("Group") and hasSetTextAction().not())
+        tap(hasText(GROUP))
+        pressBack()
+        tap(hasText("Save"))
+        awaitGone(isDialog())
+        awaitOnPiHole("the $type list is added with both groups") {
+            piHole.list(LIST, type)?.groups == setOf(0, groupId)
+        }
+
+        tap(hasContentDescription("List $LIST"))
+        awaitOnPiHole("the $type list is off") { piHole.list(LIST, type)?.enabled == false }
+        await(hasContentDescription("List $LIST") and isOff() and isEnabled())
+
+        tap(hasText(LIST))
+        type("Comment", "edited")
+        tap(hasText("Save"))
+        awaitGone(isDialog())
+        awaitOnPiHole("the $type list is edited and keeps the rest") {
+            piHole.list(LIST, type)?.let {
+                it.comment == "edited" && !it.enabled && it.groups == setOf(0, groupId)
+            } == true
+        }
+
+        tap(hasText(LIST))
+        tap(hasText("Delete list") and hasClickAction())
+        await(hasText("This cannot be undone", substring = true))
+        tap(hasText("Delete list") and hasClickAction())
+        awaitOnPiHole("the $type list is deleted") { piHole.list(LIST, type) == null }
+        awaitGone(hasText(LIST))
+    }
+
+    private fun deleteTheGroup(piHole: DisposablePiHole) {
+        tap(hasText("Groups"))
+        tap(hasText(GROUP))
+        tap(hasText("Delete group") and hasClickAction())
+        await(hasText("This cannot be undone", substring = true))
+        tap(hasText("Delete group") and hasClickAction())
+        awaitOnPiHole("the group is deleted") { piHole.group(GROUP) == null }
+        awaitGone(hasText(GROUP))
+        tap(hasContentDescription("Back"))
+    }
+
+    private fun awaitOnPiHole(what: String, isTrue: () -> Boolean) = compose.waitUntil(what, TIMEOUT) { isTrue() }
+
+    private fun pressBack() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(GLOBAL_ACTION_BACK)
+        compose.waitForIdle()
     }
 
     private fun connect(host: String, port: String, password: String) {
@@ -140,5 +266,8 @@ class RealPiHoleTest {
     private companion object {
         const val CONNECTION = "Contract"
         const val TIMEOUT = 30_000L
+        const val FIRST_NAME = "Visitors"
+        const val GROUP = "Visitors /?#+"
+        const val LIST = "http://lists.invalid/hosts.txt?token=a+b"
     }
 }
