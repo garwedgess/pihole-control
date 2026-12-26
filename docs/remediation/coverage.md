@@ -286,3 +286,18 @@ figure says that code was executed, not that each line is checked. Without them,
 component files that the tests run went from 58% without the journeys to 81% with them (3,844 of 4,771). The lowest
 are statistics (62%), logs (71%) and local DNS (72%). There is no measurement of this from before PA-2/3.
 
+## After the PA-2/3 review
+
+1,128 unit tests, none failed or skipped, from a clean build of `a44dad8`. Exclusions and minimums did not change after
+AT-3.
+
+| Scope | Line | Branch |
+|---|---|---|
+| **Eligible** | **91.7%** (6,131 of 6,687) | **84.7%** (2,321 of 2,741) |
+| Domain | 98.8% (928 of 939) | 92.9% (408 of 439) |
+| ViewModels | 96.8% (1,374 of 1,419) | 85.4% (705 of 826) |
+| Networking and sessions | 97.0% (613 of 632) | 93.1% (268 of 288) |
+| Repositories and data | 91.0% (1,210 of 1,330) | 91.9% (433 of 471) |
+| Everything else | 84.7% (2,006 of 2,367) | 70.7% (507 of 717) |
+
+Screen and component files, measured apart: 81.8% of lines (3,901 of 4,771).
