@@ -70,8 +70,25 @@ While it runs, the machine is read every 5 seconds. The workload is stopped when
 - a container of another project that had been running for an hour or longer restarts, becomes unhealthy or disappears;
 - the machine cannot be read.
 
+A temporary container of development work can be told apart from a service ([disposable containers](#disposable-containers)).
+
 Only the processes of the stopped workload and containers labelled `pihole-control-dev=true` are stopped. All readings
 are in `~/.cache/pihole-control-dev/watchdog.jsonl`.
+
+## Disposable containers
+
+Every container of another project is a service unless all of this holds when the watchdog starts:
+
+| | Condition |
+|---|---|
+| Declared | Labels `dev-workload.disposable=true` and `dev-workload.lease=<identifier>` |
+| Registered | A lease of that identifier lists its full container ID. The lease lies beside the shared lock, belongs to the account, nobody else can write it, it has not expired (a day at most) and the process that took it is alive |
+| Not built to stay | No restart policy, no port published beyond loopback, no host network, no named volume |
+
+The one difference: it may **disappear** without stopping work, which is written to `watchdog.jsonl`. Restarting or
+turning unhealthy still stops work, and all limits on the machine apply unchanged. A launcher uses it with
+`scripts/disposable.py`, whose top comment shows how. A project that does not is watched as before. A lease guards
+against mistakes, not intent: whoever runs as the owner can write one.
 
 ## After a stop
 
@@ -107,3 +124,4 @@ It is not set up by these scripts.
 
 `python3 scripts/limited_test.py` tests the limits. `python3 scripts/guards_test.py` tests the stops, the
 acknowledgement, the locks and the ending of processes, without containers and without loading the machine.
+`python3 scripts/disposable_test.py` tests what counts as disposable.

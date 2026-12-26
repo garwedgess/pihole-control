@@ -29,6 +29,7 @@ import sys
 import threading
 import time
 
+import disposable
 import shared_lock
 import watchdog_incidents
 
@@ -357,7 +358,9 @@ def watch_host(services, finished, title):
             try:
                 host = read_host()
                 sample = take_sample(previous, host, title)
-                reason = immediate_problem(host) or problem_of(services)
+                reason = immediate_problem(host) or problem_of(
+                    services, lambda entry: print(json.dumps(entry), file=log, flush=True)
+                )
             except Exception as error:  # a watchdog that cannot see must not let the workload go on
                 sample, reason = {"error": repr(error)}, "the watchdog could not read the machine"
             previous = host
@@ -432,22 +435,45 @@ def use_of_other_processors(before, after):
 
 
 def other_services():
-    """Containers of others that have been running for at least an hour. Short-lived ones come and go all the time."""
-    return {
-        identifier: {"name": name, "was_unhealthy": "(unhealthy)" in status}
+    """Containers of others that have been running for at least an hour. Short-lived ones come and go all the time.
+
+    Which of them are disposable is decided here, once: nothing that changes during the run can hide a failure.
+    """
+    services = {
+        identifier: {"name": name, "was_unhealthy": "(unhealthy)" in status, "lease": None}
         for identifier, (name, status) in running_containers().items()
         if re.match(r"Up (About an hour|\d+ (hours|days|weeks|months))", status)
     }
+    for identifier, lease in disposable_containers(services).items():
+        services[identifier]["lease"] = lease
+    return services
 
 
-def problem_of(services):
+def disposable_containers(services):
+    """{identifier: lease} of those that are proven disposable. Only containers that declare it are looked into."""
+    with contextlib.suppress(OSError, ValueError, subprocess.SubprocessError):
+        label = f"label={disposable.LABEL_DISPOSABLE}=true"
+        declaring = docker("ps", "--quiet", "--no-trunc", "--filter", label).split()
+        declared = [each for each in declaring if each in services]
+        if declared:
+            lines = docker("inspect", "--format", disposable.INSPECT_FORMAT, *declared).splitlines()
+            covered = {facts["id"]: disposable.lease_covering(facts) for facts in map(json.loads, lines)}
+            return {identifier: lease for identifier, lease in covered.items() if lease and identifier in services}
+    return {}
+
+
+def problem_of(services, note=lambda entry: None):
     running = running_containers()
     running_names = {name for name, _ in running.values()}
     for identifier, service in services.items():
         name, status = running.get(identifier, (service["name"], None))
         if status is None:
+            if service.get("lease"):
+                if not service.get("noted"):
+                    note({"disposable_container_ended": name, "lease": service["lease"]})
+                    service["noted"] = True
             # A new container under the same name is a deployment by someone else, not a failure.
-            if name not in running_names:
+            elif name not in running_names:
                 return f"container {name} is gone"
         elif re.match(r"Up (Less than|\d+ seconds?|About a minute)", status):
             return f"container {name} was restarted"

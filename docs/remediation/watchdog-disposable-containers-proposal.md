@@ -1,6 +1,8 @@
 # Proposal: tell disposable development containers from services
 
-Status: **proposal only**. Nothing is implemented, and production monitoring is unchanged.
+Status: **approved by the owner and implemented** on 26 December 2026 in `scripts/disposable.py`, with the lease alone
+(no root-owned approval). Host network is also treated as service-like. It helps only containers of a project whose
+launcher takes leases; no other project was changed. The rule as built: [resource limits](../development/resource-limits.md).
 
 ## Problem
 
